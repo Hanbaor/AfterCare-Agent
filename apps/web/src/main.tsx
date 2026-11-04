@@ -77,6 +77,10 @@ function App() {
     S({ context });
     if (!me) setLogin(true);
   };
+  const closeSupport = () => {
+    S(null);
+    if (requestedChat) history.replaceState(null, "", "/orders");
+  };
   const openLogin = () => {
     err("");
     setLogin(true);
@@ -245,7 +249,7 @@ function App() {
           </button>
         )}
       {support && me?.role === "customer" && me.bound.includes(me.shop) && (
-        <Modal drawer name="在线客服" onClose={() => S(null)}>
+        <Modal drawer name="在线客服" onClose={closeSupport}>
           <Chat
             key={JSON.stringify([me.owner, me.shop, support])}
             api={api}

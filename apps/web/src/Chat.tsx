@@ -97,14 +97,14 @@ export function Chat({
   const feed = useRef<HTMLDivElement>(null),
     input = useRef<HTMLTextAreaElement>(null),
     requestId = useRef("");
-  function choose(id: string) {
+  function choose(id: string, remember = true) {
     G(id);
     V([]);
     W(false);
     E("");
     N("");
     Y(false);
-    sessionStorage.setItem(storeKey, id);
+    if (remember) sessionStorage.setItem(storeKey, id);
   }
   useEffect(() => {
     let alive = true;
@@ -180,7 +180,7 @@ export function Chat({
       M("");
       W(true);
       G(r.chat);
-      sessionStorage.setItem(storeKey, r.chat);
+      if (attached) sessionStorage.setItem(storeKey, r.chat);
       Y(false);
       H(await api("chats"));
     } catch (e) {
@@ -231,7 +231,7 @@ export function Chat({
               <button
                 key={h.id}
                 onClick={() => {
-                  choose(h.id);
+                  choose(h.id, false);
                   A(false);
                   M("");
                   requestId.current = "";
