@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import os
 import subprocess
 import time
 from contextvars import ContextVar
@@ -345,6 +346,9 @@ async def campaign(split, variant, repeat):
     if subprocess.check_output(["git", "status", "--porcelain"]).strip():
         raise RuntimeError("正式评测要求已提交且干净的工作区")
     assert repeat >= 1
+    parallelism = int(os.getenv("EVAL_PARALLELISM", "2"))
+    if parallelism not in (1, 2):
+        raise ValueError("EVAL_PARALLELISM 仅支持 1 或 2")
     from aftercare.preflight import check
 
     await check()
@@ -353,6 +357,7 @@ async def campaign(split, variant, repeat):
     meta = dict(
         evaluated_code_commit=code,
         workspace="clean",
+        parallelism=parallelism,
         model=required("LLM_MODEL"),
         split=split,
         variant=variant,
@@ -468,7 +473,7 @@ async def campaign(split, variant, repeat):
                 await measure(t, iteration)
             else:
                 batch.append(t)
-                if len(batch) == 2:
+                if len(batch) == parallelism:
                     await asyncio.gather(*[measure(x, iteration) for x in batch])
                     batch = []
         if batch and not stop.is_set():

@@ -117,6 +117,11 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                 <small>{l.sku}</small>
                 <h3>{l.name}</h3>
                 <p>{money(l.price_cents)} / 件</p>
+                {l.stock < l.quantity && (
+                  <small role="status">
+                    还可购买 {l.stock} 件，请调整数量后再结算。
+                  </small>
+                )}
                 {!review && !pending && (
                   <div className="qty">
                     <button

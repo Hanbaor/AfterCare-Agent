@@ -680,7 +680,9 @@ async def run(job, variant="full"):
             "job_id": str(job["id"]),
             "item_handled": False,
             "resume_ref": pending_ref
-            if pending_ref and pending_ref in job["input"]
+            if not job.get("draft_reason_code")
+            and pending_ref
+            and pending_ref in job["input"]
             else "",
             "observed": {},
             "messages": [*history, {"role": "user", "content": job["input"]}],
