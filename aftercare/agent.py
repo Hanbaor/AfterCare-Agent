@@ -223,17 +223,36 @@ async def run(job, variant="full"):
 
         selected = job.get("order_item_ref") if variant == "full" else None
 
+        async def escalate(question):
+            return await read_tool(
+                "create_handoff", {"case_ref": str(chat), "issue": question[:300]}
+            )
+
+        async def reliable_read(name, args):
+            result = await read_tool(name, args)
+            if (result.get("error") or {}).get("retryable"):
+                result = await read_tool(name, args)
+                return result, 2
+            return result, 1
+
         async def load_item(st):
             # Treat the browser selection as a hint. The connector rechecks the session member.
             args = {"order_item_ref": selected}
-            quote = await read_tool("check_return_eligibility", args)
+            quote, reads = await reliable_read("check_return_eligibility", args)
             fresh = {"check_return_eligibility": quote}
             if not quote.get("ok"):
+                if (quote.get("error") or {}).get("retryable"):
+                    fresh["create_handoff"] = await escalate(
+                        "商城连续两次无法核验所选商品。" + st["goal"]
+                    )
                 return {
                     "observed": fresh,
                     "evidence": {},
-                    "tools_used": 1,
-                    "reply": "现在无法核对这件商品。请从本账号的订单重新选择商品，或联系人工客服。",
+                    "tools_used": reads + int("create_handoff" in fresh),
+                    "reply": grounded_reply(
+                        "现在无法核对这件商品。请从本账号的订单重新选择商品，或联系人工客服。",
+                        fresh,
+                    ),
                 }
             policy = await read_tool(
                 "search_after_sales_policy", {**args, "query": st["goal"][:200]}
@@ -270,7 +289,9 @@ async def run(job, variant="full"):
 
             if request.intent == "other":
                 return {"item_handled": False, "decisions": 1}
-            if request.intent == "human":
+            if request.intent == "partial":
+                reply = f"这个规格一共 {quote['quantity']} 件，商城目前只支持按这一项的全部数量退货。如果只想退其中一部分，我可以帮你联系人工客服。"
+            elif request.intent == "human":
                 await use(
                     "create_handoff", {"case_ref": str(chat), "issue": st["goal"][:300]}
                 )
@@ -376,7 +397,6 @@ async def run(job, variant="full"):
                 name = call["function"]["name"]
                 if count >= 16 or time.monotonic() - start >= 180:
                     raise ValueError("任务工具或时间预算已达上限")
-                t = time.monotonic()
                 args = json.loads(call["function"]["arguments"])
                 if selected and name in (
                     "check_return_eligibility",
@@ -384,24 +404,41 @@ async def run(job, variant="full"):
                     "prepare_return_application",
                 ):
                     args["order_item_ref"] = selected
-                r = await sdk.call_tool(name, args)
-                value = r.structured_content or {
-                    "ok": False,
-                    "message": r.content[0].text[:400],
-                }
-                count += 1
-                with db() as c:
-                    emit(
-                        c,
-                        s,
-                        "tool",
-                        {
-                            "name": name,
-                            "ms": round((time.monotonic() - t) * 1000),
-                            "result": value,
-                        },
-                        chat,
-                    )
+                if (
+                    variant == "full"
+                    and name
+                    in {
+                        "search_orders",
+                        "get_order",
+                        "check_return_eligibility",
+                        "get_after_sales_application",
+                        "list_after_sales",
+                        "search_after_sales_policy",
+                    }
+                    and count < 14
+                ):
+                    value, used = await reliable_read(name, args)
+                    count += used
+                    if (value.get("error") or {}).get("retryable"):
+                        observed["create_handoff"] = await escalate(
+                            "商城连续两次查询失败。" + st["goal"]
+                        )
+                        facts.update(observed)
+                        count += 1
+                        if observed["create_handoff"].get("ok"):
+                            observed[name] = value
+                            return {
+                                "observed": observed,
+                                "evidence": facts,
+                                "tools_used": count,
+                                "reply": grounded_reply("", observed),
+                                "item_handled": True,
+                            }
+                else:
+                    if variant == "full" and name == "create_handoff":
+                        args["case_ref"] = str(chat)
+                    value = await read_tool(name, args)
+                    count += 1
                 if variant == "full":
                     facts[name] = value
                     observed[name] = value
@@ -511,7 +548,11 @@ async def run(job, variant="full"):
         )
         graph.add_edge("resume_action", END)
         graph.add_conditional_edges("decision", route, ["tools", END])
-        graph.add_edge("tools", "decision")
+        graph.add_conditional_edges(
+            "tools",
+            lambda st: END if st.get("item_handled") else "decision",
+            ["decision", END],
+        )
         compiled = graph.compile(checkpointer=saver)
         config = {"configurable": {"thread_id": str(chat)}}
         snap = await compiled.aget_state(config)
