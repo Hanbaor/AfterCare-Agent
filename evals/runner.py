@@ -384,6 +384,12 @@ async def campaign(split, variant, repeat):
         return type(exc).__name__, str(exc)[:300]
 
     async def measure(t, iteration):
+        try:
+            async with httpx.AsyncClient(timeout=4, trust_env=False) as probe:
+                if (await probe.get("http://localhost:8780/api/me")).status_code != 401:
+                    raise RuntimeError("登录服务未就绪，暂停领取新任务")
+        except httpx.HTTPError as exc:
+            raise RuntimeError("登录服务暂不可达，保留已完成任务") from exc
         if stop.is_set():
             return
         handle = current_case.set(None)

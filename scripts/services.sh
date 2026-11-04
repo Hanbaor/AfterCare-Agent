@@ -7,7 +7,7 @@ shift
 start() {
   local module=$1 port=$2 pidfile=".runtime/$1.pid"
   if [[ -s "$pidfile" ]] && valid "$module" "$(cat "$pidfile")"; then return; fi
-  AFTERCARE_ROLE="$module" nohup setsid uv run --locked python -c 'import os,sys;from pathlib import Path;Path(sys.argv[1]).write_text(str(os.getpid()));os.execv(sys.executable,[sys.executable,"-m","uvicorn",*sys.argv[2:]])' "$pidfile" "aftercare.$module:app" --host 127.0.0.1 --port "$port" --no-access-log >>".runtime/$module.log" 2>&1 </dev/null &
+  AFTERCARE_ROLE="$module" nohup setsid uv run --locked python -c 'import os,sys;from pathlib import Path;Path(sys.argv[1]).write_text(str(os.getpid()));os.execv(sys.executable,[sys.executable,"-m","uvicorn",*sys.argv[2:]])' "$pidfile" "aftercare.$module:app" --host 127.0.0.1 --port "$port" --timeout-graceful-shutdown 3 --no-access-log >>".runtime/$module.log" 2>&1 </dev/null &
   local launcher=$!
   for _ in {1..200}; do
     if [[ -s "$pidfile" ]] && valid "$module" "$(cat "$pidfile")"; then return; fi
@@ -25,12 +25,14 @@ start)
   start mcp_service 18781
   start worker 18782
   start web 8780
+  uv run --locked python scripts/service-check.py ready
   ;;
 stop)
   for mod in web worker mcp_service reference; do
     f=".runtime/$mod.pid"
     if [[ -s "$f" ]] && valid "$mod" "$(cat "$f")"; then kill "$(cat "$f")"; fi
   done
+  uv run --locked python scripts/service-check.py stopped
   ;;
 *) exit 2;;
 esac
