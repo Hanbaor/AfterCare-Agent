@@ -15,7 +15,7 @@ async function login(name) {
   await page.getByRole("button", { name: "登录", exact: true }).click();
 }
 try {
-  await page.goto("http://localhost:8780");
+  await page.goto("http://localhost:8780/service");
   await login("demo1");
   await expect(
     page.getByRole("button", { name: /AC9001/ }).first(),

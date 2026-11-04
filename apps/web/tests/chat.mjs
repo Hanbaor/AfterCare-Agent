@@ -19,21 +19,24 @@ const ctx = await browser.newContext({
 const page = await ctx.newPage();
 page.setDefaultTimeout(160000);
 try {
-  await page.goto("http://localhost:8780/");
+  await page.goto("http://localhost:8780/orders");
   await page.getByLabel("账号", { exact: true }).fill("demo6");
   await page.getByLabel("密码", { exact: true }).fill(creds.demo6);
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await page.getByRole("button", { name: "售后对话", exact: true }).click();
-  const prompt =
-    "我的订单号是 QA" +
-    order +
-    "，验收耳机右侧无声，蓝色款。请查订单明细、核验政策和资格，为我办理整项退货。";
+  await page.getByLabel("查找订单").fill("QA" + order);
+  await page.getByRole("button", { name: "查询", exact: true }).click();
+  await page
+    .locator(".purchase-line")
+    .filter({ hasText: "QA-BLUE" })
+    .getByRole("button", { name: "问这件商品" })
+    .click();
+  const prompt = "这副耳机右边没声音，换过音源也一样。请帮我办理整项退货。";
   const send = page.getByRole("button", { name: "发送", exact: true });
   await page.getByPlaceholder("描述商品、订单或遇到的问题").fill(prompt);
   await send.click();
   const link = page.getByRole("link", { name: "打开确认页" }).first();
   const firstReply = page
-    .locator("article")
+    .locator(".bubble")
     .filter({ has: page.getByText("售后助手", { exact: true }) })
     .first();
   await Promise.race([
@@ -53,18 +56,11 @@ try {
   await page.getByRole("link", { name: "打开确认页" }).first().click();
   await expect(page.getByText("¥147.00", { exact: true })).toBeVisible();
   await expect(page.getByText(order, { exact: true })).toBeVisible();
-  const action = page.url().split("/").pop();
+  const action = new URL(page.url()).pathname.split("/").pop();
   await page.screenshot({ path: path.join(out, "verified.png") });
   await page.getByRole("button", { name: "确认提交退货申请" }).click();
   await expect(page.getByText(/批准已保存/)).toBeVisible();
-  await page
-    .getByRole("link", { name: "返回售后工作区", exact: false })
-    .click();
-  await page.getByRole("button", { name: "售后对话", exact: true }).click();
-  await page
-    .getByRole("button", { name: new RegExp("我的订单号是 QA" + order) })
-    .first()
-    .click();
+  await page.getByRole("link", { name: "返回客服对话", exact: false }).click();
   await page
     .getByText(/退货申请已登记。申请编号/)
     .last()
@@ -84,7 +80,7 @@ try {
       item,
       action,
       reply,
-      origin: "Windows localhost / WSL Chromium automated workflow",
+      origin: "WSL Chromium / localhost:8780",
     }),
   );
 } finally {

@@ -87,7 +87,7 @@ function App() {
       epoch.current++;
       S(null);
       setMe(null);
-      location.assign(legacy ? "/service" : "/");
+      if (!legacy) location.assign("/");
     } catch (x) {
       err(String(x));
     }
