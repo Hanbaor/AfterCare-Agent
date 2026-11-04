@@ -1,4 +1,5 @@
 """Drive DSH's official runProfile tool registry from a test user. No model calls."""
+
 from contextlib import contextmanager
 from pathlib import Path
 import json
@@ -10,36 +11,56 @@ import sys
 from aftercare.auth import token
 from aftercare.config import ROOT
 from aftercare.dataset import connect
-sys.path.insert(0,str(ROOT/"tests"))
-from conftest import signed,fixture_order
 
-TRACE=[]
+sys.path.insert(0, str(ROOT / "tests"))
+from conftest import signed, fixture_order
+
+TRACE = []
 
 
 @contextmanager
 def dsh():
-    node=shutil.which("node")
+    node = shutil.which("node")
     if not node or node.startswith("/mnt/"):
         raise RuntimeError("需要 WSL Node")
-    p=subprocess.Popen([node,"integrations/dsh/host.mjs"],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
-                       env={**os.environ,"MCP_TOKEN":token("demo6","mall")})
+    p = subprocess.Popen(
+        [node, "integrations/dsh/host.mjs"],
+        cwd=ROOT,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "MCP_TOKEN": token("demo6", "mall")},
+    )
+
     def receive():
         for line in p.stdout:
             if line.startswith("AFTERCARE "):
                 return json.loads(line.partition(" ")[2])
         raise RuntimeError(f"DSH ended: {p.poll()}")
+
     try:
-        names=receive()["names"]
-        assert len(names)==11
-        TRACE.append({"host_pid":p.pid,"tools":names})
-        def invoke(name,**args):
-            p.stdin.write(json.dumps({"tool":name,"args":args},ensure_ascii=False)+"\n")
+        names = receive()["names"]
+        assert len(names) == 11
+        TRACE.append({"host_pid": p.pid, "tools": names})
+
+        def invoke(name, **args):
+            p.stdin.write(
+                json.dumps({"tool": name, "args": args}, ensure_ascii=False) + "\n"
+            )
             p.stdin.flush()
-            result=receive()
+            result = receive()
             assert not result["isError"]
-            data=json.loads(result["content"][0]["text"])
-            TRACE.append({"tool":name,"trace_id":data["trace_id"],"ok":data["ok"],"error":data.get("error")})
+            data = json.loads(result["content"][0]["text"])
+            TRACE.append(
+                {
+                    "tool": name,
+                    "trace_id": data["trace_id"],
+                    "ok": data["ok"],
+                    "error": data.get("error"),
+                }
+            )
             return data
+
         yield invoke
     finally:
         p.stdin.close()
@@ -51,31 +72,93 @@ def dsh():
 
 
 def main():
-    order,item=fixture_order("mall")
+    order, item = fixture_order("mall")
     with dsh() as use:
-        assert use("search_orders",keyword="QA"+order)["data"][0]["order_ref"]==order
-        assert use("get_order",order_ref=order)["data"]["items"][0]["order_item_ref"]==item
-        p=use("prepare_return_application",order_item_ref=item,reason_code="QUALITY",reason="无法开机")["data"]
-        q=use("prepare_return_application",order_item_ref=item,reason_code="QUALITY",reason="无法开机，已更换电池")["data"]
-        assert use("commit_return_application",action_ref=p["action_ref"])["error"]["code"]=="PROPOSAL_STALE"
-        assert use("commit_return_application",action_ref=q["action_ref"])["error"]["code"]=="APPROVAL_REQUIRED"
-        with signed("demo6","mall") as browser:
-            ref=q["action_ref"]
-            actual=browser.get("/api/confirm/"+ref).json()
-            assert actual["proposal"]["amount_cents"]==14700 and actual["proposal"]["order_item_ref"]==item
-            assert actual["proposal"]["reason"]=="无法开机，已更换电池"
-            r=browser.post("/api/confirm/"+ref,json={"version":actual["version"],"hash":actual["hash"],"approve":True})
-            assert r.json()["state"]=="APPROVED"
-        receipt=use("commit_return_application",action_ref=ref)["data"]["application"]
-        assert use("get_after_sales_application",application_ref=receipt)["data"]["status"]=="待商家审核"
+        assert (
+            use("search_orders", keyword="QA" + order)["data"][0]["order_ref"] == order
+        )
+        assert (
+            use("get_order", order_ref=order)["data"]["items"][0]["order_item_ref"]
+            == item
+        )
+        p = use(
+            "prepare_return_application",
+            order_item_ref=item,
+            reason_code="QUALITY",
+            reason="无法开机",
+        )["data"]
+        q = use(
+            "prepare_return_application",
+            order_item_ref=item,
+            reason_code="QUALITY",
+            reason="无法开机，已更换电池",
+        )["data"]
+        assert (
+            use("commit_return_application", action_ref=p["action_ref"])["error"][
+                "code"
+            ]
+            == "PROPOSAL_STALE"
+        )
+        assert (
+            use("commit_return_application", action_ref=q["action_ref"])["error"][
+                "code"
+            ]
+            == "APPROVAL_REQUIRED"
+        )
+        with signed("demo6", "mall") as browser:
+            ref = q["action_ref"]
+            actual = browser.get("/api/confirm/" + ref).json()
+            assert (
+                actual["proposal"]["amount_cents"] == 14700
+                and actual["proposal"]["order_item_ref"] == item
+            )
+            assert actual["proposal"]["reason"] == "无法开机，已更换电池"
+            r = browser.post(
+                "/api/confirm/" + ref,
+                json={
+                    "version": actual["version"],
+                    "hash": actual["hash"],
+                    "approve": True,
+                },
+            )
+            assert r.json()["state"] == "APPROVED"
+        receipt = use("commit_return_application", action_ref=ref)["data"][
+            "application"
+        ]
+        assert (
+            use("get_after_sales_application", application_ref=receipt)["data"][
+                "status"
+            ]
+            == "待商家审核"
+        )
     with dsh() as use:
-        assert use("get_action",action_ref=ref)["data"]["application"]==receipt
-        assert use("list_after_sales",order_ref=order)["data"]["applications"][0]["application_ref"]==receipt
-    with connect() as c,c.cursor() as q:
-        q.execute("SELECT id FROM oms_order_return_apply WHERE order_id=%s",(order,))
-        assert q.fetchall()==((int(receipt),),)
-    print(json.dumps({"code":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"type":"DSH runProfile, scripted tool selection, authenticated HTTP approval","dsh":"0.2.1-rc.5","application":receipt,"action":ref,"trace":TRACE},indent=2,ensure_ascii=False))
+        assert use("get_action", action_ref=ref)["data"]["application"] == receipt
+        assert (
+            use("list_after_sales", order_ref=order)["data"]["applications"][0][
+                "application_ref"
+            ]
+            == receipt
+        )
+    with connect() as c, c.cursor() as q:
+        q.execute("SELECT id FROM oms_order_return_apply WHERE order_id=%s", (order,))
+        assert q.fetchall() == ((int(receipt),),)
+    print(
+        json.dumps(
+            {
+                "code": subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], text=True
+                ).strip(),
+                "type": "DSH runProfile, scripted tool selection, authenticated HTTP approval",
+                "dsh": "0.2.1-rc.5",
+                "application": receipt,
+                "action": ref,
+                "trace": TRACE,
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     main()

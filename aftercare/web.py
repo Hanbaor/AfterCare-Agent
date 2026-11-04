@@ -48,6 +48,13 @@ class Login(StrictModel):
     shop: Literal["mall", "reference"] = "mall"
 
 
+@app.get("/api/default-shop")
+def default_shop():
+    from .doctor import active
+
+    return {"shop": active()}
+
+
 @app.post("/api/login")
 def login(data: Login, response: Response):
     response.set_cookie(

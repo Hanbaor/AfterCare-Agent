@@ -15,7 +15,7 @@ def run(*args):
 def main():
     p = argparse.ArgumentParser(prog="aftercare")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("doctor", "bootstrap", "down", "report"):
+    for name in ("doctor", "bootstrap", "down", "report", "preflight"):
         sub.add_parser(name)
     up = sub.add_parser("up")
     up.add_argument("--backend", choices=["mall", "reference"], default="mall")
@@ -36,6 +36,8 @@ def main():
     if args.cmd == "bootstrap":
         run("bash", "scripts/bootstrap.sh")
     elif args.cmd == "up":
+        (ROOT / ".runtime").mkdir(exist_ok=True)
+        (ROOT / ".runtime/active-shop").write_text(args.backend)
         compose = ["docker", "compose"]
         if args.backend == "mall":
             compose += ["--profile", "mall"]
@@ -54,7 +56,10 @@ def main():
         seed_accounts()
         seed()
         print("indexed", ingest())
-        print(json.dumps(seed_mall(), indent=2))
+        from .doctor import active
+
+        if active() == "mall":
+            print(json.dumps(seed_mall(), indent=2))
     elif args.cmd == "eval":
         import asyncio
 
@@ -68,40 +73,22 @@ def main():
     elif args.cmd == "verify":
         run("uv", "run", "--locked", "pytest", "-q", "tests")
     elif args.cmd == "doctor":
-        from importlib.metadata import version
-        import shutil
-        import httpx
+        from .doctor import run as diagnose
 
-        print(os.environ["WSL_DISTRO_NAME"], platform.release(), ROOT, sys.version)
-        ok = True
-        for exe in ("uv", "git", "node", "npm", "docker"):
-            path = shutil.which(exe)
-            valid = path and not path.startswith("/mnt/")
-            print(
-                exe,
-                path,
-                subprocess.getoutput(exe + " --version")
-                if valid
-                else "missing Linux tool",
-            )
-            ok = ok and valid
-        for pkg in ("mcp", "langgraph", "fastapi", "psycopg"):
-            print(pkg, version(pkg))
-        for url in ("http://127.0.0.1:8780/", "http://127.0.0.1:18782/health"):
-            try:
-                r = httpx.get(url, timeout=5)
-                r.raise_for_status()
-                print(url, r.status_code)
-            except httpx.HTTPError:
-                print(url, "不可达")
-                ok = False
-        configured = all(
-            os.getenv(k) for k in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")
-        )
-        print("model_configured", configured)
-        if not ok or not configured:
-            sys.exit(1)
+        sys.exit(diagnose())
+    elif args.cmd == "preflight":
+        import asyncio
+        from .preflight import check
+
+        try:
+            print(asyncio.run(check()))
+        except RuntimeError as exc:
+            sys.exit(str(exc))
     elif args.cmd == "report":
+        sys.path.insert(0, str(ROOT))
+        from evals.report import generate
+
+        print("正式评测报告数", len(generate()))
         path = ROOT / "docs/ACCEPTANCE.md"
         if not path.is_file():
             sys.exit("验收报告尚未生成")

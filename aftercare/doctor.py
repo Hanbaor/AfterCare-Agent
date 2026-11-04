@@ -1,0 +1,88 @@
+import asyncio
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from importlib.metadata import version
+from pathlib import Path
+
+import httpx
+
+from .client import client
+from .config import ROOT
+from .db import db, scope
+from .commerce import Shop
+from .policy import encoder
+
+
+def active():
+    f = ROOT / ".runtime/active-shop"
+    return f.read_text().strip() if f.exists() else os.getenv("BACKEND", "mall")
+
+
+def run():
+    shop = active()
+    print(os.environ.get("WSL_DISTRO_NAME"), platform.release(), ROOT, sys.version)
+    failed = []
+
+    def check(name, fn):
+        try:
+            print("passed", name, fn())
+        except Exception as exc:
+            print("blocked", name, type(exc).__name__, str(exc)[:140])
+            failed.append(name)
+
+    def binary(name):
+        path = shutil.which(name)
+        if not path or path.startswith("/mnt/"):
+            raise ValueError("缺少 Linux 工具")
+        return (
+            path + " " + subprocess.check_output([name, "--version"], text=True).strip()
+        )
+
+    for exe in ("uv", "git", "node", "npm", "docker"):
+        check(exe, lambda e=exe: binary(e))
+    for pkg in ("mcp", "langgraph", "fastapi", "psycopg", "onnxruntime"):
+        print(pkg, version(pkg))
+    check(
+        "Docker Compose",
+        lambda: subprocess.check_output(
+            ["docker", "compose", "version"], text=True
+        ).strip(),
+    )
+
+    def tables():
+        with db() as c:
+            r = c.execute(
+                "SELECT (SELECT version_num FROM alembic_version) revision,(SELECT count(*) FROM policy WHERE shop=%s) clauses",
+                (shop,),
+            ).fetchone()
+        assert r["revision"] == "002" and r["clauses"] >= 12, r
+        return r
+
+    check("PostgreSQL / 政策库", tables)
+    check("固定 BGE 权重", lambda: encoder()[1].get_providers())
+
+    def http(url):
+        r = httpx.get(url, timeout=5)
+        r.raise_for_status()
+        return r.status_code
+
+    for url in ("http://localhost:8780/", "http://localhost:18782/health"):
+        check(url, lambda u=url: http(u))
+    check("商店订单", lambda: len(Shop(scope("demo1", shop)).search()))
+
+    async def discover():
+        async with client("demo1", shop) as sdk:
+            tools = (await sdk.list_tools()).tools
+            assert len(tools) == 11
+            return len(tools)
+
+    check("MCP 工具发现", lambda: asyncio.run(discover()))
+    if not all(os.getenv(k) for k in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")):
+        failed.append("模型配置")
+        print("blocked 模型配置")
+    else:
+        print("configured 模型配置，真实调用见 preflight")
+    return int(bool(failed))

@@ -32,6 +32,7 @@ function App() {
     [loading, setLoading] = useState(true),
     [error, err] = useState(""),
     [busy, setBusy] = useState(false);
+  const [defaultShop, defaultTo] = useState("mall");
   const epoch = useRef(0);
   const api: Api = async (path, body) => {
     const generation = epoch.current;
@@ -50,6 +51,10 @@ function App() {
     return d;
   };
   useEffect(() => {
+    fetch("/api/default-shop")
+      .then((r) => r.json())
+      .then((r) => defaultTo(r.shop))
+      .catch(() => {});
     api("me")
       .then(setMe)
       .catch(() => {})
@@ -121,7 +126,7 @@ function App() {
             </label>
             <label>
               商店
-              <select name="shop">
+              <select name="shop" key={defaultShop} defaultValue={defaultShop}>
                 <option value="mall">演示商城 · mall</option>
                 <option value="reference">独立参考商店</option>
               </select>
@@ -590,6 +595,31 @@ function Desk({ api, me }: { api: Api; me: Me }) {
                 {e.kind === "tool" ? (
                   <>
                     <small>服务查询 · {e.body.name}</small>
+                    {e.body.name === "search_after_sales_policy" &&
+                      Array.isArray(e.body.result?.data) && (
+                        <Sources rows={e.body.result.data} />
+                      )}
+                    {e.body.name === "search_orders" &&
+                      Array.isArray(e.body.result?.data) &&
+                      e.body.result.data.map((o: Row) => (
+                        <button
+                          className="order"
+                          key={o.order_ref}
+                          onClick={() => M("我选择订单 " + o.order_ref)}
+                        >
+                          {o.order_sn} · {o.status}
+                        </button>
+                      ))}
+                    {e.body.name === "get_order" &&
+                      e.body.result?.data?.items?.map((l: Row) => (
+                        <button
+                          className="order"
+                          key={l.order_item_ref}
+                          onClick={() => M("我选择商品项 " + l.order_item_ref)}
+                        >
+                          {l.title} · {l.sku} × {l.quantity}
+                        </button>
+                      ))}
                     {e.body.result?.data?.confirmation_url && (
                       <a href={"/confirm/" + e.body.result.data.action_ref}>
                         打开确认页
