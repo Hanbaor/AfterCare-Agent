@@ -1,0 +1,39 @@
+# 一次退货如何流转
+
+## 服务入口
+
+| 进程 | 默认入口 | 权限与责任 |
+| --- | --- | --- |
+| 顾客与确认 Web | localhost:8780 | React 静态资源、FastAPI 登录与 CSRF、归属过滤、任务入队、操作员 API。无需启动模型即可批准 DSH 提出的方案。 |
+| Agent worker | localhost:18782/health | 领取数据库租约，调用 LangGraph；面向商城的工具调用通过官方 MCP Client 发送。 |
+| MCP 执行服务 | 127.0.0.1:18781/mcp | 每次请求验证 audience、签名、有效期与会员绑定，按请求保存可信范围，处理行动账本和恢复。 |
+| 商城 Bridge | 127.0.0.1:18785/agent-bridge/v1 | 验证内部凭据和有效会员，构造权威金额并写入 MySQL。mall-admin 监听 18780。 |
+| 参考商店 | 127.0.0.1:18786 | 独立 SQLite 库、客户编号、收据编号、行项编码、申请状态和 HTTP 凭据。 |
+| 主持久化 | 127.0.0.1:15442 | PostgreSQL、pgvector、Alembic 应用表及 LangGraph checkpointer。商城测试库监听 13386。 |
+
+## 源码阅读顺序
+
+1. 从 apps/web/src/main.tsx 的 Desk 和 Confirm 开始。顾客从本人会话获取数据，前端不保存授权会员编号。确认页从服务端重读方案；退出及切换账号使旧请求失效。
+2. aftercare/web.py 与 auth.py 处理网页 cookie、CSRF、角色与所有权。db.py 中的 binding 表把用户和商店映射为后端会员。CLI 受控种子使用不同数据库凭据，worker 不加载商城执行凭据。
+3. 消息写入 chat、job 与 event。worker.py 领取持久化工作，agent.py 的 decision 和 tools 节点决定是否追问、查询政策、查看原行动、提交或交接。图实例按会话读 PostgreSQL checkpoint。相同 job 的重投会读取已有 checkpoint。client.py 用官方 Client 协商 Streamable HTTP。
+4. mcp_service.py 注册 11 个业务工具。inspect 的参数白名单与官方 SDK 的类型校验共同拒绝注入身份、金额或任意地址。结构化结果具有 trace_id、业务数据或错误代码。工具层不 import Agent 图。
+5. commerce.py 根据已验证的商店选择 HTTP 适配，保留原始状态，未知状态返回需核查。mall 使用数字订单和明细，参考商店使用 BUY、L 前缀及单独的申请状态。商店端核算整项金额，Python 传递整数分。
+6. policy.py 先按商店、版本、日期及范围过滤。中文词项交集与余弦向量各取前八条，RRF 使用 1/(60+rank) 融合，返回三条来源。词法词序未作 BM25 加权。BGE 中文 small v1.5 使用固定的 Xenova 量化 ONNX 导出，校验 tokenizer 和模型 SHA-256，取 CLS 并归一化。
+7. actions.py 中 prepare 锁定商品 guard，原内容匹配则复用，变化则创建新版本。decide 锁 action 并核验内容哈希，按 owner 记录决定与唤醒事件。当外部评测驱动拥有会话时，它负责推进两个对照版本，避免额外唤醒导致不公平调用。
+8. commit 在 PostgreSQL 领取执行权后才访问商城。READ_COMMITTED 的 Java 事务锁会员与商品项，回放同键同内容、拒绝同键不同内容；重新检查当前资格、截止时间、SKU、整项数量、折后金额和规则版本。申请、精确商品映射和操作结果一次提交。MySQL 检查约束故障用于验证事务回滚。
+9. HTTP 回执丢失会留下 UNKNOWN；重启后执行服务先按原 operation 查商城。未找到时仅可用原请求重试。多次不能确定时持久化工单并保留占用。商家申请的“拒绝”与执行行动的 REJECTED 属于两个状态机。
+10. evals 由独立测试用户和数据库 oracle 组成。真实模型和脚本测试结果分开。DSH 的第二个进程复用数据库内的行动与结果；不同 Host 各自维护会话。
+
+## 取舍与边界
+
+- 客户端确认哈希不能授予批准。后端还检查已登录批准人与原所有者、批准版本、截止时间、实际业务条件。
+- checkpoint 解决“图运行到哪一步”。行动账本解决“哪项写入已获授权、可能已发出”。商城操作表解决“事务是否实际创建过申请”。响应丢失时三者可能暂时不同步。
+- 恢复队列使用 PostgreSQL 锁与租约，省去另一个队列服务。按单会员串行化商城写入会牺牲同一会员的并发吞吐；本版优先验证跨入口幂等性。
+- 演示时钟用于收货窗口，真实 UTC 墙钟用于批准期限。演示商店规则不能当作法律政策。拒绝后的再次申请、无商品映射的历史记录走人工复核。
+- 本机部署仅绑定 loopback。未建设面向公共 Host 的 OAuth 自动发现、分布式多节点运维、生产级限流或真实支付退款。Agent 不办理真实物流、换货、资金打款或已提交申请的取消。
+
+## 复用与来源
+
+上游 mall 及其 mall-admin、portal、MySQL 表与配套服务沿用 Apache-2.0 代码及许可证。项目交付的差异在 integrations/mall/bridge.patch 和 bridge.sql。构建按固定 SHA 获取并验证补丁。SDK、模型、前端库、DSH 均使用各自的许可证；原始参考链接见任务书第二十一节。
+
+[mall 固定提交](https://github.com/macrozheng/mall/commit/dcaa93b3150352e5044708d7211b5bed0af4509f) · [官方 MCP Python SDK v2](https://py.sdk.modelcontextprotocol.io/whats-new/) · [LangGraph 持久化](https://docs.langchain.com/oss/python/langgraph/persistence) · [DSH 官方实现](https://github.com/deepseek-ai/deepseek-harness) · [BGE 中文模型](https://huggingface.co/BAAI/bge-small-zh-v1.5) · [固定 ONNX 导出](https://huggingface.co/Xenova/bge-small-zh-v1.5/tree/75c43b069aac4d136ba6bc1122f995fedcfd2781)
