@@ -17,7 +17,7 @@ def take_job():
             AND NOT EXISTS(SELECT 1 FROM job earlier WHERE earlier.chat=j.chat AND earlier.created<j.created AND earlier.state IN ('RUNNING','READY'))
             ORDER BY j.created FOR UPDATE SKIP LOCKED LIMIT 1)
             UPDATE job SET state='RUNNING',lease=now()+interval '4 minutes' FROM next,chat WHERE job.id=next.id AND chat.id=job.chat
-            RETURNING job.*,chat.owner,chat.shop""").fetchone()
+            RETURNING job.*,chat.owner,chat.shop,chat.order_item_ref""").fetchone()
 
 
 async def loop():

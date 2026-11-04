@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { type Me, type Api, type Enquiry, type Row } from "./retail-types";
+import {
+  money,
+  type Me,
+  type Api,
+  type Enquiry,
+  type Row,
+} from "./retail-types";
 
 export function Modal({
   name,
@@ -161,18 +167,14 @@ export function Chat({
     E("");
     N("");
     const prefix =
-      ctx && !chat
-        ? "正在咨询：" +
-          label +
-          (ctx.item ? "（商品项 " + ctx.item + "）" : "") +
-          "。\n"
-        : "";
+      ctx && !ctx.item && !chat ? "正在咨询：" + label + "。\n" : "";
     requestId.current ||= crypto.randomUUID();
     try {
       const r = await api("messages", {
         message_id: requestId.current,
         message: prefix + msg.trim(),
         chat: chat || null,
+        order_item_ref: !chat ? ctx?.item : undefined,
       });
       requestId.current = "";
       M("");
@@ -277,7 +279,30 @@ export function Chat({
                 className={"bubble " + (e.kind === "user" ? "mine" : "")}
               >
                 <small>{e.kind === "user" ? "我" : "售后助手"}</small>
-                <p>{e.body.message}</p>
+                <p>
+                  {e.kind === "user" &&
+                  String(e.body.message).startsWith("正在咨询：") &&
+                  String(e.body.message).includes("\n")
+                    ? String(e.body.message).slice(
+                        String(e.body.message).indexOf("\n") + 1,
+                      )
+                    : e.body.message}
+                </p>
+              </div>
+            );
+          if (e.body.name === "check_return_eligibility" && d)
+            return (
+              <div className="quote-card" key={e.id}>
+                <small>商城核验 · 本次查询</small>
+                <strong>
+                  {d.title} · {d.sku}
+                </strong>
+                <span>
+                  购买 {d.quantity} 件 · 整项参考金额 {money(d.amount_cents)}
+                </span>
+                <b>
+                  {d.eligible ? "符合整项退货条件" : "当前不符合整项退货条件"}
+                </b>
               </div>
             );
           if (e.body.name === "search_after_sales_policy" && Array.isArray(d))

@@ -800,3 +800,6 @@ dialog::backdrop {
     bottom: 12px;
   }
 }
+
+.quote-card {display:grid; gap:.3rem; padding:.75rem .95rem; background:#edf4ee; color:#254e42; border-left:3px solid #39775e; border-radius:.4rem; font-size:.9rem}
+.quote-card small{color:#456557}

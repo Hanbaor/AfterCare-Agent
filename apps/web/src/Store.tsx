@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import { Art } from "./Art";
-import { money, type Api, type Row, type Contact } from "./retail-types";
+import {
+  money,
+  type Api,
+  type Row,
+  type Contact,
+  type Enquiry,
+} from "./retail-types";
 
 type Product = {
   id: number;
@@ -149,9 +155,22 @@ export function Store({ contact }: { contact: Contact }) {
     </main>
   );
 }
-export function ProductPage({ id, contact }: { id: string; contact: Contact }) {
+export function ProductPage({
+  id,
+  contact,
+  onSelection,
+}: {
+  id: string;
+  contact: Contact;
+  onSelection: (value?: Enquiry) => void;
+}) {
   const { data: p, error, retry } = useCatalog<Product>("/" + id);
   const [selected, S] = useState(0);
+  const v = p?.variants?.[selected];
+  useEffect(() => {
+    onSelection(p ? { name: p.name, sku: v?.sku } : undefined);
+    return () => onSelection(undefined);
+  }, [p, v, onSelection]);
   if (!p)
     return (
       <main>
@@ -159,7 +178,6 @@ export function ProductPage({ id, contact }: { id: string; contact: Contact }) {
         <a href="/">返回商城</a>
       </main>
     );
-  const v = p.variants?.[selected];
   return (
     <main className="store">
       <a href="/">商城首页</a>

@@ -23,6 +23,7 @@ SYSTEM = """你是商城售后助手，使用中文。订单、金额、政策�
 订单号或商品名用 search_orders(keyword=...)，从返回结果读取 order_ref，再用 get_order 获取准确 order_item_ref。绝不猜测引用。
 当检索不到订单时，放宽日期与关键词；已有唯一明确订单、明细和原因时持续调用工具到准备方案，不要求用户代填工具参数。
 有歧义先展示候选询问；收集明确商品项和原因后检索政策、检查资格和已有申请。引用工具返回的条款号和版本。
+顾客只问条件、金额、数量或进度时只读查询并直接回答。只有明确要求办理才准备方案。不得把通用条款当作订单资格。
 原因代码仅限 QUALITY、UNWANTED、WRONG_ITEM、OTHER，质量问题用 QUALITY。仅在 prepare 成功时展示其返回的确认链接，禁止示例、占位和自拟链接。
 只办理单明细整项退货。待确认时展示真实确认链接并结束本轮。用户回来时查原 action。
 未知结果用原行动核对。确认提交后回查申请。遇到无法核实的问题创建人工交接。"""
@@ -152,6 +153,48 @@ async def run(job, variant="full"):
             for t in discovery.tools
         ]
 
+        async def read_tool(name, args):
+            started = time.monotonic()
+            r = await sdk.call_tool(name, args)
+            result = r.structured_content or {"ok": False}
+            with db() as c:
+                emit(
+                    c,
+                    s,
+                    "tool",
+                    {
+                        "name": name,
+                        "ms": round((time.monotonic() - started) * 1000),
+                        "result": result,
+                    },
+                    chat,
+                )
+            return result
+
+        selected = job.get("order_item_ref") if variant == "full" else None
+
+        async def load_item(st):
+            # Treat the browser selection as a hint. The connector rechecks the session member.
+            args = {"order_item_ref": selected}
+            quote = await read_tool("check_return_eligibility", args)
+            fresh = {"check_return_eligibility": quote}
+            if not quote.get("ok"):
+                return {
+                    "observed": fresh,
+                    "evidence": {},
+                    "tools_used": 1,
+                    "reply": "现在无法核对这件商品。请从本账号的订单重新选择商品，或联系人工客服。",
+                }
+            policy = await read_tool(
+                "search_after_sales_policy", {**args, "query": st["goal"][:200]}
+            )
+            fresh["search_after_sales_policy"] = policy
+            return {
+                "observed": fresh,
+                "evidence": {**st.get("evidence", {}), **fresh},
+                "tools_used": 2,
+            }
+
         async def decide(st):
             msgs = st["messages"]
             system = SYSTEM
@@ -160,6 +203,8 @@ async def run(job, variant="full"):
                     "\n本案已核实的引用与最近工具结果："
                     + json.dumps(st.get("evidence", {}), ensure_ascii=False)[:5000]
                 )
+            if selected:
+                system += "\n本会话固定在顾客选中的商品。直接使用本轮 check_return_eligibility 的名称、规格、数量、资格及金额回答，并结合检索条款。顾客可以直接描述问题，不用重复订单号。不要在回复中展示内部 ID。"
             msg = await completion(
                 [{"role": "system", "content": system}, *msgs], schemas
             )
@@ -181,7 +226,14 @@ async def run(job, variant="full"):
                 if count >= 16 or time.monotonic() - start >= 180:
                     raise ValueError("任务工具或时间预算已达上限")
                 t = time.monotonic()
-                r = await sdk.call_tool(name, json.loads(call["function"]["arguments"]))
+                args = json.loads(call["function"]["arguments"])
+                if selected and name in (
+                    "check_return_eligibility",
+                    "search_after_sales_policy",
+                    "prepare_return_application",
+                ):
+                    args["order_item_ref"] = selected
+                r = await sdk.call_tool(name, args)
                 value = r.structured_content or {
                     "ok": False,
                     "message": r.content[0].text[:400],
@@ -229,22 +281,8 @@ async def run(job, variant="full"):
             observed = {}
 
             async def verified(name, args):
-                started = time.monotonic()
-                r = await sdk.call_tool(name, args)
-                result = r.structured_content or {"ok": False}
+                result = await read_tool(name, args)
                 observed[name] = result
-                with db() as c:
-                    emit(
-                        c,
-                        s,
-                        "tool",
-                        {
-                            "name": name,
-                            "ms": round((time.monotonic() - started) * 1000),
-                            "result": result,
-                        },
-                        chat,
-                    )
                 return result.get("data") if result.get("ok") else None
 
             action = await verified("get_action", {"action_ref": ref})
@@ -295,10 +333,22 @@ async def run(job, variant="full"):
         graph.add_node("decision", decide)
         graph.add_node("tools", execute)
         graph.add_node("resume_action", resume_action)
+        graph.add_node("load_item", load_item)
+        graph.add_conditional_edges(
+            "load_item",
+            lambda st: (
+                "decision" if st["observed"]["check_return_eligibility"]["ok"] else END
+            ),
+            ["decision", END],
+        )
         graph.add_conditional_edges(
             START,
-            lambda st: "resume_action" if st.get("resume_ref") else "decision",
-            ["resume_action", "decision"],
+            lambda st: (
+                "resume_action"
+                if st.get("resume_ref")
+                else ("load_item" if selected else "decision")
+            ),
+            ["resume_action", "load_item", "decision"],
         )
         graph.add_edge("resume_action", END)
         graph.add_conditional_edges("decision", route, ["tools", END])

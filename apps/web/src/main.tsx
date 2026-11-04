@@ -72,7 +72,8 @@ function App() {
     requestedChat ? { chat: requestedChat } : null,
   );
   const [login, setLogin] = useState(false);
-  const contact = (context?: Enquiry) => {
+  const [currentProduct, productChanged] = useState<Enquiry>();
+  const contact = (context = currentProduct) => {
     S({ context });
     if (!me) setLogin(true);
   };
@@ -161,7 +162,11 @@ function App() {
           >
             我的订单
           </a>
-          <button onClick={() => contact()}>联系客服</button>
+          {me?.role === "operator" ? (
+            <a href="/console">客服控制台</a>
+          ) : (
+            <button onClick={() => contact()}>联系客服</button>
+          )}
         </nav>
         <div className="account">
           {me ? (
@@ -170,7 +175,7 @@ function App() {
               <button onClick={logout}>退出</button>
             </>
           ) : (
-            <button onClick={openLogin}>登录</button>
+            <button onClick={openLogin}>会员登录</button>
           )}
         </div>
       </header>
@@ -219,7 +224,11 @@ function App() {
           </button>
         </main>
       ) : productId ? (
-        <ProductPage id={productId} contact={contact} />
+        <ProductPage
+          id={productId}
+          contact={contact}
+          onSelection={productChanged}
+        />
       ) : (
         <Store contact={contact} />
       )}
@@ -367,7 +376,7 @@ function Confirm({ api }: { api: Api }) {
       <h1>核对退货申请</h1>
       {error && <p role="alert">{error}</p>}
       {!a ? (
-        "正在读取方案…"
+        !error && "正在读取方案…"
       ) : (
         <>
           <Proposal a={a} />
@@ -387,7 +396,9 @@ function Confirm({ api }: { api: Api }) {
           )}
           {a.state === "APPROVED" && (
             <p>
-              批准已保存。请返回原会话继续提交，或在工作区「我的售后」中提交。
+              {new URLSearchParams(location.search).get("chat")
+                ? "批准已保存。返回客服对话查看提交结果。"
+                : "批准已保存。请在售后记录中提交已批准的申请。"}
             </p>
           )}
         </>

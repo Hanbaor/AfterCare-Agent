@@ -191,6 +191,9 @@ class Message(StrictModel):
     message: str = Field(min_length=1, max_length=1500)
     message_id: UUID
     chat: UUID | None = None
+    order_item_ref: str | None = Field(
+        default=None, max_length=64, pattern=r"^[A-Za-z0-9-]+$"
+    )
 
 
 @app.post("/api/messages")
@@ -207,8 +210,8 @@ def message(m: Message, s: Scope = Depends(customer)):
             own_chat(c, s, chat)
         else:
             c.execute(
-                "INSERT INTO chat(id,owner,shop,title) VALUES(%s,%s,%s,%s)",
-                (chat, s.owner, s.shop, m.message[:32]),
+                "INSERT INTO chat(id,owner,shop,title,order_item_ref) VALUES(%s,%s,%s,%s,%s)",
+                (chat, s.owner, s.shop, m.message[:32], m.order_item_ref),
             )
         c.execute(
             "INSERT INTO job(id,chat,input) VALUES(%s,%s,%s)",
