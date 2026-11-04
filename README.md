@@ -1,8 +1,10 @@
 # AfterCare Agent
 
-面向已登录顾客的中文售后工作区。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。硅基流动 Qwen/Qwen3-8B 的真实对话已跑通。两轮配对评测完整 Agent 正确处理 25/48，基线 7/48，85% 效果目标未达到。[验收矩阵](docs/ACCEPTANCE.md) · [评测报告](docs/EVALUATION.md)
+拾物商城提供公开商品首页、商品详情、会员订单和页内客服。顾客在订单商品旁点「问这件商品」，可以直接用中文咨询或办理售后。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。硅基流动 Qwen/Qwen3-8B 的真实对话已跑通。此前发布版两轮配对评测中，完整 Agent 正确处理 25/48，基线 7/48，85% 效果目标未达到。[验收矩阵](docs/ACCEPTANCE.md) · [评测报告](docs/EVALUATION.md)
 
-![可信确认页](artifacts/screens/03-confirmation.png)
+![从本人的订单联系商城客服](artifacts/screens/storefront/order-chat.png)
+
+[从商城开始演示](docs/STOREFRONT.md) · [商城首页](http://localhost:8780/) · [我的订单](http://localhost:8780/orders) · [售后记录](http://localhost:8780/returns) · [客服控制台](http://localhost:8780/console)
 
 ## 在这台机器上启动
 
@@ -55,8 +57,8 @@ uv run --locked aftercare doctor
 
 | 路径 | 操作与可核对结果 |
 | --- | --- |
-| 顾客办理 | 用 demo1 选择演示商城，查询“耳机”，展开 AC900100 并核对 SKU。选择符合资格的明细，填写原因，在本人确认页批准，回到“我的售后”提交已批准申请。刷新后查看申请编号、金额及状态。已办理同一商品项时可查询原申请，演示自动化使用独立新订单。 |
-| 对话办理 | 在本地 .env 配置 LLM_BASE_URL、LLM_MODEL 和 LLM_API_KEY，重启服务，运行 preflight，再进入“售后对话”。填写兼容 chat/completions 的工具调用端点，base URL 包含供应商所需的 /v1 等前缀。无配置时页面显示缺项，手动业务入口仍可用。 |
+| 商城咨询 | 打开首页，选「无线耳机」，切换规格，点「联系客服」。从商品页发起的咨询保留当前规格。已购买的商品进入「我的订单」，以 demo1 登录，找到 AC900100，点对应规格旁的「问这件商品」。 |
+| 对话办理 | 在订单聊天中描述故障并明确要求退货，打开方案卡片，在本人确认页核对并批准。点「返回客服对话」查看申请编号，也可到「售后记录」刷新进度。命令 `bash scripts/run-browser-demo.sh agent` 使用独立 QA 订单并产生实际商城记录。 |
 | 重启与对账 | `uv run --locked pytest -q -s tests/test_recovery.py` 会在本项目测试库创建一笔新订单，实际断开已成功的 HTTP 响应，重启项目服务，查询原申请及 MySQL 记录数。运行该用例时工作区会短时离线。 |
 | 替换 Host | `uv run --locked python scripts/verify_dsh.py` 启动两个官方 DSH profile 进程，以同一顾客范围对同一 MCP 服务进行真实调用，浏览器角色由独立 HTTP 测试用户承担。输出含申请编号和 trace_id。人工操作见[DSH 说明](integrations/dsh/README.md)。 |
 

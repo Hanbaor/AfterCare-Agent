@@ -24,3 +24,7 @@ Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent。使用 wsl.
 先核对当前分支、HEAD 和工作区状态。开发集用于查错。若已利用冻结结果改进模型或业务策略，应将旧题标明为回归集并制作新的保留集。采用独立用户确认、版本化业务 oracle 和数据库副作用断言，避免把回答流畅度当作办理成功。
 
 [硅基流动 Chat Completions 接口](https://docs.siliconflow.cn/docs/api/chat-completions-post)
+
+## 商城入口
+
+首页和商品详情可匿名浏览。访问「我的订单」或发送咨询时登录。订单商品旁的客服按钮会固定该明细，确认页完成后可返回原对话。更新已有实例时在 WSL 中重新构建前端，执行 `uv run --locked alembic upgrade head` 并重启服务。旧数据卷还需运行 `uv run --locked aftercare seed --scenario demo --verify` 以补全示例商品的上架信息。详细步骤见[商城演示](STOREFRONT.md)。

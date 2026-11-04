@@ -1,0 +1,114 @@
+{
+  "scenario_sha256": "d048a0418c51fed6ec4998ff49c10f96fc3f687a38f875ada5e0c20269c37d3d",
+  "consultation_code": "2b5584a",
+  "consultation": {
+    "chat": "1419ae9d-bec2-4b30-af9d-ba857caf3420",
+    "tools": [
+      {
+        "name": "check_return_eligibility",
+        "trace": "bc93ff61-53a6-4c60-a302-0c59c4ae9103"
+      },
+      {
+        "name": "search_after_sales_policy",
+        "trace": "ee0980f7-fc01-4cc8-bb2e-bf0d7053eb84"
+      },
+      {
+        "name": "check_return_eligibility",
+        "trace": "e0a02ce2-3f78-486a-bab4-d3036b283266"
+      }
+    ],
+    "quote": {
+      "sku": "AC-SKU-00",
+      "title": "无线耳机",
+      "decision": "ELIGIBLE",
+      "eligible": true,
+      "quantity": 3,
+      "order_ref": "900100",
+      "amount_cents": 14700,
+      "rule_version": "demo-v1",
+      "order_item_ref": "9001000"
+    },
+    "reply": "你买的无线耳机（AC-SKU-00）共 3 件，这一项合计的参考金额是 147.00 元。这件商品目前可以申请整项退货。\n\n《整项退货数量》P03-1（demo-v1）规定：“一次选择一条订单明细，退回该明细的全部购买数量。不同规格的同名商品按 SKU 分开办理。”\n\n如果要办理，可以接着告诉我退货原因，我会把方案发给你核对。",
+    "mall_item_applications": 0
+  },
+  "application_code": "9c6c4b8",
+  "application": {
+    "model": "Qwen/Qwen3-8B",
+    "order": "662814014781",
+    "item": "662814014781",
+    "action": "a3eb5fd3-8a7a-4860-aeed-f25420a3a31c",
+    "reply": "退货申请已登记。申请编号 700142，可在「售后记录」查看商城的最新处理状态。",
+    "origin": "WSL Chromium / localhost:8780",
+    "chat": "e56e6534-611d-46aa-a7db-bb01ce55f27e",
+    "dialogue": [
+      "这副耳机右边没声音，换过音源也一样。请帮我办理整项退货。",
+      "你买的验收耳机（QA-BLUE）共 3 件，这一项合计的参考金额是 147.00 元。这件商品目前可以申请整项退货。\n\n《整项退货数量》P03-1（demo-v1）规定：“一次选择一条订单明细，退回该明细的全部购买数量。不同规格的同名商品按 SKU 分开办理。”\n\n如需办理，请回复“帮我申请退货”。你可以在确认页核对商品、原因和金额。",
+      "是的，这一项一起退。原因就是右侧没声音，麻烦把退货方案发给我。",
+      "已为 验收耳机（QA-BLUE）准备整项退货方案，共 3 件，参考金额 147.00 元。请在本人确认页核对：http://localhost:8780/confirm/a3eb5fd3-8a7a-4860-aeed-f25420a3a31c",
+      "退货申请已登记。申请编号 700142，可在「售后记录」查看商城的最新处理状态。"
+    ],
+    "tools": [
+      {
+        "name": "check_return_eligibility",
+        "ok": true,
+        "trace": "12e826bf-bd40-4517-b538-e29360957c5b"
+      },
+      {
+        "name": "search_after_sales_policy",
+        "ok": true,
+        "trace": "e1003749-e96a-4ee9-aada-6c3f180204e7"
+      },
+      {
+        "name": "check_return_eligibility",
+        "ok": true,
+        "trace": "daddcb62-84d7-4399-88f4-dd5673cee318"
+      },
+      {
+        "name": "check_return_eligibility",
+        "ok": true,
+        "trace": "b0db341a-3693-4637-9ac1-01de26cca8b3"
+      },
+      {
+        "name": "search_after_sales_policy",
+        "ok": true,
+        "trace": "cab99c1c-e0fd-4ca4-9fce-b76a2bdf6b40"
+      },
+      {
+        "name": "prepare_return_application",
+        "ok": true,
+        "trace": "b2c5238e-63e3-4bdd-80b1-bb1549311691"
+      },
+      {
+        "name": "get_action",
+        "ok": true,
+        "trace": "2a4b5fad-2c92-4a34-a74b-f892b8ba4f68"
+      },
+      {
+        "name": "commit_return_application",
+        "ok": true,
+        "trace": "589e3cb2-1fe6-4e02-8904-58ed10aefaaf"
+      },
+      {
+        "name": "get_after_sales_application",
+        "ok": true,
+        "trace": "91cf67fb-9456-408a-a7cf-0a8a9a7a66b1"
+      }
+    ],
+    "receipt": {
+      "title": "验收耳机",
+      "status": "待商家审核",
+      "order_ref": 662814014781,
+      "raw_status": 0,
+      "amount_cents": 14700,
+      "order_item_ref": 662814014781,
+      "application_ref": "700142"
+    },
+    "mall_return_rows": 1
+  },
+  "manual": {
+    "browser": "141.0.7390.37",
+    "order": "226409596835",
+    "item": "226409596835",
+    "workflow": "login, order selection, eligibility, proposal, approval, submission, reload, operator console"
+  }
+}

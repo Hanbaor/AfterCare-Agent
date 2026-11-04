@@ -1,5 +1,7 @@
 # 本地交付清单
 
+当前工作分支为 `feat/storefront-service`。[新版商城演示与证据](STOREFRONT.md) 涵盖商品浏览、页内咨询和订单办理。以下清单记录原标签版本。
+
 - 项目目录为 Windows 的 D:\AfterCare-Agent，对应 WSL2 Ubuntu 的 /mnt/d/AfterCare-Agent。
 - 交付分支为 feat/aftercare-v1。开发版标签为 v0.1.0-demo.1，可用 git rev-parse 'v0.1.0-demo.1^{commit}' 解析交付提交。main 保留项目初始化提交。
 - 主要证据提交 evidence_commit 为 292fd6ecc1f3009ca15c326c3fd2261a11beba58。
