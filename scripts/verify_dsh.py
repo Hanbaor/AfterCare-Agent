@@ -1,14 +1,12 @@
 """Drive DSH's official runProfile tool registry from a test user. No model calls."""
 
 from contextlib import contextmanager
-from pathlib import Path
 import json
 import os
 import shutil
 import subprocess
 import sys
 
-from aftercare.auth import token
 from aftercare.config import ROOT
 from aftercare.dataset import connect
 

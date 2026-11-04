@@ -25,6 +25,24 @@ const states: Row = {
   EXPIRED: "已过期",
   CANCELLED: "草案已撤销",
 };
+const ticketStates: Row = {
+  OPEN: "待受理",
+  IN_PROGRESS: "处理中",
+  RESOLVED: "已解决",
+};
+const toolLabels: Row = {
+  get_shop_capabilities: "查询商店服务",
+  search_orders: "查找本人订单",
+  get_order: "查看订单明细",
+  search_after_sales_policy: "检索商家政策",
+  check_return_eligibility: "核验退货资格",
+  list_after_sales: "查询已有售后",
+  prepare_return_application: "生成退货方案",
+  get_action: "回查原方案",
+  commit_return_application: "提交并核对申请",
+  get_after_sales_application: "跟踪商家处理进度",
+  create_handoff: "转交人工客服",
+};
 const money = (v: number) => "¥" + (v / 100).toFixed(2);
 
 function App() {
@@ -270,6 +288,7 @@ function Desk({ api, me }: { api: Api; me: Me }) {
     [sources, S] = useState<Row[]>([]),
     [sales, H] = useState<Row>(),
     [claim, C] = useState<Row>(),
+    [tickets, setTickets] = useState<Row[]>([]),
     [error, E] = useState(""),
     [busy, B] = useState(false),
     [chat, G] = useState(""),
@@ -291,7 +310,12 @@ function Desk({ api, me }: { api: Api; me: Me }) {
     }
   }
   async function salesLoad() {
-    H(await tool("list_after_sales"));
+    const [salesResult, ticketRows] = await Promise.all([
+      tool("list_after_sales"),
+      api("tickets"),
+    ]);
+    H(salesResult);
+    setTickets(ticketRows);
   }
   useEffect(() => {
     work(async () => {
@@ -498,6 +522,19 @@ function Desk({ api, me }: { api: Api; me: Me }) {
       {tab === "我的售后" && (
         <section className="split">
           <div>
+            <h2>我的人工工单</h2>
+            {tickets.length === 0 ? (
+              <p>暂无工单。</p>
+            ) : (
+              tickets.map((t) => (
+                <details key={t.id}>
+                  <summary>
+                    {t.subject} · {ticketStates[t.status]}
+                  </summary>
+                  <small>工单 {t.id}</small>
+                </details>
+              ))
+            )}
             <h2>进行中的方案</h2>
             {sales?.pending.length === 0 && <p>暂无待办理方案。</p>}
             {sales?.pending.map((a: Row) => (
@@ -594,7 +631,7 @@ function Desk({ api, me }: { api: Api; me: Me }) {
               <article key={e.id}>
                 {e.kind === "tool" ? (
                   <>
-                    <small>服务查询 · {e.body.name}</small>
+                    <small>{toolLabels[e.body.name] ?? "服务查询"}</small>
                     {e.body.name === "search_after_sales_policy" &&
                       Array.isArray(e.body.result?.data) && (
                         <Sources rows={e.body.result.data} />
@@ -663,7 +700,7 @@ function Desk({ api, me }: { api: Api; me: Me }) {
                 onClick={() =>
                   work(async () => {
                     const r = await tool("create_handoff", {
-                      case_ref: null,
+                      case_ref: chat || null,
                       issue: msg,
                     });
                     N("人工工单已创建：" + r.ticket_ref);
@@ -720,42 +757,87 @@ function Console({ api }: { api: Api }) {
           {tab === "reports" ? "尚无正式评测结果。" : "暂无记录。"}
         </section>
       )}
-      {rows.map((r, i) => (
-        <article key={r.id ?? i}>
-          <small>
-            {r.created} · {r.owner} / {r.shop}
-          </small>
-          <h3>{r.subject ?? r.kind ?? "评测结果"}</h3>
-          <pre>{JSON.stringify(r.facts ?? r.body ?? r, null, 2)}</pre>
-          {tab === "tickets" && (
-            <>
-              <p>
-                {r.status} · {r.note}
-              </p>
-              <input
-                placeholder="处理备注"
-                value={note}
-                onChange={(e) => N(e.target.value)}
-              />
-              {["IN_PROGRESS", "RESOLVED"].map((s, i) => (
-                <button
-                  key={s}
-                  onClick={async () => {
-                    try {
-                      await api("ops/tickets/" + r.id, { status: s, note });
-                      await load(tab);
-                    } catch (e) {
-                      E(String(e));
-                    }
-                  }}
-                >
-                  {i ? "标记已解决" : "开始处理"}
-                </button>
+      {tab === "reports" &&
+        rows.map((r, i) => (
+          <article key={i}>
+            <small>
+              {r.manifest.model} ·{" "}
+              {r.manifest.evaluated_code_commit.slice(0, 10)} ·{" "}
+              {r.manifest.split}
+            </small>
+            <h3>
+              {r.manifest.variant === "full" ? "完整 Agent" : "简单基线"}　
+              {r.correct} / {r.planned} 正确
+            </h3>
+            <p>
+              任务执行 {r.observed} 次 · 模型请求 {r.attempts} 次 · token{" "}
+              {r.tokens_including_estimates}（含缺失 usage 时的估算）
+            </p>
+            <dl>
+              {Object.entries(r.by_category as Record<string, Row>).map(
+                ([category, c]) => (
+                  <React.Fragment key={category}>
+                    <dt>{category}</dt>
+                    <dd>
+                      {c.passed ?? 0} 通过 /{" "}
+                      {Object.values(c).reduce(
+                        (a: number, b: any) => a + Number(b),
+                        0,
+                      )}{" "}
+                      执行
+                    </dd>
+                  </React.Fragment>
+                ),
+              )}
+            </dl>
+            <details>
+              <summary>查看失败记录（{r.failed.length}）</summary>
+              {r.failed.map((f: Row, j: number) => (
+                <p key={j}>
+                  轮次 {f.iteration + 1} · {f.case} ·{" "}
+                  {f.reason ?? "业务断言未满足"} · {f.seconds} 秒
+                </p>
               ))}
-            </>
-          )}
-        </article>
-      ))}
+            </details>
+          </article>
+        ))}
+      {tab !== "reports" &&
+        rows.map((r, i) => (
+          <article key={r.id ?? i}>
+            <small>
+              {r.created} · {r.owner} / {r.shop}
+            </small>
+            <h3>{r.subject ?? r.kind ?? "评测结果"}</h3>
+            <pre>{JSON.stringify(r.facts ?? r.body ?? r, null, 2)}</pre>
+            {tab === "tickets" && (
+              <>
+                <p>
+                  {r.status} · {r.note}
+                </p>
+                <input
+                  placeholder="处理备注"
+                  value={note}
+                  onChange={(e) => N(e.target.value)}
+                />
+                {["IN_PROGRESS", "RESOLVED"].map((s, i) => (
+                  <button
+                    key={s}
+                    onClick={async () => {
+                      try {
+                        await api("ops/tickets/" + r.id, { status: s, note });
+                        await load(tab);
+                      } catch (e) {
+                        E(String(e));
+                      }
+                    }}
+                  >
+                    {i ? "标记已解决" : "开始处理"}
+                  </button>
+                ))}
+              </>
+            )}
+          </article>
+        ))}
     </main>
   );
 }

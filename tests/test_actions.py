@@ -1,9 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone, timedelta
-from time import sleep
 from uuid import uuid4
 
-import httpx
 from aftercare import actions
 from aftercare.commerce import Shop
 from aftercare.contracts import Intent, BusinessError
@@ -143,6 +140,8 @@ def test_role_scoped_handoff_and_store():
             ).status_code
             == 403
         )
+        assert mall.get("/api/tickets/" + t["ticket_ref"]).status_code == 404
+        assert ref.get("/api/tickets/" + t["ticket_ref"]).json()["status"] == "OPEN"
         assert op.post(
             "/api/ops/tickets/" + t["ticket_ref"],
             json={"status": "RESOLVED", "note": "已核验，顾客仍须确认"},

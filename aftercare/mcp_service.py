@@ -11,7 +11,7 @@ import httpx
 import jwt
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
-from pydantic import Field, ValidationError
+from pydantic import Field
 from starlette.responses import JSONResponse
 
 from . import actions, policy
@@ -226,7 +226,27 @@ def create_handoff(
 ) -> Result:
     """将当前事实和未解决的问题交给人工客服。case_ref 可引用本人的行动。"""
     s = current.get()
-    facts = actions.get(s, case_ref) if case_ref else {}
+    facts = {}
+    if case_ref:
+        try:
+            facts = actions.get(s, case_ref)
+        except BusinessError as exc:
+            if exc.code != "NOT_FOUND":
+                raise
+            with db() as connection:
+                if not connection.execute(
+                    "SELECT 1 FROM chat WHERE id=%s AND owner=%s AND shop=%s",
+                    (case_ref, s.owner, s.shop),
+                ).fetchone():
+                    raise
+                findings = connection.execute(
+                    "SELECT body FROM event WHERE chat=%s AND owner=%s AND shop=%s AND kind='tool' ORDER BY id DESC LIMIT 6",
+                    (case_ref, s.owner, s.shop),
+                ).fetchall()
+            facts = {
+                "chat": str(case_ref),
+                "verified_steps": [row["body"] for row in reversed(findings)],
+            }
     with db() as c:
         r = ticket(c, s, issue, facts)
         return {"ticket_ref": str(r["id"]), "status": r["status"]}

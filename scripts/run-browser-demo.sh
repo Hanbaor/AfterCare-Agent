@@ -6,4 +6,8 @@ mkdir -p .runtime/fontconfig
 printf '%s\n' '<fontconfig><include>/etc/fonts/fonts.conf</include><dir>/mnt/c/Windows/Fonts</dir></fontconfig>' > "$FONTCONFIG_FILE"
 export QA_ORDER
 QA_ORDER=$(uv run --locked python -c 'import sys,json;sys.path.insert(0,"tests");from conftest import fixture_order;o,i=fixture_order("mall");print(json.dumps(dict(order=o,item=i)))')
-node apps/web/tests/demo.mjs
+case "${1:-manual}" in
+  manual) node apps/web/tests/demo.mjs ;;
+  agent) node apps/web/tests/chat.mjs ;;
+  *) echo "Expected manual or agent" >&2; exit 2 ;;
+esac

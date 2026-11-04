@@ -9,6 +9,9 @@ exe = imageio_ffmpeg.get_ffmpeg_exe()
 here = ROOT / ".runtime/film"
 subprocess.run(["node", "apps/web/tests/film.mjs"], check=True)
 cards = json.loads((here / "cards.json").read_text())
+live_capture = ROOT / ".runtime/live-chat/natural-language.webm"
+video_seconds = imageio_ffmpeg.count_frames_and_secs(str(live_capture))[1]
+card_scale = max(1, 300 - video_seconds) / sum(c["seconds"] for c in cards)
 clips = []
 
 
@@ -48,14 +51,14 @@ for i, c in enumerate(cards):
             "-i",
             str(here / c["file"]),
             "-t",
-            str(c["seconds"] + 3),
+            str(round(c["seconds"] * card_scale, 2)),
         ],
         out,
     )
     clips.append(out)
     if i == 0:
         live = here / "live.mp4"
-        convert(["-i", str(ROOT / ".runtime/videos/customer-demo.webm")], live)
+        convert(["-i", str(live_capture)], live)
         clips.append(live)
 lst = here / "clips.txt"
 lst.write_text("".join(f"file '{p.name}'\n" for p in clips))

@@ -137,7 +137,11 @@ def seed_mall():
                         "INSERT INTO ai_return_item_link SELECT id,%s,product_quantity FROM oms_order_item WHERE id=%s ON DUPLICATE KEY UPDATE order_item_id=ai_return_item_link.order_item_id",
                         (app, order * 10),
                     )
-        c.commit()
+        q.execute(
+            "SELECT COUNT(*) FROM oms_order_item i JOIN oms_order o ON i.order_id=o.id LEFT JOIN pms_sku_stock s ON s.id=i.product_sku_id LEFT JOIN pms_product p ON p.id=s.product_id LEFT JOIN ums_member m ON m.id=o.member_id WHERE o.order_sn LIKE 'AC%' AND (s.id IS NULL OR p.id IS NULL OR m.id IS NULL OR p.id<>i.product_id OR s.sku_code<>i.product_sku_code)"
+        )
+        if q.fetchone()[0]:
+            raise ValueError("种子业务关系校验失败")
         manifest = {}
         for name, query in {
             "seed_claims": "SELECT id,order_id,product_id,product_count,return_amount,status FROM oms_order_return_apply WHERE id BETWEEN 700014 AND 700068 AND id % 10 BETWEEN 4 AND 8 AND order_sn LIKE 'AC%' ORDER BY id",
@@ -159,5 +163,9 @@ def seed_mall():
         manifest["scenario_sha256"] = hashlib.sha256(CONFIG.read_bytes()).hexdigest()
         path = ROOT / "data/manifests/demo.json"
         path.parent.mkdir(exist_ok=True)
-        path.write_text(json.dumps(manifest, indent=2) + "\n")
+        if path.exists() and json.loads(path.read_text()) != manifest:
+            raise ValueError("种子数据与已提交的规范化指纹不一致，请检查差异")
+        c.commit()
+        if not path.exists():
+            path.write_text(json.dumps(manifest, indent=2) + "\n")
         return manifest

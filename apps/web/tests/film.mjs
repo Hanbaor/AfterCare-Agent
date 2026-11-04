@@ -13,12 +13,14 @@ const recovery = run.match(
 );
 if (!recovery) throw new Error("Missing recovery evidence");
 const [$, receipt, action, before, after, total] = recovery;
+const native = JSON.parse(read("artifacts/dsh-native.json"));
+const scores = JSON.parse(read("artifacts/evals/business-audit.json"));
 const manifest = JSON.parse(read("data/manifests/demo.json"));
 const cards = [
   [
     "商家售后工作区",
     "一次申请如何抵达商城",
-    "Windows 浏览器连接 WSL2 上的 React 工作区。接下来的原速片段来自登录、选择明细、确认、提交和刷新后的回查。",
+    "原速录像展示真实 Qwen 对话。顾客说明耳机故障、核对条款并点击本人确认后，系统自动提交并回查 mall 申请。",
     "01-login.png",
     12,
   ],
@@ -47,7 +49,7 @@ const cards = [
     "04  /  商城写入",
     "从已批准的行动到真实申请",
     "Bridge 在 MySQL 事务内检查归属和当前资格，写入申请、商品项映射和 operation。服务再回查商品项与申请编号。",
-    "04-receipt.png",
+    "real-agent-receipt.png",
     21,
   ],
   [
@@ -95,16 +97,16 @@ const cards = [
   ],
   [
     "08  /  跨会话回查",
-    "第二个 DSH 进程继续原案件",
-    "测试用户核对同一可信确认接口，原方案被替代时提交被拒。第二个 DSH 进程取回已创建的申请，MySQL 断言只有一条。",
+    "DSH 中的模型接续原案件",
+    "官方 headless 会话使用硅基流动 Qwen 调用相同 MCP 服务。测试用户从可信网页接口批准，新的 DSH 会话查原行动、提交并获得商城申请。",
     null,
     23,
     JSON.stringify(
       {
         dsh: dsh.dsh,
-        processes: dsh.trace.filter((t) => t.host_pid).map((t) => t.host_pid),
-        action: dsh.action,
-        application: dsh.application,
+        model: native.model,
+        action: native.action_ref,
+        application: native.application,
         tools: dsh.trace
           .filter((t) => t.tool)
           .slice(-4)
@@ -136,7 +138,9 @@ const cards = [
         seed_claims: manifest.seed_claims.count,
         dev_tasks: 24,
         holdout_tasks: 24,
-        model_score: null,
+        paired_results: scores.map(
+          (r) => r.variant + " " + r.correct + "/" + r.planned,
+        ),
       },
       null,
       2,

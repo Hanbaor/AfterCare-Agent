@@ -1,6 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
-import httpx
 from aftercare.db import db
 from aftercare.dataset import connect
 from conftest import invoke, signed
@@ -115,10 +114,23 @@ def test_expired_first_execution(case):
 
 def test_customer_session_guards():
     with signed("demo6", "mall") as a, signed("demo2", "mall") as b:
-        chat = a.post(
-            "/api/messages",
-            json={"message": "查询我的订单", "message_id": str(uuid4())},
-        ).json()["chat"]
+        with db() as conn:
+            chat = str(
+                conn.execute(
+                    "INSERT INTO chat(id,owner,shop,title) VALUES(gen_random_uuid(),'demo6','mall','权限测试') RETURNING id"
+                ).fetchone()["id"]
+            )
+        assert (
+            b.post(
+                "/api/messages",
+                json={
+                    "chat": chat,
+                    "message": "无权限读取",
+                    "message_id": str(uuid4()),
+                },
+            ).status_code
+            == 404
+        )
         assert b.get(f"/api/chats/{chat}/events").status_code == 404
         assert b.get(f"/api/chats/{chat}/events?stream=true").status_code == 404
         assert a.get("/api/ops/events").status_code == 403

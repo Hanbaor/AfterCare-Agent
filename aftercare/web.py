@@ -153,6 +153,27 @@ def confirm(ref: UUID, d: Decision, s: Scope = Depends(customer)):
     return actions.decide(s, ref, d.version, d.hash, d.approve)
 
 
+@app.get("/api/tickets")
+def own_tickets(s: Scope = Depends(customer)):
+    with db() as c:
+        return c.execute(
+            "SELECT id,subject,status,created FROM ticket WHERE owner=%s AND shop=%s ORDER BY created DESC LIMIT 100",
+            (s.owner, s.shop),
+        ).fetchall()
+
+
+@app.get("/api/tickets/{ref}")
+def own_ticket(ref: UUID, s: Scope = Depends(customer)):
+    with db() as c:
+        row = c.execute(
+            "SELECT id,subject,status,created FROM ticket WHERE id=%s AND owner=%s AND shop=%s",
+            (ref, s.owner, s.shop),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "未找到本人工单")
+    return row
+
+
 @app.get("/api/chats")
 def chats(s: Scope = Depends(customer)):
     with db() as c:
