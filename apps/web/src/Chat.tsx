@@ -101,10 +101,13 @@ export function Chat({
     [reconnecting, Z] = useState(false),
     [waiting, W] = useState(false),
     [attached, A] = useState(true);
+  const [drafting, setDrafting] = useState(false),
+    [reasonCode, reasonTo] = useState("QUALITY");
   const feed = useRef<HTMLDivElement>(null),
     input = useRef<HTMLTextAreaElement>(null),
     requestId = useRef("");
   function choose(id: string, remember = true) {
+    setDrafting(false);
     G(id);
     V([]);
     W(false);
@@ -169,7 +172,7 @@ export function Chat({
         .join(" · ")
     : "";
   async function send() {
-    if (!msg.trim() || busy || !me.model_ready) return;
+    if (!msg.trim() || busy || (!drafting && !me.model_ready)) return;
     B(true);
     E("");
     N("");
@@ -179,12 +182,14 @@ export function Chat({
     try {
       const r = await api("messages", {
         message_id: requestId.current,
+        draft_reason_code: drafting ? reasonCode : undefined,
         message: prefix + msg.trim(),
         chat: chat || null,
         order_item_ref: !chat ? ctx?.item : undefined,
       });
       requestId.current = "";
       M("");
+      setDrafting(false);
       W(true);
       G(r.chat);
       if (attached) sessionStorage.setItem(storeKey, r.chat);
@@ -467,28 +472,63 @@ export function Chat({
           <p className="hint">智能客服暂未配置，可转人工处理。</p>
         )}
         <div className="suggestions">
-          {(ctx?.order
-            ? ["能退货吗？", "查一下售后进度"]
-            : ["退货有什么条件？", "帮我查一下订单"]
-          ).map((t) => (
+          {ctx?.item && (
             <button
-              key={t}
+              aria-pressed={drafting}
               onClick={() => {
-                M(t);
+                setDrafting(!drafting);
                 requestId.current = "";
                 input.current?.focus();
               }}
             >
-              {t}
+              {drafting ? "返回聊天" : "申请整项退货"}
             </button>
-          ))}
+          )}
+          {!drafting &&
+            (ctx?.order
+              ? ["能退货吗？", "查一下售后进度"]
+              : ["退货有什么条件？", "帮我查一下订单"]
+            ).map((t) => (
+              <button
+                key={t}
+                onClick={() => {
+                  M(t);
+                  requestId.current = "";
+                  input.current?.focus();
+                }}
+              >
+                {t}
+              </button>
+            ))}
         </div>
+        {drafting && (
+          <div className="draft-field">
+            <label>
+              退货原因类型
+              <select
+                value={reasonCode}
+                onChange={(e) => {
+                  reasonTo(e.target.value);
+                  requestId.current = "";
+                }}
+              >
+                <option value="QUALITY">商品质量问题</option>
+                <option value="WRONG_ITEM">收到的商品不符</option>
+                <option value="UNWANTED">不再需要</option>
+                <option value="OTHER">其他原因</option>
+              </select>
+            </label>
+            <small>此处只生成方案，核对并批准后才会登记申请。</small>
+          </div>
+        )}
         <textarea
           ref={input}
           value={msg}
-          maxLength={1250}
-          aria-label="咨询内容"
-          placeholder="描述商品、订单或遇到的问题"
+          maxLength={drafting ? 200 : 1250}
+          aria-label={drafting ? "原因说明" : "咨询内容"}
+          placeholder={
+            drafting ? "请描述商品问题或退货原因" : "描述商品、订单或遇到的问题"
+          }
           onChange={(e) => {
             M(e.target.value);
             requestId.current = "";
@@ -509,10 +549,15 @@ export function Chat({
             转人工
           </button>
           <button
-            disabled={busy || !msg.trim() || !me.model_ready}
+            disabled={
+              busy ||
+              !msg.trim() ||
+              (!drafting && !me.model_ready) ||
+              (drafting && msg.trim().length > 200)
+            }
             onClick={send}
           >
-            发送
+            {drafting ? "生成退货方案" : "发送"}
           </button>
         </div>
       </div>

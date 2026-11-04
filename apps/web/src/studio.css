@@ -957,3 +957,23 @@ button.order {
     transform: translateY(-3px);
   }
 }
+.draft-field label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.draft-field select {
+  width: auto;
+  flex: 1;
+  padding: 5px 8px;
+}
+.draft-field small {
+  font-size: 12px;
+  color: #b0c0cc;
+}
+.suggestions button[aria-pressed="true"] {
+  background: #cce8f6;
+  color: #15212a;
+}

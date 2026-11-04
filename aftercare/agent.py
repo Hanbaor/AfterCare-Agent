@@ -313,15 +313,23 @@ async def run(job, variant="full"):
                 for m in st["messages"]
                 if m["role"] in ("user", "assistant") and m.get("content")
             ]
-            answer = await completion(
-                [{"role": "system", "content": item_request.PROMPT}, *messages], None
-            )
-            try:
-                request = item_request.ItemRequest.model_validate_json(
-                    answer.get("content") or ""
+            if job.get("draft_reason_code"):
+                request = item_request.ItemRequest(
+                    intent="draft",
+                    reason=st["goal"],
+                    reason_code=job["draft_reason_code"],
                 )
-            except ValidationError:
-                return {"item_handled": False, "decisions": 1}
+            else:
+                answer = await completion(
+                    [{"role": "system", "content": item_request.PROMPT}, *messages],
+                    None,
+                )
+                try:
+                    request = item_request.ItemRequest.model_validate_json(
+                        answer.get("content") or ""
+                    )
+                except ValidationError:
+                    return {"item_handled": False, "decisions": 1}
             quote = st["observed"]["check_return_eligibility"]["data"]
             facts = dict(st["observed"])
 

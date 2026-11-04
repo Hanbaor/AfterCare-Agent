@@ -15,7 +15,7 @@ from .shopping import router as shopping_router
 from .storefront import router as catalog_router
 from .client import call
 from .config import ROOT
-from .contracts import BusinessError, StrictModel
+from .contracts import BusinessError, ReasonCode, StrictModel
 from .db import Scope, db, digest, emit, scope
 
 app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
@@ -192,6 +192,7 @@ def chats(s: Scope = Depends(customer)):
 class Message(StrictModel):
     message: str = Field(min_length=1, max_length=1500)
     message_id: UUID
+    draft_reason_code: ReasonCode | None = None
     chat: UUID | None = None
     order_item_ref: str | None = Field(
         default=None, max_length=64, pattern=r"^[A-Za-z0-9-]+$"
@@ -207,19 +208,40 @@ def message(m: Message, s: Scope = Depends(customer)):
         ).fetchone()
         if prior:
             return prior
+        if m.draft_reason_code and (
+            len(m.message) > 200 or not m.chat and not m.order_item_ref
+        ):
+            raise HTTPException(422, "请选择订单商品，并填写 200 字以内的原因。")
         chat = m.chat or uuid4()
         if m.chat:
             own_chat(c, s, chat)
+            if (
+                m.draft_reason_code
+                and not c.execute(
+                    "SELECT order_item_ref FROM chat WHERE id=%s", (chat,)
+                ).fetchone()["order_item_ref"]
+            ):
+                raise HTTPException(422, "请从订单中选择要申请的商品。")
         else:
             c.execute(
                 "INSERT INTO chat(id,owner,shop,title,order_item_ref) VALUES(%s,%s,%s,%s,%s)",
                 (chat, s.owner, s.shop, m.message[:32], m.order_item_ref),
             )
         c.execute(
-            "INSERT INTO job(id,chat,input) VALUES(%s,%s,%s)",
-            (m.message_id, chat, m.message),
+            "INSERT INTO job(id,chat,input,draft_reason_code) VALUES(%s,%s,%s,%s)",
+            (m.message_id, chat, m.message, m.draft_reason_code),
         )
-        emit(c, s, "user", {"message": m.message}, chat)
+        emit(
+            c,
+            s,
+            "user",
+            {
+                "message": ("申请整项退货：" + m.message)
+                if m.draft_reason_code
+                else m.message
+            },
+            chat,
+        )
         return {"chat": chat}
 
 
