@@ -76,10 +76,34 @@ def seed_mall():
                 "INSERT INTO ums_member(id,username,status) VALUES(%s,%s,1) ON DUPLICATE KEY UPDATE id=id",
                 (81000 + i, f"aftercare_demo{i}"),
             )
+        q.execute(
+            "INSERT INTO pms_brand(id,name,show_status) VALUES(83099,'拾物',1) ON DUPLICATE KEY UPDATE id=id"
+        )
+        categories = ["数码配件", "日常随行", "居家用品"]
+        groups = [0, 1, 0, 2, 1, 0, 0, 1, 1, 0, 2, 2]
+        for i, name in enumerate(categories):
+            q.execute(
+                "INSERT INTO pms_product_category(id,name,parent_id,level,show_status) VALUES(%s,%s,0,0,1) ON DUPLICATE KEY UPDATE id=id",
+                (83100 + i, name),
+            )
         for n, title in enumerate(NAMES):
             q.execute(
                 "INSERT INTO pms_product(id,name,product_sn,publish_status) VALUES(%s,%s,%s,1) ON DUPLICATE KEY UPDATE id=id",
                 (83000 + n, title, f"AC-PROD-{n:02}"),
+            )
+            # Backfill display fields on earlier AC seeds as well as fresh installations.
+            group = groups[n]
+            q.execute(
+                """UPDATE pms_product SET brand_id=83099,brand_name='拾物',delete_status=0,
+                      product_category_id=%s,product_category_name=%s,product_attribute_category_id=0,
+                      promotion_type=0,price=%s WHERE id=%s AND product_sn=%s""",
+                (
+                    83100 + group,
+                    categories[group],
+                    50 + 2 * n,
+                    83000 + n,
+                    f"AC-PROD-{n:02}",
+                ),
             )
         for s in range(24):
             q.execute(
