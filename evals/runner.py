@@ -397,7 +397,8 @@ async def campaign(split, variant, repeat):
         except Exception as exc:
             cls, msg = safe_failure(exc)
             result = {"status": "failed", "reason": cls, "message": msg}
-            if "预算已用尽" in msg:
+            if cls == "ModelRateLimited" or "预算已用尽" in msg:
+                result["status"] = "blocked"
                 stop.set()
         state = current_case.get()
         if state:
@@ -473,5 +474,5 @@ async def campaign(split, variant, repeat):
         if batch and not stop.is_set():
             await asyncio.gather(*[measure(x, iteration) for x in batch])
     if stop.is_set():
-        raise RuntimeError("预算已达上限，保留部分报告")
+        raise RuntimeError("供应商限流或预算达到上限，已停止领取新任务并保留记录")
     print(output)

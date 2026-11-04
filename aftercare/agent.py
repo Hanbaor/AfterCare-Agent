@@ -5,6 +5,8 @@ import json
 import os
 import re
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import TypedDict
 from contextvars import ContextVar
 
@@ -45,6 +47,30 @@ class State(TypedDict, total=False):
     item_handled: bool
 
 
+class ModelRateLimited(RuntimeError):
+    """The provider is throttling the shared project."""
+
+
+def provider_delay(header):
+    if header:
+        try:
+            return (
+                max(60, int(header))
+                if header.isdecimal()
+                else max(
+                    60,
+                    int(
+                        (
+                            parsedate_to_datetime(header) - datetime.now(timezone.utc)
+                        ).total_seconds()
+                    ),
+                )
+            )
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return 60
+
+
 async def completion(messages, tools):
     base = required("LLM_BASE_URL").rstrip("/")
     model = required("LLM_MODEL")
@@ -71,7 +97,7 @@ async def completion(messages, tools):
             "INSERT INTO model_budget(campaign) VALUES('project-v1') ON CONFLICT DO NOTHING"
         )
         if not c.execute(
-            "UPDATE model_budget SET attempts=attempts+1,tokens=tokens+%s WHERE campaign='project-v1' AND attempts<%s AND tokens+%s<=%s RETURNING attempts",
+            "UPDATE model_budget SET attempts=attempts+1,tokens=tokens+%s WHERE campaign='project-v1' AND attempts<%s AND tokens+%s<=%s AND (retry_at IS NULL OR retry_at<=now()) RETURNING attempts",
             (
                 reserve,
                 int(os.getenv("MODEL_ATTEMPTS", "1000")),
@@ -79,6 +105,11 @@ async def completion(messages, tools):
                 int(os.getenv("MODEL_TOKENS", "2000000")),
             ),
         ).fetchone():
+            limited = c.execute(
+                "SELECT retry_at>now() limited FROM model_budget WHERE campaign='project-v1'"
+            ).fetchone()
+            if limited and limited["limited"]:
+                raise ModelRateLimited("智能客服暂时限流，可稍后重试或点「转人工」。")
             raise ValueError("本项目模型调用预算已用尽")
         attempt = c.execute(
             "INSERT INTO usage_attempt(task,model,tokens) VALUES(%s,%s,%s) RETURNING id",
@@ -90,6 +121,18 @@ async def completion(messages, tools):
             headers={"Authorization": "Bearer " + key},
             json=body,
         )
+        if res.status_code == 429:
+            delay = provider_delay(res.headers.get("Retry-After"))
+            with db() as c:
+                c.execute(
+                    "UPDATE model_budget SET retry_at=greatest(retry_at,now()+%s*interval '1 second') WHERE campaign='project-v1'",
+                    (delay,),
+                )
+                c.execute(
+                    "UPDATE usage_attempt SET outcome='RATE_LIMITED' WHERE id=%s",
+                    (attempt,),
+                )
+            raise ModelRateLimited("智能客服暂时限流，可稍后重试或点「转人工」。")
         res.raise_for_status()
         data = res.json()
     usage = data.get("usage", {}).get("total_tokens")
