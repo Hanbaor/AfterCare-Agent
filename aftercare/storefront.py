@@ -63,7 +63,7 @@ async def detail(product_id: int):
     return {
         **card(p),
         "variants": [
-            {"sku": s["skuCode"], "price_cents": cents(s["price"]), "stock": s["stock"]}
+            {"sku": s["skuCode"], "price_cents": cents(s["price"]), "stock": max(0,(s["stock"] or 0) - (s.get("lockStock") or 0))}
             for s in data["skuStockList"]
         ],
     }

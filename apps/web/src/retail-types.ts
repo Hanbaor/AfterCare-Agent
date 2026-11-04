@@ -13,6 +13,7 @@ export type Enquiry = {
   sku?: string;
   order?: string;
   item?: string;
+  productId?: number;
 };
 export type Contact = (context?: Enquiry) => void;
 export const money = (v: number | null) =>

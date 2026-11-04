@@ -55,7 +55,7 @@ export function Modal({
         )}
         <div>
           <small>{drawer ? "SHIWU CARE　/　会员服务" : "SHIWU MEMBERS"}</small>
-          <b>{drawer ? "拾物在线客服" : name}</b>
+          <b>{drawer && name === "在线客服" ? "拾物在线客服" : name}</b>
         </div>
         <button className="dismiss" aria-label="关闭" onClick={onClose}>
           ×

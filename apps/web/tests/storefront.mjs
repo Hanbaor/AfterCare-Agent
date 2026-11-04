@@ -5,7 +5,9 @@ const root = path.resolve(import.meta.dirname, "../../..");
 const account = JSON.parse(
   readFileSync(path.join(root, ".runtime/accounts.json"), "utf8"),
 );
-const output = path.join(root, "artifacts/screens/storefront");
+const output =
+  process.env.SHOP_SCREEN_DIR ||
+  path.join(root, "artifacts/screens/storefront");
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({
@@ -29,6 +31,10 @@ try {
     .locator(".product-actions")
     .getByRole("button", { name: "联系客服" })
     .click();
+  const publicHelp = page.getByRole("dialog", { name: "商品咨询" });
+  await publicHelp.getByRole("button", { name: "当前规格多少钱？" }).click();
+  await expect(publicHelp.locator(".bubble").last()).toContainText("¥51.00");
+  await publicHelp.getByRole("button", { name: "咨询售后客服" }).click();
   const login = page.getByRole("dialog");
   await login.getByLabel("账号", { exact: true }).fill("demo1");
   await login.getByLabel("密码", { exact: true }).fill(account.demo1);

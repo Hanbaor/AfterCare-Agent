@@ -196,7 +196,7 @@ export function Store({ contact }: { contact: Contact }) {
               <button
                 className="product-help"
                 aria-label={"咨询" + p.name}
-                onClick={() => contact({ name: p.name })}
+                onClick={() => contact({ name: p.name, productId: p.id })}
               >
                 咨询 ↗
               </button>
@@ -233,7 +233,7 @@ export function ProductPage({
     [choice, choose] = useState<"" | "add" | "buy">("");
   const v = p?.variants?.[selected];
   useEffect(() => {
-    onSelection(p ? { name: p.name, sku: v?.sku } : undefined);
+    onSelection(p ? { name: p.name, sku: v?.sku, productId: p.id } : undefined);
     return () => onSelection(undefined);
   }, [p, v, onSelection]);
   async function add(mode: "add" | "buy") {
@@ -374,7 +374,11 @@ export function ProductPage({
             </p>
           )}
           <div className="product-actions">
-            <button onClick={() => contact({ name: p.name, sku: v?.sku })}>
+            <button
+              onClick={() =>
+                contact({ name: p.name, sku: v?.sku, productId: p.id })
+              }
+            >
               联系客服
             </button>
             <a href="/orders">已买过？查看我的订单 →</a>

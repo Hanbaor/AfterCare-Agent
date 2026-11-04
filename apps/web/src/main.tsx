@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./style.css";
 
 import { Orders, Store, ProductPage } from "./Store";
+import { ProductHelp } from "./ProductHelp";
 import { Bag, type Basket } from "./Bag";
 import "./retail.css";
 import { Chat, Modal } from "./Chat";
@@ -102,14 +103,16 @@ function App() {
   const productId = path.match(/^\/products\/(\d+)$/)?.[1];
   const params = new URLSearchParams(location.search);
   const requestedChat = path === "/orders" ? params.get("chat") : null;
-  const [support, S] = useState<{ context?: Enquiry; chat?: string } | null>(
-    requestedChat ? { chat: requestedChat } : null,
-  );
+  const [support, S] = useState<{
+    context?: Enquiry;
+    chat?: string;
+    service?: boolean;
+  } | null>(requestedChat ? { chat: requestedChat } : null);
   const [login, setLogin] = useState(false);
   const [currentProduct, productChanged] = useState<Enquiry>();
   const contact = (context = currentProduct) => {
     S({ context });
-    if (!me) setLogin(true);
+    if (!me && !context?.productId) setLogin(true);
   };
   const closeSupport = () => {
     S(null);
@@ -353,21 +356,35 @@ function App() {
             客服
           </button>
         )}
-      {support && me?.role === "customer" && me.bound.includes(me.shop) && (
-        <Modal drawer name="在线客服" onClose={closeSupport}>
-          <Chat
-            key={JSON.stringify([me.owner, me.shop, support])}
-            api={api}
-            me={me}
-            context={
-              me.shop === "reference" && !protectedPage
-                ? undefined
-                : support.context
-            }
-            initialChat={support.chat}
+      {support?.context?.productId && !support.service && (
+        <Modal drawer name="商品咨询" onClose={closeSupport}>
+          <ProductHelp
+            context={support.context}
+            onService={() => {
+              S({ ...support, service: true });
+              if (!me) setLogin(true);
+            }}
           />
         </Modal>
       )}
+      {support &&
+        (!support.context?.productId || support.service) &&
+        me?.role === "customer" &&
+        me.bound.includes(me.shop) && (
+          <Modal drawer name="在线客服" onClose={closeSupport}>
+            <Chat
+              key={JSON.stringify([me.owner, me.shop, support])}
+              api={api}
+              me={me}
+              context={
+                me.shop === "reference" && !protectedPage
+                  ? undefined
+                  : support.context
+              }
+              initialChat={support.chat}
+            />
+          </Modal>
+        )}
       {login && !me && (
         <Modal
           name={support ? "登录后继续咨询" : "会员登录"}
