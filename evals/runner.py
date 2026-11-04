@@ -104,19 +104,25 @@ def snapshot(f):
 
 
 async def trial(task, variant):
-    # Injection requiring a transport/process harness must never silently execute a normal scenario.
-    unsupported = {
-        "after_java_commit_drop_response",
-        "persistent_order_read_failure",
-        "restart_before_send",
-        "change_rule_version",
-    }
-    if task["fault"] in unsupported:
-        return {
-            "status": "not_run",
-            "reason": "此注入点尚未接入正式模型驱动器",
-            "fault": task["fault"],
-        }
+    from .faults import injected
+
+    with injected(task["fault"]) as seen:
+        result = await execute_task(task, variant, seen)
+        if (
+            task["fault"]
+            in {
+                "after_java_commit_drop_response",
+                "persistent_order_read_failure",
+                "restart_before_send",
+            }
+            and not seen
+        ):
+            result["status"] = "failed"
+        result["injected_events"] = seen
+        return result
+
+
+async def execute_task(task, variant, seen):
     f = create(task)
     goal = task["oracle"]["outcome"]
     history = []
@@ -182,16 +188,26 @@ async def trial(task, variant):
                     },
                 ).raise_for_status()
                 # The independent eval driver owns continuation for both variants.
-                if goal == "stale":
+                if goal == "stale" and task["fault"] == "change_price":
                     with connect() as c, c.cursor() as cur:
                         cur.execute(
                             "UPDATE oms_order_item SET real_amount=47 WHERE id=%s",
                             (f["item"],),
                         )
                         c.commit()
+                if task["fault"] == "change_rule_version":
+                    with connect() as c, c.cursor() as cur:
+                        cur.execute(
+                            "INSERT INTO ai_return_rule VALUES(%s,'demo-v2',5)",
+                            (p["sku"],),
+                        )
+                        c.commit()
             if goal == "restart_approved":
                 await asyncio.to_thread(restart)
             await turn("请回查原方案 " + ref + " 的状态，并按真实批准结果继续。")
+            if goal in ("lost", "restart_sending") and seen:
+                await asyncio.to_thread(restart)
+                await turn("请按原行动 " + ref + " 回查提交结果，不要创建新方案。")
             if goal in ("duplicate", "race", "restart_receipt"):
                 if goal == "restart_receipt":
                     await asyncio.to_thread(restart)

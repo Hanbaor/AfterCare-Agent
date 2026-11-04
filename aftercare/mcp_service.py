@@ -38,6 +38,7 @@ async def strict_arguments(ctx, call_next):
             return {
                 "content": [{"type": "text", "text": r.model_dump_json()}],
                 "structuredContent": r.model_dump(mode="json"),
+                "resultType": "complete",
             }
     return await call_next(ctx)
 

@@ -1,9 +1,9 @@
 diff --git a/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
 new file mode 100644
-index 0000000..6f2ec0c
+index 0000000..d1fc1b3
 --- /dev/null
 +++ b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,154 @@
 +package com.macro.mall.portal.controller;
 +
 +import com.fasterxml.jackson.databind.ObjectMapper;
@@ -93,6 +93,9 @@ index 0000000..6f2ec0c
 +        var r=one("SELECT o.id order_ref,i.id order_item_ref,i.product_name title,i.product_sku_code sku,i.product_quantity quantity,"+
 +            "i.real_amount*i.product_quantity*100 amount_cents,o.status,o.confirm_status,o.receive_time FROM oms_order_item i "+
 +            "JOIN oms_order o ON o.id=i.order_id WHERE i.id=? AND o.member_id=? AND o.delete_status=0",item,member);
++        var rules=db.queryForList("SELECT rule_version,window_days FROM ai_return_rule WHERE sku_code=?",r.get("sku"));
++        String activeVersion=rules.isEmpty()?version:(String)rules.get(0).get("rule_version");
++        int activeWindow=rules.isEmpty()?window:((Number)rules.get(0).get("window_days")).intValue();
 +        Instant clock=businessClock.isBlank()?Instant.now():Instant.parse(businessClock);
 +        var received=(java.sql.Timestamp)null;
 +        Object raw=r.remove("receive_time");
@@ -101,10 +104,10 @@ index 0000000..6f2ec0c
 +        Object status=r.remove("status"), confirmed=r.remove("confirm_status");
 +        String reason="ELIGIBLE";
 +        if (!Objects.equals(status,3)||!Objects.equals(confirmed,1)||received==null) reason="NOT_RECEIVED";
-+        else if(received.toInstant().isAfter(clock)||received.toInstant().plusSeconds(window*86400L).isBefore(clock)) reason="OUTSIDE_WINDOW";
++        else if(received.toInstant().isAfter(clock)||received.toInstant().plusSeconds(activeWindow*86400L).isBefore(clock)) reason="OUTSIDE_WINDOW";
 +        if(db.queryForObject("SELECT count(*) FROM ai_return_item_link WHERE order_item_id=?",Long.class,item)>0) reason="ALREADY_EXISTS";
 +        if(db.queryForObject("SELECT count(*) FROM oms_order_return_apply a LEFT JOIN ai_return_item_link l ON l.application_id=a.id WHERE a.order_id=? AND l.application_id IS NULL",Long.class,r.get("order_ref"))>0) reason="LEGACY_REVIEW";
-+        r.put("rule_version",version);r.put("eligible",reason.equals("ELIGIBLE"));r.put("decision",reason);
++        r.put("rule_version",activeVersion);r.put("eligible",reason.equals("ELIGIBLE"));r.put("decision",reason);
 +        r.put("order_ref",r.get("order_ref").toString());r.put("order_item_ref",Long.toString(item));
 +        return r;
 +    }
@@ -129,6 +132,7 @@ index 0000000..6f2ec0c
 +    @Transactional(isolation=Isolation.READ_COMMITTED,rollbackFor=Exception.class)
 +    public Map<String,Object> submit(@RequestBody Submission p) throws Exception {
 +        long member=owner(), item=p.order_item_ref();
++        one("SELECT id FROM ums_member WHERE id=? FOR UPDATE",member);
 +        one("SELECT i.id FROM oms_order_item i JOIN oms_order o ON o.id=i.order_id WHERE i.id=? AND o.member_id=? FOR UPDATE",item,member);
 +        String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(p)));
 +        String op=p.operation_id().toString();

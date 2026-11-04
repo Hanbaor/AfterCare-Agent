@@ -44,7 +44,7 @@ def create(task):
                         order + k,
                         f"EV{order + k}",
                         product,
-                        "蓝色" if n == 0 else "灰色",
+                        f"蓝色-{mid}" if n == 0 else f"灰色-{mid}",
                     ),
                 )
         initial = 0
