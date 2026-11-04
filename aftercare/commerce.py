@@ -40,6 +40,14 @@ class Shop:
             )
         if r.status_code == 404:
             raise BusinessError("NOT_FOUND", "未找到属于当前账号的记录")
+        if r.status_code in (400, 422):
+            raise BusinessError(
+                "INVALID_ARGUMENT",
+                "引用或查询条件格式有误",
+                "按订单号搜索，使用返回的 order_ref 和 order_item_ref",
+            )
+        if r.status_code in (401, 403):
+            raise BusinessError("FORBIDDEN", "商城拒绝本次访问")
         r.raise_for_status()
         data = r.json()
         if isinstance(data, dict) and data.get("error"):
@@ -85,6 +93,11 @@ class Shop:
         ]
 
     def order(self, ref):
+        if not self.ref and not ref.isdecimal():
+            exact = [r for r in self.search(keyword=ref) if r["order_sn"] == ref]
+            if len(exact) != 1:
+                raise BusinessError("NOT_FOUND", "未找到属于当前会员的订单号")
+            ref = exact[0]["order_ref"]
         r = self.call(("/purchases/" if self.ref else "/orders/") + self.key(ref))
         out = self.summary(r)
         out["items"] = (

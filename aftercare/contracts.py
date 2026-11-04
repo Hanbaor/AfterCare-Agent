@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class StrictModel(BaseModel):
@@ -14,6 +14,13 @@ class Search(StrictModel):
     since: datetime | None = None
     until: datetime | None = None
     page: int = Field(default=1, ge=1, le=1000)
+
+    @field_validator("since", "until")
+    @classmethod
+    def with_timezone(cls, value):
+        if value and value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value
 
 
 class Intent(StrictModel):
