@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import "./style.css";
 
 import { Orders, Store, ProductPage } from "./Store";
+import { Bag, type Basket } from "./Bag";
+import "./retail.css";
 import { Chat, Modal } from "./Chat";
 import {
   money,
@@ -36,6 +38,35 @@ function App() {
     [error, err] = useState(""),
     [busy, setBusy] = useState(false);
   const [defaultShop, defaultTo] = useState("mall");
+  const [experience, experienceTo] = useState(false);
+  const [bagCount, countTo] = useState(0);
+  useEffect(() => {
+    fetch("/api/shopping/experience")
+      .then((r) => r.json())
+      .then((d) => experienceTo(d.enabled))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    let active = true;
+    async function read() {
+      if (me?.role !== "customer" || me.shop !== "mall") {
+        countTo(0);
+        return;
+      }
+      try {
+        const v: Basket = await api("shopping/cart");
+        if (active) countTo(v.lines.reduce((n, l) => n + l.quantity, 0));
+      } catch {
+        if (active) countTo(0);
+      }
+    }
+    void read();
+    window.addEventListener("bag-change", read);
+    return () => {
+      active = false;
+      window.removeEventListener("bag-change", read);
+    };
+  }, [me?.owner, me?.shop]);
   const epoch = useRef(0);
   const api: Api = async (path, body) => {
     const generation = epoch.current;
@@ -50,7 +81,10 @@ function App() {
       epoch.current++;
       setMe(null);
     }
-    if (!r.ok) throw new Error(String(d.detail ?? "请求失败"));
+    if (!r.ok)
+      throw Object.assign(new Error(String(d.detail ?? "请求失败")), {
+        status: r.status,
+      });
     return d;
   };
   useEffect(() => {
@@ -98,6 +132,7 @@ function App() {
   };
   const protectedPage =
     legacy ||
+    path === "/bag" ||
     path === "/orders" ||
     path === "/returns" ||
     path === "/console" ||
@@ -125,7 +160,32 @@ function App() {
         }
       }}
     >
+      <small className="eyebrow">SHIWU MEMBERS</small>
       <h2>登录账号</h2>
+      {experience && path !== "/console" && !confirmId && (
+        <div className="experience-entry">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              err("");
+              try {
+                await api("shopping/experience", {});
+                setMe(await api("me"));
+                setLogin(false);
+              } catch (e) {
+                err((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            一键体验商城 →
+          </button>
+          <small>创建独立体验会员，购物袋与订单只属于本次账号。</small>
+        </div>
+      )}
       <label>
         账号
         <input name="name" required autoComplete="username" />
@@ -152,9 +212,16 @@ function App() {
   );
   return (
     <>
+      <div className="topline">
+        <span>SHIWU SUPPLY　/　生活方式选物商店</span>
+        <span>本机体验店 · 到店自提</span>
+      </div>
       <header className="mast">
         <a href="/" className="brand">
-          <i aria-hidden="true">拾</i> 拾物商城
+          <i aria-hidden="true">拾</i>
+          <span>
+            拾物商城<small>SHIWU SUPPLY</small>
+          </span>
         </a>
         <nav aria-label="商城导航">
           <a href="/" aria-current={path === "/" ? "page" : undefined}>
@@ -173,13 +240,37 @@ function App() {
           )}
         </nav>
         <div className="account">
+          <form className="global-search" action="/">
+            <input
+              aria-label="全站商品搜索"
+              type="search"
+              name="q"
+              placeholder="搜索好物"
+            />
+            <button aria-label="提交商品搜索">⌕</button>
+          </form>
           {me ? (
             <>
-              <span>{me.owner}</span>
+              <span>
+                {me.owner.startsWith("visitor-") ? "体验会员" : me.owner}
+              </span>
               <button onClick={logout}>退出</button>
             </>
           ) : (
             <button onClick={openLogin}>会员登录</button>
+          )}
+          {(!me || (me.shop === "mall" && me.role === "customer")) && (
+            <a
+              href="/bag"
+              className="bag-link"
+              aria-label={"购物袋 " + bagCount + " 件"}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 8h14l1 13H4L5 8zm3 0V6a4 4 0 0 1 8 0v2" />
+              </svg>
+              <span>购物袋</span>
+              <b>{bagCount}</b>
+            </a>
           )}
         </div>
       </header>
@@ -194,7 +285,9 @@ function App() {
                 ? "核对退货方案"
                 : path === "/console"
                   ? "客服控制台"
-                  : "我的订单与服务"}
+                  : path === "/bag"
+                    ? "我的购物袋"
+                    : "我的订单与服务"}
             </h1>
             <p>请使用购买时的账号登录。</p>
           </aside>
@@ -212,6 +305,14 @@ function App() {
         <Confirm api={api} />
       ) : legacy ? (
         <Desk api={api} me={me!} />
+      ) : path === "/bag" ? (
+        me?.shop === "mall" ? (
+          <Bag api={api} owner={me.owner} />
+        ) : (
+          <main>
+            本商店未提供购物袋。<a href="/orders">前往订单</a>
+          </main>
+        )
       ) : path === "/returns" ? (
         <Desk api={api} me={me!} returnsOnly />
       ) : path === "/orders" ? (
@@ -232,6 +333,10 @@ function App() {
           id={productId}
           contact={contact}
           onSelection={productChanged}
+          api={api}
+          me={me}
+          openLogin={openLogin}
+          loginOpen={login}
         />
       ) : (
         <Store contact={contact} />

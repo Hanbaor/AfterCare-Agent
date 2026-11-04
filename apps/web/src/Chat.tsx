@@ -1,3 +1,4 @@
+import { Art, range } from "./Art";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   money,
@@ -48,7 +49,7 @@ export function Modal({
     >
       <div className="modal-bar">
         <div>
-          <small>拾物商城</small>
+          <small>{drawer ? "SHIWU CARE　/　会员服务" : "SHIWU MEMBERS"}</small>
           <b>{name}</b>
         </div>
         <button className="dismiss" aria-label="关闭" onClick={onClose}>
@@ -209,7 +210,7 @@ export function Chat({
   return (
     <div className="messenger">
       <div className="chat-controls">
-        <span>商城客服助手</span>
+        <span className="presence">拾物智能客服</span>
         <button onClick={() => Y(!history)} aria-expanded={history}>
           历史会话
         </button>
@@ -247,7 +248,8 @@ export function Chat({
       )}
       {label && (
         <div className="context-chip">
-          <small>本次咨询</small>
+          {ctx?.name && range.includes(ctx.name) && <Art name={ctx.name} />}
+          <small>正在咨询的商品</small>
           <b>{label}</b>
         </div>
       )}
@@ -288,6 +290,15 @@ export function Chat({
                       )
                     : e.body.message}
                 </p>
+              </div>
+            );
+          if (e.body.name === "create_handoff" && d?.ticket_ref)
+            return (
+              <div className="action-bubble" key={e.id}>
+                <small>人工服务工单</small>
+                <b>已进入客服队列</b>
+                <span>工单号 {d.ticket_ref}</span>
+                <a href="/returns">查看工单进度 →</a>
               </div>
             );
           if (e.body.name === "check_return_eligibility" && d)
