@@ -29,22 +29,35 @@ def take_job():
 async def loop():
     while True:
         try:
-            row=await asyncio.to_thread(pending)
+            row = await asyncio.to_thread(pending)
             if row:
-                await asyncio.to_thread(actions.commit,scope(row["owner"],row["shop"]),row["id"])
-            j=await asyncio.to_thread(take_job)
+                await asyncio.to_thread(
+                    actions.commit, scope(row["owner"], row["shop"]), row["id"]
+                )
+            j = await asyncio.to_thread(take_job)
             if j:
-                s=scope(j["owner"],j["shop"])
+                s = scope(j["owner"], j["shop"])
                 try:
-                    reply=await agent.run(j)
-                    status="DONE"
+                    reply = await agent.run(j)
+                    status = "DONE"
                 except Exception as exc:
-                    status="FAILED"
-                    reply=str(exc) if isinstance(exc,(RuntimeError,ValueError)) and len(str(exc))<120 else "任务未完成，请检查服务配置或转人工。"
-                    logging.warning("job %s failed (%s)",j["id"],type(exc).__name__)
+                    status = "FAILED"
+                    reply = (
+                        str(exc)
+                        if isinstance(exc, (RuntimeError, ValueError))
+                        and len(str(exc)) < 120
+                        else "任务未完成，请检查服务配置或转人工。"
+                    )
+                    logging.warning("job %s failed (%s)", j["id"], type(exc).__name__)
                 with db() as c:
-                    emit(c,s,"assistant",{"message":reply,"status":status},j["chat"])
-                    c.execute("UPDATE job SET state=%s WHERE id=%s",(status,j["id"]))
+                    emit(
+                        c,
+                        s,
+                        "assistant",
+                        {"message": reply, "status": status},
+                        j["chat"],
+                    )
+                    c.execute("UPDATE job SET state=%s WHERE id=%s", (status, j["id"]))
             else:
                 await asyncio.sleep(1)
         except Exception:
@@ -56,15 +69,20 @@ async def loop():
 async def lifespan(app):
     async with AsyncPostgresSaver.from_conn_string(dsn()) as saver:
         await saver.setup()
-    task=asyncio.create_task(loop())
+    task = asyncio.create_task(loop())
     yield
     task.cancel()
-    await asyncio.gather(task,return_exceptions=True)
+    await asyncio.gather(task, return_exceptions=True)
 
 
-app=FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/health")
 def health():
-    return {"service":"aftercare-agent","model_configured":all(os.getenv(k) for k in ("LLM_BASE_URL","LLM_API_KEY","LLM_MODEL"))}
+    return {
+        "service": "aftercare-agent",
+        "model_configured": all(
+            os.getenv(k) for k in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")
+        ),
+    }

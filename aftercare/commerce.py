@@ -2,80 +2,201 @@ import httpx
 from .config import required
 from .contracts import BusinessError, Quote
 
-ORDER_STATES=["待付款","待发货","已发货","已完成","已关闭","无效"]
-RETURN_STATES=["待商家审核","退货中","处理完成","商家已拒绝"]
+ORDER_STATES = ["待付款", "待发货", "已发货", "已完成", "已关闭", "无效"]
+RETURN_STATES = ["待商家审核", "退货中", "处理完成", "商家已拒绝"]
 
 
 class Shop:
-    def __init__(self,scope):
-        self.s=scope
-        self.ref=scope.shop=="reference"
-        if scope.shop not in ("mall","reference"):
-            raise BusinessError("UNSUPPORTED_CAPABILITY","未配置此商店")
-        self.url="http://127.0.0.1:18786" if self.ref else "http://127.0.0.1:18785/agent-bridge/v1"
-        self.headers={"X-Reference-Key":required("REFERENCE_SECRET"),"X-Customer":scope.member} if self.ref else {"X-Bridge-Key":required("BRIDGE_SECRET"),"X-Member":scope.member}
+    def __init__(self, scope):
+        self.s = scope
+        self.ref = scope.shop == "reference"
+        if scope.shop not in ("mall", "reference"):
+            raise BusinessError("UNSUPPORTED_CAPABILITY", "未配置此商店")
+        self.url = (
+            "http://127.0.0.1:18786"
+            if self.ref
+            else "http://127.0.0.1:18785/agent-bridge/v1"
+        )
+        self.headers = (
+            {
+                "X-Reference-Key": required("REFERENCE_SECRET"),
+                "X-Customer": scope.member,
+            }
+            if self.ref
+            else {"X-Bridge-Key": required("BRIDGE_SECRET"), "X-Member": scope.member}
+        )
 
-    def call(self,path,*,params=None,payload=None):
-        with httpx.Client(trust_env=False,timeout=8) as client:
-            r=client.request("GET" if payload is None else "POST",self.url+path,headers=self.headers,params=params,json=payload)
-        if r.status_code==404:
-            raise BusinessError("NOT_FOUND","未找到属于当前账号的记录")
+    def call(self, path, *, params=None, payload=None):
+        with httpx.Client(trust_env=False, timeout=8) as client:
+            r = client.request(
+                "GET" if payload is None else "POST",
+                self.url + path,
+                headers=self.headers,
+                params=params,
+                json=payload,
+            )
+        if r.status_code == 404:
+            raise BusinessError("NOT_FOUND", "未找到属于当前账号的记录")
         r.raise_for_status()
-        data=r.json()
-        if isinstance(data,dict) and data.get("error"):
-            raise BusinessError(data["error"],"商店拒绝了本次操作")
+        data = r.json()
+        if isinstance(data, dict) and data.get("error"):
+            raise BusinessError(data["error"], "商店拒绝了本次操作")
         return data
 
     @staticmethod
     def key(value):
-        if not value or len(value)>64 or not all(c.isascii() and (c.isalnum() or c=="-") for c in value):
-            raise BusinessError("INVALID_REF","无效引用")
+        if (
+            not value
+            or len(value) > 64
+            or not all(c.isascii() and (c.isalnum() or c == "-") for c in value)
+        ):
+            raise BusinessError("INVALID_REF", "无效引用")
         return value
 
-    def summary(self,r):
+    def summary(self, r):
         if self.ref:
-            return dict(order_ref=r["receipt"],order_sn=r["receipt"],raw_status=r["phase"],status={"received":"已完成","pending":"处理中"}.get(r["phase"],"需核查"),create_time=r["placed"])
-        return dict(r,order_ref=str(r["order_ref"]),status=dict(enumerate(ORDER_STATES)).get(r["raw_status"],"需核查"))
+            return dict(
+                order_ref=r["receipt"],
+                order_sn=r["receipt"],
+                raw_status=r["phase"],
+                status={"received": "已完成", "pending": "处理中"}.get(
+                    r["phase"], "需核查"
+                ),
+                create_time=r["placed"],
+            )
+        return dict(
+            r,
+            order_ref=str(r["order_ref"]),
+            status=dict(enumerate(ORDER_STATES)).get(r["raw_status"], "需核查"),
+        )
 
-    def search(self,keyword="",page=1,since=None,until=None):
-        params={"q" if self.ref else "keyword":keyword,"p" if self.ref else "page":page}
-        params.update({k:v for k,v in {"since":since,"until":until}.items() if v})
-        return [self.summary(r) for r in self.call("/purchases" if self.ref else "/orders",params=params)]
+    def search(self, keyword="", page=1, since=None, until=None):
+        params = {
+            "q" if self.ref else "keyword": keyword,
+            "p" if self.ref else "page": page,
+        }
+        params.update({k: v for k, v in {"since": since, "until": until}.items() if v})
+        return [
+            self.summary(r)
+            for r in self.call("/purchases" if self.ref else "/orders", params=params)
+        ]
 
-    def order(self,ref):
-        r=self.call(("/purchases/" if self.ref else "/orders/")+self.key(ref))
-        out=self.summary(r)
-        out["items"]=[dict(order_item_ref=l["code"],title=l["article"],sku=l["variant"],quantity=l["units"]) for l in r["lines"]] if self.ref else [dict(l,order_item_ref=str(l["order_item_ref"])) for l in r["items"]]
+    def order(self, ref):
+        r = self.call(("/purchases/" if self.ref else "/orders/") + self.key(ref))
+        out = self.summary(r)
+        out["items"] = (
+            [
+                dict(
+                    order_item_ref=l["code"],
+                    title=l["article"],
+                    sku=l["variant"],
+                    quantity=l["units"],
+                )
+                for l in r["lines"]
+            ]
+            if self.ref
+            else [dict(l, order_item_ref=str(l["order_item_ref"])) for l in r["items"]]
+        )
         return out
 
-    def quote(self,item):
-        item=self.key(item)
+    def quote(self, item):
+        item = self.key(item)
         if self.ref:
-            r=self.call(f"/lines/{item}/assessment")
-            return Quote(order_ref=r["receipt"],order_item_ref=item,title=r["article"],sku=r["variant"],quantity=r["units"],amount_cents=r["unit_cost"]*r["units"],rule_version=r["tariff"],eligible=r["decision"]=="ELIGIBLE",decision=r["decision"])
-        return Quote.model_validate(self.call("/returns/eligibility",payload={"order_item_ref":item}))
+            r = self.call(f"/lines/{item}/assessment")
+            return Quote(
+                order_ref=r["receipt"],
+                order_item_ref=item,
+                title=r["article"],
+                sku=r["variant"],
+                quantity=r["units"],
+                amount_cents=r["unit_cost"] * r["units"],
+                rule_version=r["tariff"],
+                eligible=r["decision"] == "ELIGIBLE",
+                decision=r["decision"],
+            )
+        return Quote.model_validate(
+            self.call("/returns/eligibility", payload={"order_item_ref": item})
+        )
 
-    def submit(self,action):
-        q=action["proposal"]
-        op=str(action["id"])
-        deadline=action["expires"].isoformat()
+    def submit(self, action):
+        q = action["proposal"]
+        op = str(action["id"])
+        deadline = action["expires"].isoformat()
         if self.ref:
-            data=self.call("/claims",payload=dict(code=q["order_item_ref"],request=op,until=deadline,why=q["reason_code"]+" "+q["reason"],accepted=[q[k] for k in ("quantity","amount_cents","rule_version","title","sku")]))
+            data = self.call(
+                "/claims",
+                payload=dict(
+                    code=q["order_item_ref"],
+                    request=op,
+                    until=deadline,
+                    why=q["reason_code"] + " " + q["reason"],
+                    accepted=[
+                        q[k]
+                        for k in (
+                            "quantity",
+                            "amount_cents",
+                            "rule_version",
+                            "title",
+                            "sku",
+                        )
+                    ],
+                ),
+            )
             return str(data["ticket"])
-        fields={k:q[k] for k in ("order_item_ref","reason_code","reason","quantity","amount_cents","rule_version","title","sku")}
-        return str(self.call("/returns",payload=dict(**fields,operation_id=op,deadline=deadline))["application_ref"])
+        fields = {
+            k: q[k]
+            for k in (
+                "order_item_ref",
+                "reason_code",
+                "reason",
+                "quantity",
+                "amount_cents",
+                "rule_version",
+                "title",
+                "sku",
+            )
+        }
+        return str(
+            self.call(
+                "/returns", payload=dict(**fields, operation_id=op, deadline=deadline)
+            )["application_ref"]
+        )
 
-    def operation(self,op):
-        r=self.call(("/requests/" if self.ref else "/operations/")+self.key(str(op)))
+    def operation(self, op):
+        r = self.call(
+            ("/requests/" if self.ref else "/operations/") + self.key(str(op))
+        )
         return str(r["ticket" if self.ref else "application_ref"])
 
-    def normalized_claim(self,r):
+    def normalized_claim(self, r):
         if self.ref:
-            return dict(application_ref=str(r["ticket"]),order_ref=r["receipt"],order_item_ref=r["code"],title=r["article"],amount_cents=r["total"],raw_status=r["stage"],status={"queued":"待商家审核"}.get(r["stage"],"需核查"))
-        return dict(r,application_ref=str(r["application_ref"]),status=dict(enumerate(RETURN_STATES)).get(r["raw_status"],"需核查"))
+            return dict(
+                application_ref=str(r["ticket"]),
+                order_ref=r["receipt"],
+                order_item_ref=r["code"],
+                title=r["article"],
+                amount_cents=r["total"],
+                raw_status=r["stage"],
+                status={"queued": "待商家审核"}.get(r["stage"], "需核查"),
+            )
+        return dict(
+            r,
+            application_ref=str(r["application_ref"]),
+            status=dict(enumerate(RETURN_STATES)).get(r["raw_status"], "需核查"),
+        )
 
-    def applications(self,order=None):
-        return [self.normalized_claim(r) for r in self.call("/claims" if self.ref else "/returns",params={("receipt" if self.ref else "order_ref"):self.key(order)} if order else {})]
+    def applications(self, order=None):
+        return [
+            self.normalized_claim(r)
+            for r in self.call(
+                "/claims" if self.ref else "/returns",
+                params={("receipt" if self.ref else "order_ref"): self.key(order)}
+                if order
+                else {},
+            )
+        ]
 
-    def application(self,ref):
-        return self.normalized_claim(self.call(("/claims/" if self.ref else "/returns/")+self.key(ref)))
+    def application(self, ref):
+        return self.normalized_claim(
+            self.call(("/claims/" if self.ref else "/returns/") + self.key(ref))
+        )

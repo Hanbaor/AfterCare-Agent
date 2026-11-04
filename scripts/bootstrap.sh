@@ -26,4 +26,4 @@ for file in tokenizer.json onnx/model_quantized.onnx; do
 done
 uv sync --locked
 (cd apps/web && npm ci --no-audit && npm run build)
-docker run --rm -v "$PWD/$src:/src" -v aftercare_maven:/root/.m2 -v "$PWD/integrations/mall/maven.xml:/build.xml:ro" -w /src maven:3.9.9-eclipse-temurin-17 mvn -B -s /build.xml -Dmaven.test.skip=true -pl mall-portal,mall-admin -am package
+docker run --rm -v "$PWD/$src:/src" -v aftercare_maven:/root/.m2 -v "$PWD/integrations/mall/maven.xml:/build.xml:ro" -w /src maven:3.9.9-eclipse-temurin-17 mvn -B -s /build.xml -Ddocker.skip=true -Dmaven.test.skip=true -pl mall-portal,mall-admin -am package

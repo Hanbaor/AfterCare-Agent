@@ -16,183 +16,256 @@ from .config import ROOT
 from .contracts import BusinessError, StrictModel
 from .db import Scope, db, digest, emit, scope
 
-app=FastAPI(title="AfterCare 售后服务",docs_url=None,redoc_url=None)
+app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
 
 
 @app.exception_handler(BusinessError)
-async def business(request,exc):
-    return JSONResponse({"detail":str(exc),"code":exc.code},status_code=404 if exc.code=="NOT_FOUND" else 409)
+async def business(request, exc):
+    return JSONResponse(
+        {"detail": str(exc), "code": exc.code},
+        status_code=404 if exc.code == "NOT_FOUND" else 409,
+    )
 
 
 @app.middleware("http")
-async def trusted_origin(req,next_handler):
-    origin=req.headers.get("origin")
-    if req.method not in ("GET","HEAD") and origin and origin!=os.getenv("PUBLIC_ORIGIN","http://localhost:8780"):
-        return JSONResponse({"detail":"请求来源不匹配"},status_code=403)
-    response=await next_handler(req)
-    response.headers["Cache-Control"]="no-store"
-    response.headers["X-Frame-Options"]="DENY"
+async def trusted_origin(req, next_handler):
+    origin = req.headers.get("origin")
+    if (
+        req.method not in ("GET", "HEAD")
+        and origin
+        and origin != os.getenv("PUBLIC_ORIGIN", "http://localhost:8780")
+    ):
+        return JSONResponse({"detail": "请求来源不匹配"}, status_code=403)
+    response = await next_handler(req)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Frame-Options"] = "DENY"
     return response
 
 
 class Login(StrictModel):
-    name:str=Field(max_length=64)
-    password:str=Field(max_length=256)
-    shop:Literal["mall","reference"]="mall"
+    name: str = Field(max_length=64)
+    password: str = Field(max_length=256)
+    shop: Literal["mall", "reference"] = "mall"
 
 
 @app.post("/api/login")
-def login(data:Login,response:Response):
-    response.set_cookie("aftercare",auth.login(data.name,data.password,data.shop),httponly=True,samesite="strict",max_age=28800)
-    return {"ok":True}
+def login(data: Login, response: Response):
+    response.set_cookie(
+        "aftercare",
+        auth.login(data.name, data.password, data.shop),
+        httponly=True,
+        samesite="strict",
+        max_age=28800,
+    )
+    return {"ok": True}
 
 
 @app.post("/api/logout")
-def logout(req:Request,response:Response,user=Depends(auth.session)):
+def logout(req: Request, response: Response, user=Depends(auth.session)):
     with db() as c:
-        c.execute("DELETE FROM session WHERE digest=%s",(digest(req.cookies["aftercare"]),))
+        c.execute(
+            "DELETE FROM session WHERE digest=%s", (digest(req.cookies["aftercare"]),)
+        )
     response.delete_cookie("aftercare")
-    return {"ok":True}
+    return {"ok": True}
 
 
 @app.get("/api/me")
 def me(user=Depends(auth.session)):
     with db() as c:
-        shops=c.execute("SELECT shop FROM binding WHERE owner=%s",(user["owner"],)).fetchall()
-    return dict(**user,bound=[r["shop"] for r in shops],model_ready=all(os.getenv(k) for k in ("LLM_BASE_URL","LLM_API_KEY","LLM_MODEL")))
+        shops = c.execute(
+            "SELECT shop FROM binding WHERE owner=%s", (user["owner"],)
+        ).fetchall()
+    return dict(
+        **user,
+        bound=[r["shop"] for r in shops],
+        model_ready=all(
+            os.getenv(k) for k in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")
+        ),
+    )
 
 
 def customer(user=Depends(auth.session)):
-    if user["role"]!="customer":
-        raise HTTPException(403,"需要顾客身份")
-    return scope(user["owner"],user["shop"])
+    if user["role"] != "customer":
+        raise HTTPException(403, "需要顾客身份")
+    return scope(user["owner"], user["shop"])
 
 
 def operator(user=Depends(auth.session)):
-    if user["role"]!="operator":
-        raise HTTPException(403,"需要操作员身份")
+    if user["role"] != "operator":
+        raise HTTPException(403, "需要操作员身份")
     return user
 
 
 @app.post("/api/tools/{name}")
-async def tool(name:str,body:dict,s:Scope=Depends(customer)):
-    allow={"search_orders","get_order","list_after_sales","get_after_sales_application","search_after_sales_policy","prepare_return_application","check_return_eligibility","get_action","commit_return_application","create_handoff"}
+async def tool(name: str, body: dict, s: Scope = Depends(customer)):
+    allow = {
+        "search_orders",
+        "get_order",
+        "list_after_sales",
+        "get_after_sales_application",
+        "search_after_sales_policy",
+        "prepare_return_application",
+        "check_return_eligibility",
+        "get_action",
+        "commit_return_application",
+        "create_handoff",
+    }
     if name not in allow:
         raise HTTPException(404)
     try:
-        result=await call(s.owner,s.shop,name,body)
-    except (ValueError,ExceptionGroup) as exc:
-        raise HTTPException(422,"工具调用失败，请核对输入或服务") from exc
+        result = await call(s.owner, s.shop, name, body)
+    except (ValueError, ExceptionGroup) as exc:
+        raise HTTPException(422, "工具调用失败，请核对输入或服务") from exc
     if not result["ok"]:
-        return JSONResponse({"detail":result["error"]["message"],"code":result["error"]["code"]},status_code=409)
+        return JSONResponse(
+            {"detail": result["error"]["message"], "code": result["error"]["code"]},
+            status_code=409,
+        )
     return result["data"]
 
 
 @app.get("/api/confirm/{ref}")
-def read(ref:UUID,s:Scope=Depends(customer)):
-    return actions.get(s,ref)
+def read(ref: UUID, s: Scope = Depends(customer)):
+    return actions.get(s, ref)
 
 
 class Decision(StrictModel):
-    version:int
-    hash:str
-    approve:bool
+    version: int
+    hash: str
+    approve: bool
 
 
 @app.post("/api/confirm/{ref}")
-def confirm(ref:UUID,d:Decision,s:Scope=Depends(customer)):
-    return actions.decide(s,ref,d.version,d.hash,d.approve)
+def confirm(ref: UUID, d: Decision, s: Scope = Depends(customer)):
+    return actions.decide(s, ref, d.version, d.hash, d.approve)
 
 
 @app.get("/api/chats")
-def chats(s:Scope=Depends(customer)):
+def chats(s: Scope = Depends(customer)):
     with db() as c:
-        return c.execute("SELECT id,title,created FROM chat WHERE owner=%s AND shop=%s ORDER BY created DESC",(s.owner,s.shop)).fetchall()
+        return c.execute(
+            "SELECT id,title,created FROM chat WHERE owner=%s AND shop=%s ORDER BY created DESC",
+            (s.owner, s.shop),
+        ).fetchall()
 
 
 class Message(StrictModel):
-    message:str=Field(min_length=1,max_length=1500)
-    message_id:UUID
-    chat:UUID|None=None
+    message: str = Field(min_length=1, max_length=1500)
+    message_id: UUID
+    chat: UUID | None = None
 
 
 @app.post("/api/messages")
-def message(m:Message,s:Scope=Depends(customer)):
+def message(m: Message, s: Scope = Depends(customer)):
     with db() as c:
-        prior=c.execute("SELECT j.chat FROM job j JOIN chat h ON j.chat=h.id WHERE j.id=%s AND h.owner=%s AND h.shop=%s",(m.message_id,s.owner,s.shop)).fetchone()
+        prior = c.execute(
+            "SELECT j.chat FROM job j JOIN chat h ON j.chat=h.id WHERE j.id=%s AND h.owner=%s AND h.shop=%s",
+            (m.message_id, s.owner, s.shop),
+        ).fetchone()
         if prior:
             return prior
-        chat=m.chat or uuid4()
+        chat = m.chat or uuid4()
         if m.chat:
-            own_chat(c,s,chat)
+            own_chat(c, s, chat)
         else:
-            c.execute("INSERT INTO chat(id,owner,shop,title) VALUES(%s,%s,%s,%s)",(chat,s.owner,s.shop,m.message[:32]))
-        c.execute("INSERT INTO job(id,chat,input) VALUES(%s,%s,%s)",(m.message_id,chat,m.message))
-        emit(c,s,"user",{"message":m.message},chat)
-        return {"chat":chat}
+            c.execute(
+                "INSERT INTO chat(id,owner,shop,title) VALUES(%s,%s,%s,%s)",
+                (chat, s.owner, s.shop, m.message[:32]),
+            )
+        c.execute(
+            "INSERT INTO job(id,chat,input) VALUES(%s,%s,%s)",
+            (m.message_id, chat, m.message),
+        )
+        emit(c, s, "user", {"message": m.message}, chat)
+        return {"chat": chat}
 
 
-def own_chat(c,s,chat):
-    if not c.execute("SELECT id FROM chat WHERE id=%s AND owner=%s AND shop=%s",(chat,s.owner,s.shop)).fetchone():
-        raise HTTPException(404,"未找到会话")
+def own_chat(c, s, chat):
+    if not c.execute(
+        "SELECT id FROM chat WHERE id=%s AND owner=%s AND shop=%s",
+        (chat, s.owner, s.shop),
+    ).fetchone():
+        raise HTTPException(404, "未找到会话")
 
 
 @app.get("/api/chats/{chat}/events")
-def events(chat:UUID,req:Request,stream:bool=False,after:int=0,s:Scope=Depends(customer)):
+def events(
+    chat: UUID,
+    req: Request,
+    stream: bool = False,
+    after: int = 0,
+    s: Scope = Depends(customer),
+):
     def batch(cursor):
         with db() as c:
-            own_chat(c,s,chat)
-            return c.execute("SELECT id,kind,body,created FROM event WHERE owner=%s AND shop=%s AND chat=%s AND id>%s ORDER BY id LIMIT 250",(s.owner,s.shop,chat,cursor)).fetchall()
-    data=batch(after)
+            own_chat(c, s, chat)
+            return c.execute(
+                "SELECT id,kind,body,created FROM event WHERE owner=%s AND shop=%s AND chat=%s AND id>%s ORDER BY id LIMIT 250",
+                (s.owner, s.shop, chat, cursor),
+            ).fetchall()
+
+    data = batch(after)
     if not stream:
         return data
+
     async def feed():
-        cursor=max(after,int(req.headers.get("last-event-id","0")))
+        cursor = max(after, int(req.headers.get("last-event-id", "0")))
         while not await req.is_disconnected():
             try:
                 auth.session(req)
             except HTTPException:
                 return
             for r in batch(cursor):
-                cursor=r["id"]
-                yield f"id: {cursor}\ndata: {json.dumps(jsonable_encoder(r),ensure_ascii=False)}\n\n"
+                cursor = r["id"]
+                yield f"id: {cursor}\ndata: {json.dumps(jsonable_encoder(r), ensure_ascii=False)}\n\n"
             yield ": heartbeat\n\n"
             await asyncio.sleep(2)
-    return StreamingResponse(feed(),media_type="text/event-stream")
+
+    return StreamingResponse(feed(), media_type="text/event-stream")
 
 
 @app.get("/api/ops/{tab}")
-def ops(tab:Literal["tickets","events","reports"],u=Depends(operator)):
+def ops(tab: Literal["tickets", "events", "reports"], u=Depends(operator)):
     with db() as c:
-        if tab=="tickets":
-            return c.execute("SELECT * FROM ticket ORDER BY created DESC LIMIT 100").fetchall()
-        if tab=="events":
-            return c.execute("SELECT * FROM event ORDER BY created DESC LIMIT 100").fetchall()
-    report=ROOT/"artifacts/eval-results.json"
+        if tab == "tickets":
+            return c.execute(
+                "SELECT * FROM ticket ORDER BY created DESC LIMIT 100"
+            ).fetchall()
+        if tab == "events":
+            return c.execute(
+                "SELECT * FROM event ORDER BY created DESC LIMIT 100"
+            ).fetchall()
+    report = ROOT / "artifacts/eval-results.json"
     return json.loads(report.read_text()) if report.exists() else []
 
 
 class TicketUpdate(StrictModel):
-    status:Literal["OPEN","IN_PROGRESS","RESOLVED"]
-    note:str=Field(max_length=500)
+    status: Literal["OPEN", "IN_PROGRESS", "RESOLVED"]
+    note: str = Field(max_length=500)
 
 
 @app.post("/api/ops/tickets/{ref}")
-def update_ticket(ref:UUID,d:TicketUpdate,u=Depends(operator)):
+def update_ticket(ref: UUID, d: TicketUpdate, u=Depends(operator)):
     with db() as c:
-        r=c.execute("UPDATE ticket SET status=%s,note=%s WHERE id=%s RETURNING id,status,note",(d.status,d.note,ref)).fetchone()
+        r = c.execute(
+            "UPDATE ticket SET status=%s,note=%s WHERE id=%s RETURNING id,status,note",
+            (d.status, d.note, ref),
+        ).fetchone()
         if not r:
             raise HTTPException(404)
         return r
 
 
-dist=ROOT/"apps/web/dist"
-app.mount("/assets",StaticFiles(directory=dist/"assets",check_dir=False),name="assets")
+dist = ROOT / "apps/web/dist"
+app.mount(
+    "/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets"
+)
 
 
 @app.get("/")
 @app.get("/confirm/{ref}")
-def index(ref:str=""):
-    if not (dist/"index.html").exists():
-        raise HTTPException(503,"请先构建前端")
-    return FileResponse(dist/"index.html")
+def index(ref: str = ""):
+    if not (dist / "index.html").exists():
+        raise HTTPException(503, "请先构建前端")
+    return FileResponse(dist / "index.html")

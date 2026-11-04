@@ -12,116 +12,193 @@ from .contracts import BusinessError
 from .db import db, emit, ticket
 from .policy import RULES, search
 
-UNRESOLVED={"SUBMITTING","UNKNOWN","NEEDS_REVIEW"}
+UNRESOLVED = {"SUBMITTING", "UNKNOWN", "NEEDS_REVIEW"}
 
 
 def public(r):
-    return {**{k:r[k] for k in ("version","hash","proposal","state","application")}, "action_ref":str(r["id"]),
-            "expires":r["expires"].isoformat(),"confirmation_url":os.getenv("PUBLIC_ORIGIN","http://localhost:8780")+"/confirm/"+str(r["id"])}
+    return {
+        **{k: r[k] for k in ("version", "hash", "proposal", "state", "application")},
+        "action_ref": str(r["id"]),
+        "expires": r["expires"].isoformat(),
+        "confirmation_url": os.getenv("PUBLIC_ORIGIN", "http://localhost:8780")
+        + "/confirm/"
+        + str(r["id"]),
+    }
 
 
-def owned(c,s,ref,lock=False):
-    row=c.execute("SELECT * FROM action WHERE id=%s AND owner=%s AND shop=%s AND member=%s"+(" FOR UPDATE" if lock else ""),(ref,s.owner,s.shop,s.member)).fetchone()
+def owned(c, s, ref, lock=False):
+    row = c.execute(
+        "SELECT * FROM action WHERE id=%s AND owner=%s AND shop=%s AND member=%s"
+        + (" FOR UPDATE" if lock else ""),
+        (ref, s.owner, s.shop, s.member),
+    ).fetchone()
     if not row:
-        raise BusinessError("NOT_FOUND","未找到本人方案")
-    if row["state"] in ("WAITING_APPROVAL","APPROVED") and row["expires"]<=datetime.now(timezone.utc):
-        row["state"]="EXPIRED"
+        raise BusinessError("NOT_FOUND", "未找到本人方案")
+    if row["state"] in ("WAITING_APPROVAL", "APPROVED") and row[
+        "expires"
+    ] <= datetime.now(timezone.utc):
+        row["state"] = "EXPIRED"
         if lock:
-            c.execute("UPDATE action SET state='EXPIRED' WHERE id=%s",(ref,))
+            c.execute("UPDATE action SET state='EXPIRED' WHERE id=%s", (ref,))
     return row
 
 
-def get(s,ref):
+def get(s, ref):
     with db() as c:
-        return public(owned(c,s,ref))
+        return public(owned(c, s, ref))
 
 
-def prepare(s,intent):
-    item=intent.order_item_ref
+def prepare(s, intent):
+    item = intent.order_item_ref
     with db() as c:
-        identity=(s.shop,s.member,item)
-        c.execute("INSERT INTO guard VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",identity)
-        c.execute("SELECT 1 FROM guard WHERE shop=%s AND member=%s AND item=%s FOR UPDATE",identity)
-        prior=c.execute("SELECT * FROM action WHERE shop=%s AND member=%s AND item=%s ORDER BY version DESC LIMIT 1 FOR UPDATE",identity).fetchone()
+        identity = (s.shop, s.member, item)
+        c.execute("INSERT INTO guard VALUES(%s,%s,%s) ON CONFLICT DO NOTHING", identity)
+        c.execute(
+            "SELECT 1 FROM guard WHERE shop=%s AND member=%s AND item=%s FOR UPDATE",
+            identity,
+        )
+        prior = c.execute(
+            "SELECT * FROM action WHERE shop=%s AND member=%s AND item=%s ORDER BY version DESC LIMIT 1 FOR UPDATE",
+            identity,
+        ).fetchone()
         if prior and prior["state"] in UNRESOLVED:
             return public(prior)
-        q=Shop(s).quote(item)
+        q = Shop(s).quote(item)
         if not q.eligible:
-            raise BusinessError(q.decision,"当前明细无法申请："+q.decision,"查询已有售后或联系人工")
-        if q.rule_version!=RULES[s.shop]["version"]:
-            raise BusinessError("PROPOSAL_STALE","商城与政策版本不一致")
-        evidence=search(s.shop,"整项退货 申请窗口 参考金额",q.title)
-        p={**q.model_dump(),**intent.model_dump(),"sources":evidence}
-        h=hashlib.sha256(json.dumps(p,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
-        version=1
+            raise BusinessError(
+                q.decision, "当前明细无法申请：" + q.decision, "查询已有售后或联系人工"
+            )
+        if q.rule_version != RULES[s.shop]["version"]:
+            raise BusinessError("PROPOSAL_STALE", "商城与政策版本不一致")
+        evidence = search(s.shop, "整项退货 申请窗口 参考金额", q.title)
+        p = {**q.model_dump(), **intent.model_dump(), "sources": evidence}
+        h = hashlib.sha256(
+            json.dumps(p, sort_keys=True, ensure_ascii=False).encode()
+        ).hexdigest()
+        version = 1
         if prior:
-            version=prior["version"]+1
-            if prior["state"] in ("WAITING_APPROVAL","APPROVED"):
-                if prior["hash"]==h and prior["expires"]>datetime.now(timezone.utc):
+            version = prior["version"] + 1
+            if prior["state"] in ("WAITING_APPROVAL", "APPROVED"):
+                if prior["hash"] == h and prior["expires"] > datetime.now(timezone.utc):
                     return public(prior)
-                c.execute("UPDATE action SET state='SUPERSEDED' WHERE id=%s",(prior["id"],))
-        ref=uuid4()
-        r=c.execute("""INSERT INTO action(id,owner,shop,member,item,version,hash,proposal,state,expires)
+                c.execute(
+                    "UPDATE action SET state='SUPERSEDED' WHERE id=%s", (prior["id"],)
+                )
+        ref = uuid4()
+        r = c.execute(
+            """INSERT INTO action(id,owner,shop,member,item,version,hash,proposal,state,expires)
           VALUES(%s,%s,%s,%s,%s,%s,%s,%s,'WAITING_APPROVAL',now()+interval '15 minutes') RETURNING *""",
-          (ref,s.owner,s.shop,s.member,item,version,h,Jsonb(p))).fetchone()
-        emit(c,s,"proposal",{"action_ref":str(ref),"version":version})
+            (ref, s.owner, s.shop, s.member, item, version, h, Jsonb(p)),
+        ).fetchone()
+        emit(c, s, "proposal", {"action_ref": str(ref), "version": version})
         return public(r)
 
 
-def decide(s,ref,version,h,approve):
+def decide(s, ref, version, h, approve):
     with db() as c:
-        r=owned(c,s,ref,True)
-        if r["hash"]!=h or r["version"]!=version:
-            raise BusinessError("PROPOSAL_STALE","方案已经更新")
-        if r["state"]!="WAITING_APPROVAL":
-            if r["state"] in ("APPROVED","SUCCEEDED","CANCELLED"):
+        r = owned(c, s, ref, True)
+        if r["hash"] != h or r["version"] != version:
+            raise BusinessError("PROPOSAL_STALE", "方案已经更新")
+        if r["state"] != "WAITING_APPROVAL":
+            if r["state"] in ("APPROVED", "SUCCEEDED", "CANCELLED"):
                 return public(r)
-            raise BusinessError(r["state"],"方案当前无法确认")
-        state="APPROVED" if approve else "CANCELLED"
-        c.execute("UPDATE action SET state=%s,approved_by=%s,approved_at=now(),approved_hash=%s,approved_version=%s WHERE id=%s",
-                  (state,s.owner if approve else None,h if approve else None,version if approve else None,ref))
-        emit(c,s,"decision",{"action_ref":str(ref),"state":state})
-        return public(owned(c,s,ref))
+            raise BusinessError(r["state"], "方案当前无法确认")
+        state = "APPROVED" if approve else "CANCELLED"
+        c.execute(
+            "UPDATE action SET state=%s,approved_by=%s,approved_at=now(),approved_hash=%s,approved_version=%s WHERE id=%s",
+            (
+                state,
+                s.owner if approve else None,
+                h if approve else None,
+                version if approve else None,
+                ref,
+            ),
+        )
+        emit(c, s, "decision", {"action_ref": str(ref), "state": state})
+        return public(owned(c, s, ref))
 
 
-def commit(s,ref):
+def commit(s, ref):
     with db() as c:
-        r=owned(c,s,ref,True)
-        previous=r["state"]
-        if previous in ("SUCCEEDED","NEEDS_REVIEW","REJECTED"):
+        r = owned(c, s, ref, True)
+        previous = r["state"]
+        if previous in ("SUCCEEDED", "NEEDS_REVIEW", "REJECTED"):
             return public(r)
-        if previous=="SUBMITTING" and r["lease"] and r["lease"]>datetime.now(timezone.utc):
+        if (
+            previous == "SUBMITTING"
+            and r["lease"]
+            and r["lease"] > datetime.now(timezone.utc)
+        ):
             return public(r)
-        if previous not in {"APPROVED","SUBMITTING","UNKNOWN"}:
-            raise BusinessError({"WAITING_APPROVAL":"APPROVAL_REQUIRED","EXPIRED":"APPROVAL_EXPIRED"}.get(previous,"PROPOSAL_STALE"),"请核对并确认当前有效方案")
-        if (r["approved_by"],r["approved_hash"],r["approved_version"])!=(s.owner,r["hash"],r["version"]):
-            raise BusinessError("APPROVAL_REQUIRED","批准记录与方案不一致")
-        c.execute("UPDATE action SET state='SUBMITTING',lease=now()+interval '30 seconds',attempts=attempts+1 WHERE id=%s",(ref,))
-    shop=Shop(s)
-    application=None
+        if previous not in {"APPROVED", "SUBMITTING", "UNKNOWN"}:
+            raise BusinessError(
+                {
+                    "WAITING_APPROVAL": "APPROVAL_REQUIRED",
+                    "EXPIRED": "APPROVAL_EXPIRED",
+                }.get(previous, "PROPOSAL_STALE"),
+                "请核对并确认当前有效方案",
+            )
+        if (r["approved_by"], r["approved_hash"], r["approved_version"]) != (
+            s.owner,
+            r["hash"],
+            r["version"],
+        ):
+            raise BusinessError("APPROVAL_REQUIRED", "批准记录与方案不一致")
+        c.execute(
+            "UPDATE action SET state='SUBMITTING',lease=now()+interval '30 seconds',attempts=attempts+1 WHERE id=%s",
+            (ref,),
+        )
+    shop = Shop(s)
+    application = None
     try:
         if previous in UNRESOLVED:
             try:
-                application=shop.operation(ref)
+                application = shop.operation(ref)
             except BusinessError as exc:
-                if exc.code!="NOT_FOUND":
+                if exc.code != "NOT_FOUND":
                     raise
-        application=application or shop.submit(r)
-        proof=shop.application(application)
-        if str(proof["order_item_ref"])!=r["item"] or str(proof["application_ref"])!=application:
+        application = application or shop.submit(r)
+        proof = shop.application(application)
+        if (
+            str(proof["order_item_ref"]) != r["item"]
+            or str(proof["application_ref"]) != application
+        ):
             raise ValueError("商城回查不匹配")
-        state="SUCCEEDED"
+        state = "SUCCEEDED"
     except BusinessError as exc:
-        state="REJECTED" if previous=="APPROVED" and application is None and exc.code not in ("PAYLOAD_CONFLICT","NOT_FOUND") else "UNKNOWN"
-    except (httpx.HTTPError,ValueError,KeyError,TypeError):
-        state="UNKNOWN"
+        state = (
+            "REJECTED"
+            if previous == "APPROVED"
+            and application is None
+            and exc.code not in ("PAYLOAD_CONFLICT", "NOT_FOUND")
+            else "UNKNOWN"
+        )
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        state = "UNKNOWN"
     with db() as c:
-        current=owned(c,s,ref,True)
-        if current["state"]=="SUCCEEDED":
+        current = owned(c, s, ref, True)
+        if current["state"] == "SUCCEEDED":
             return public(current)
-        if state=="UNKNOWN" and current["attempts"]>=3:
-            state="NEEDS_REVIEW"
-            ticket(c,s,"商城提交结果需要人工核对",{"action_ref":str(ref),"item":r["item"]})
-        c.execute("UPDATE action SET state=%s,application=%s,lease=now()+interval '5 seconds' WHERE id=%s",(state,application if state=="SUCCEEDED" else None,ref))
-        emit(c,s,"action",{"action_ref":str(ref),"state":state,"application":application if state=="SUCCEEDED" else None})
-        return public(owned(c,s,ref))
+        if state == "UNKNOWN" and current["attempts"] >= 3:
+            state = "NEEDS_REVIEW"
+            ticket(
+                c,
+                s,
+                "商城提交结果需要人工核对",
+                {"action_ref": str(ref), "item": r["item"]},
+            )
+        c.execute(
+            "UPDATE action SET state=%s,application=%s,lease=now()+interval '5 seconds' WHERE id=%s",
+            (state, application if state == "SUCCEEDED" else None, ref),
+        )
+        emit(
+            c,
+            s,
+            "action",
+            {
+                "action_ref": str(ref),
+                "state": state,
+                "application": application if state == "SUCCEEDED" else None,
+            },
+        )
+        return public(owned(c, s, ref))
