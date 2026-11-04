@@ -1,0 +1,10 @@
+{
+  "mall": {
+    "version": "demo-v1",
+    "days": 7
+  },
+  "reference": {
+    "version": "reference-v1",
+    "days": 10
+  }
+}

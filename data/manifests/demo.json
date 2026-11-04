@@ -1,0 +1,19 @@
+{
+  "members": {
+    "count": 6,
+    "sha256": "c2a5fdddb72dbacc7bff18510b0aeb02d1eb4663eb4ea96d8cfb3aacfecacf3f"
+  },
+  "sku": {
+    "count": 24,
+    "sha256": "699827bb4236c40ec4f6011e1aafba39b4ee24b7c917d740839b31180f37df77"
+  },
+  "orders": {
+    "count": 120,
+    "sha256": "ded424b03b88aa2a321da2006f62db8f42deee97bfbf64baf014d2bf89572590"
+  },
+  "items": {
+    "count": 162,
+    "sha256": "a9477ca65ed07f09855b580c0ad228408ec33b1528dc717dce60955919ebb1b6"
+  },
+  "scenario_sha256": "d048a0418c51fed6ec4998ff49c10f96fc3f687a38f875ada5e0c20269c37d3d"
+}

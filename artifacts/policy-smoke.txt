@@ -1,0 +1,2 @@
+24
+[{'doc': 'P06', 'title': '商品问题与原因', 'version': 'demo-v1', 'clause': 'P06-1', 'category': '*', 'body': '说明商品问题或退货原因，例如耳机一侧无声。缺少描述时先补充，原因应与实际商品项一致。', 'shop': 'mall'}, {'doc': 'P01', 'title': '申请窗口', 'version': 'demo-v1', 'clause': 'P01-1', 'category': '*', 'body': '顾客确认收货后 7 天内可以申请退货。按收货时间核算，订单创建日期仅用于查找。', 'shop': 'mall'}, {'doc': 'P02', 'title': '商品与办理范围', 'version': 'demo-v1', 'clause': 'P02-1', 'category': '*', 'body': '演示商店允许对有订单明细的实物商品提出退货申请。未付款、未收货和关闭的订单不能办理。', 'shop': 'mall'}]

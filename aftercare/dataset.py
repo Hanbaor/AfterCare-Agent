@@ -41,7 +41,7 @@ def seed_mall():
             q.execute("INSERT INTO pms_sku_stock(id,product_id,sku_code,price,stock) VALUES(%s,%s,%s,%s,100) ON DUPLICATE KEY UPDATE id=id",
                       (82000+s,83000+s//2,f"AC-SKU-{s:02}",Decimal(5000+100*s)/100))
         for o in rows():
-            q.execute("INSERT INTO oms_order(id,member_id,member_username,order_sn,status,confirm_status,delete_status,create_time,receive_time) VALUES(%s,%s,%s,%s,%s,%s,0,%s,%s) ON DUPLICATE KEY UPDATE id=id",
+            q.execute("INSERT INTO oms_order(id,member_id,member_username,receiver_name,receiver_phone,order_sn,status,confirm_status,delete_status,create_time,receive_time) VALUES(%s,%s,%s,'演示收件人','00000000000',%s,%s,%s,0,%s,%s) ON DUPLICATE KEY UPDATE id=id",
                       (o["id"],o["member"],f"aftercare_demo{o['member']-81000}",o["number"],o["status"],int(o["status"]==3),o["date"],o["date"]))
             for i in o["items"]:
                 price=Decimal(i["cents"])/100
