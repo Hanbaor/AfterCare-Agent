@@ -1,0 +1,14 @@
+.venv/
+.env
+.env.*
+!.env.example
+.runtime/
+.cache/
+vendor/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.sqlite*
+*.log
+*.mp4
