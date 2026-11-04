@@ -77,3 +77,5 @@ uv run --locked aftercare report
 - [操作与排查](docs/RUNBOOK.md) · [真实评测与失败分析](docs/EVALUATION.md)
 - [数据卡](data/DATASET_CARD.md) · [种子清单](data/manifests/demo.json) · [任务书](docs/SPEC.md)
 - [运行截图](artifacts/screens/) · [DSH 轨迹](artifacts/dsh-interoperability.json) · [演示文件说明](artifacts/DEMO.md)
+
+[Git 交付清单与证据版本](docs/DELIVERY.md)
