@@ -1,0 +1,134 @@
+import functools
+from contextvars import ContextVar
+from typing import Annotated
+from uuid import UUID
+
+import httpx
+import jwt
+from mcp.server import MCPServer
+from mcp.types import ToolAnnotations
+from pydantic import Field, ValidationError
+from starlette.responses import JSONResponse
+
+from . import actions, policy
+from .auth import verify_token
+from .commerce import Shop
+from .contracts import BusinessError, Intent, Result, Search, ToolError
+from .db import Scope, db, ticket
+
+server=MCPServer("AfterCare",version="0.1.0",instructions="查询已绑定商店。每次退回一个明细的整项数量，批准必须通过可信网页完成。")
+current:ContextVar[Scope]=ContextVar("verified_principal")
+Ref=Annotated[str,Field(min_length=1,max_length=64,pattern=r"^[A-Za-z0-9-]+$")]
+
+
+def tool(read=True, idempotent=True):
+    def register(fn):
+        @functools.wraps(fn)
+        def wrapped(*args,**kwargs):
+            try:
+                data=fn(*args,**kwargs)
+                return Result(ok=True,data=data)
+            except BusinessError as exc:
+                return Result(ok=False,error=ToolError(code=exc.code,message=str(exc),retryable=False,next_step=exc.next_step))
+            except httpx.HTTPError:
+                return Result(ok=False,error=ToolError(code="READ_RETRYABLE_FAILURE",message="商城暂时不可达",retryable=True,next_step="稍后查询或交接"))
+        return server.tool(annotations=ToolAnnotations(read_only_hint=read,idempotent_hint=idempotent,destructive_hint=False,open_world_hint=False))(wrapped)
+    return register
+
+
+@tool()
+def get_shop_capabilities()->Result:
+    """读取当前商店支持的服务。"""
+    s=current.get()
+    if s.shop=="mall":
+        return Shop(s).call("/capabilities")
+    return {"grain":"whole_order_item","actions":["return_application","track"],"backend":"reference"}
+
+
+@tool()
+def search_orders(keyword:str="",page:int=1,since:str|None=None,until:str|None=None)->Result:
+    """按商品名、订单号或时间查找本人订单，每页十条。"""
+    f=Search(keyword=keyword,page=page,since=since,until=until)
+    return Shop(current.get()).search(**f.model_dump(mode="json"))
+
+
+@tool()
+def get_order(order_ref:Ref)->Result:
+    """读取订单明细，从候选中选择唯一商品项。"""
+    return Shop(current.get()).order(order_ref)
+
+
+@tool()
+def search_after_sales_policy(query:Annotated[str,Field(min_length=1,max_length=200)],order_item_ref:Ref|None=None)->Result:
+    """检索生效的政策证据，返回原文、条款和版本。"""
+    s=current.get()
+    return policy.search(s.shop,query,Shop(s).quote(order_item_ref).title if order_item_ref else "*")
+
+
+@tool()
+def check_return_eligibility(order_item_ref:Ref)->Result:
+    """从商店检查整项退货资格和参考金额。"""
+    return Shop(current.get()).quote(order_item_ref).model_dump()
+
+
+@tool()
+def list_after_sales(order_ref:Ref|None=None)->Result:
+    """返回我的真实申请以及尚未结束的行动。"""
+    s=current.get()
+    with db() as c:
+        pending=c.execute("SELECT * FROM action WHERE owner=%s AND shop=%s AND member=%s AND state IN ('WAITING_APPROVAL','APPROVED','SUBMITTING','UNKNOWN','NEEDS_REVIEW') AND (%s::text IS NULL OR proposal->>'order_ref'=%s) ORDER BY created DESC LIMIT 50",(s.owner,s.shop,s.member,order_ref,order_ref)).fetchall()
+    return {"applications":Shop(s).applications(order_ref),"pending":[actions.get(s,r["id"]) for r in pending]}
+
+
+@tool(False)
+def prepare_return_application(order_item_ref:Ref,reason_code:str,reason:str)->Result:
+    """准备不可变方案。返回批准地址，等待顾客在网页核对批准。"""
+    return actions.prepare(current.get(),Intent(order_item_ref=order_item_ref,reason_code=reason_code,reason=reason))
+
+
+@tool()
+def get_action(action_ref:UUID)->Result:
+    """查询原行动及确认、执行和恢复状态。"""
+    return actions.get(current.get(),action_ref)
+
+
+@tool(False)
+def commit_return_application(action_ref:UUID)->Result:
+    """执行已获网页批准的原行动并回查商城结果。未知结果使用同一行动。"""
+    return actions.commit(current.get(),action_ref)
+
+
+@tool()
+def get_after_sales_application(application_ref:Ref)->Result:
+    """查询真实申请当前商家处理状态。"""
+    return Shop(current.get()).application(application_ref)
+
+
+@tool(False,False)
+def create_handoff(case_ref:UUID|None,issue:Annotated[str,Field(min_length=1,max_length=300)])->Result:
+    """将当前事实和未解决的问题交给人工客服。case_ref 可引用本人的行动。"""
+    s=current.get()
+    facts=actions.get(s,case_ref) if case_ref else {}
+    with db() as c:
+        r=ticket(c,s,issue,facts)
+        return {"ticket_ref":str(r["id"]),"status":r["status"]}
+
+
+transport=server.streamable_http_app(stateless_http=True,json_response=True)
+
+
+async def app(scope,receive,send):
+    if scope["type"]!="http":
+        return await transport(scope,receive,send)
+    auth=dict(scope["headers"]).get(b"authorization",b"").decode("ascii","ignore")
+    try:
+        if not auth.startswith("Bearer "):
+            raise ValueError()
+        principal=verify_token(auth[7:])
+    except (jwt.PyJWTError,BusinessError,ValueError):
+        return await JSONResponse({"error":"UNAUTHORIZED"},status_code=401)(scope,receive,send)
+    token=current.set(principal)
+    try:
+        await transport(scope,receive,send)
+    finally:
+        current.reset(token)
