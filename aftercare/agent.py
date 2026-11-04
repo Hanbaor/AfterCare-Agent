@@ -45,6 +45,8 @@ async def completion(messages, tools):
         "max_tokens": 768,
         "temperature": 0,
     }
+    if os.getenv("LLM_ENABLE_THINKING") in ("true", "false"):
+        body["enable_thinking"] = os.environ["LLM_ENABLE_THINKING"] == "true"
     # Bound UTF-8 bytes conservatively before each HTTP attempt, including schema and output.
     reserve = len(json.dumps(body, ensure_ascii=False).encode()) + 1024
     if reserve > 65000:

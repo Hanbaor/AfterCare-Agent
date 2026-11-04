@@ -9,6 +9,7 @@ ROLE_KEYS = {
         "LLM_BASE_URL",
         "LLM_API_KEY",
         "LLM_MODEL",
+        "LLM_ENABLE_THINKING",
         "MODEL_ATTEMPTS",
         "MODEL_TOKENS",
     },
