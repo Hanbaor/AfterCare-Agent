@@ -104,7 +104,7 @@ async def completion(messages, tools):
     return data["choices"][0]["message"]
 
 
-def grounded_reply(text, evidence):
+def grounded_reply(text, evidence, item_question=""):
     def data(name):
         r = evidence.get(name, {})
         return r.get("data") if r.get("ok") else None
@@ -122,6 +122,42 @@ def grounded_reply(text, evidence):
     if action and action.get("state") == "WAITING_APPROVAL":
         p = action["proposal"]
         return f"已为 {p['title']}（{p['sku']}）准备整项退货方案，共 {p['quantity']} 件，参考金额 {p['amount_cents'] // 100}.{p['amount_cents'] % 100:02d} 元。请在本人确认页核对：{action['confirmation_url']}"
+    quote = data("check_return_eligibility")
+    if (
+        item_question
+        and quote
+        and set(evidence)
+        <= {
+            "check_return_eligibility",
+            "search_after_sales_policy",
+            "get_order",
+            "search_orders",
+            "get_shop_capabilities",
+        }
+        and re.search(
+            r"退|条件|资格|多少|数量|金额|几件|几台|[¥￥元]", item_question + text
+        )
+    ):
+        # The connector reports the whole-line amount. Never multiply it by quantity again.
+        amount = quote["amount_cents"]
+        verdict = {
+            "ELIGIBLE": "这件商品目前可以申请整项退货。",
+            "NOT_RECEIVED": "这笔订单还不满足已收货条件。",
+            "OUTSIDE_WINDOW": "这件商品已超出商城的退货期限。",
+            "ALREADY_EXISTS": "这件商品已有售后申请，可以在售后记录查看进度。",
+            "LEGACY_REVIEW": "这笔订单有历史售后记录，需要人工核对。",
+        }.get(quote["decision"], "商城目前未开放这件商品的整项退货。")
+        reply = (
+            f"你买的{quote['title']}（{quote['sku']}）共 {quote['quantity']} 件，"
+            f"这一项合计的参考金额是 {amount // 100}.{amount % 100:02d} 元。{verdict}"
+        )
+        policies = data("search_after_sales_policy") or []
+        if policies:
+            top = policies[0]
+            reply += f"\n\n《{top['title']}》{top['clause']}（{top['version']}）规定：“{top['body']}”"
+        if quote["eligible"]:
+            reply += "\n\n如果要办理，可以接着告诉我退货原因，我会把方案发给你核对。"
+        return reply
     if re.search(r"https?://", text):
         candidates = data("search_orders") or []
         return (
@@ -364,14 +400,29 @@ async def run(job, variant="full"):
             and not m.get("tool_calls")
             and m.get("content")
         ][-10:]
+        if history and history[-1]["role"] == "assistant" and snap.values.get("reply"):
+            history[-1] = {
+                "role": "assistant",
+                "content": grounded_reply(
+                    snap.values["reply"],
+                    snap.values.get("observed", {}),
+                    snap.values.get("goal", "") if selected else "",
+                ),
+            }
         if snap.values.get("job_id") == str(job["id"]):
             if snap.next:
                 out = await asyncio.wait_for(
                     compiled.ainvoke(None, config), timeout=180
                 )
-                return grounded_reply(out["reply"], out.get("observed", {}))
+                return grounded_reply(
+                    out["reply"],
+                    out.get("observed", {}),
+                    job["input"] if selected else "",
+                )
             return grounded_reply(
-                snap.values.get("reply", ""), snap.values.get("observed", {})
+                snap.values.get("reply", ""),
+                snap.values.get("observed", {}),
+                job["input"] if selected else "",
             )
         last_proposal = (
             snap.values.get("evidence", {})
@@ -394,4 +445,6 @@ async def run(job, variant="full"):
             "evidence": snap.values.get("evidence", {}),
         }
         out = await asyncio.wait_for(compiled.ainvoke(initial, config), timeout=180)
-        return grounded_reply(out["reply"], out.get("observed", {}))
+        return grounded_reply(
+            out["reply"], out.get("observed", {}), job["input"] if selected else ""
+        )
