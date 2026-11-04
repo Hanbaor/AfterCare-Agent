@@ -1,0 +1,16 @@
+- insert:
+    - id: system-prompt
+      name: '@deepseek-ai/dsh-system-prompt'
+    - id: tools
+      name: '@deepseek-ai/dsh-tools'
+    - id: mcp-aftercare
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: aftercare
+        transport: streamable-http
+        url: http://127.0.0.1:18781/mcp
+        headers:
+          Authorization: !!js '`Bearer ${process.env.MCP_TOKEN}`'
+        failOnStartupError: true
+        reconnect:
+          maxAttempts: 2
