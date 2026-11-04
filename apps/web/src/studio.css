@@ -911,3 +911,49 @@ button.order {
     transition-duration: 0.01ms !important;
   }
 }
+.mast {
+  position: sticky;
+  top: 0;
+  background: #0a0d10f5;
+  backdrop-filter: blur(12px);
+}
+.magazine {
+  width: min(100%, 1510px);
+}
+#collection {
+  scroll-margin-top: 92px;
+}
+.gallery-main {
+  animation: gallery-reveal 0.27s ease-out;
+}
+.product-grid article {
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+.stage-buy a,
+.purchase-cta button,
+.floating-help {
+  transition:
+    background-color 0.16s ease,
+    transform 0.16s ease;
+}
+.stage-buy a:active,
+.purchase-cta button:active {
+  transform: translateY(1px);
+}
+@keyframes gallery-reveal {
+  from {
+    opacity: 0.55;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .product-grid article:hover {
+    transform: translateY(-3px);
+  }
+}

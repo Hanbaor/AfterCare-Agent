@@ -251,6 +251,7 @@ export function ProductPage({
       <section className="product-detail">
         <div className="gallery">
           <div
+            key={picture}
             className={
               "gallery-main" +
               (picture === 1
