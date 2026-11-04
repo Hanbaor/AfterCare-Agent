@@ -43,7 +43,8 @@ const toolLabels: Row = {
   get_after_sales_application: "跟踪商家处理进度",
   create_handoff: "转交人工客服",
 };
-const money = (v: number) => "¥" + (v / 100).toFixed(2);
+const money = (v: number | null) =>
+  typeof v === "number" ? "¥" + (v / 100).toFixed(2) : "待核实";
 
 function App() {
   const [me, setMe] = useState<Me | null>(null),

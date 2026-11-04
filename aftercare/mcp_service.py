@@ -134,9 +134,11 @@ def get_shop_capabilities() -> Result:
     s = current.get()
     if s.shop == "mall":
         return Shop(s).call("/capabilities")
+    capabilities = Shop(s).call("/features")
     return {
         "grain": "whole_order_item",
-        "actions": ["return_application", "track"],
+        "actions": (["return_application"] if capabilities["can_claim"] else [])
+        + (["track"] if capabilities["can_track"] else []),
         "backend": "reference",
     }
 

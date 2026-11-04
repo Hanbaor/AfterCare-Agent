@@ -1,5 +1,6 @@
 """Independent shop. SQLite is owned exclusively by this process."""
 
+import os
 import hashlib
 import json
 import secrets
@@ -65,6 +66,15 @@ def customer(x_reference_key: str = Header(), x_customer: str = Header()):
     return x_customer
 
 
+def writes_enabled():
+    return os.getenv("REFERENCE_RETURNS_ENABLED", "true").lower() == "true"
+
+
+@app.get("/features")
+def features(user=Depends(customer)):
+    return {"can_claim": writes_enabled(), "line_mode": "entire", "can_track": True}
+
+
 def one(c, sql, *args):
     row = c.execute(sql, args).fetchone()
     if row is None:
@@ -128,6 +138,8 @@ def assess(c, user, code):
 
 @app.get("/lines/{code}/assessment")
 def assessment(code: str, user=Depends(customer)):
+    if not writes_enabled():
+        return {"error": "UNSUPPORTED_CAPABILITY"}
     with store() as c:
         return assess(c, user, code)
 
@@ -149,6 +161,8 @@ def submit(payload: dict, user=Depends(customer)):
                 if prev["fingerprint"] == fingerprint
                 else {"error": "PAYLOAD_CONFLICT"}
             )
+        if not writes_enabled():
+            return {"error": "UNSUPPORTED_CAPABILITY"}
         r = assess(c, user, payload["code"])
         if datetime.fromisoformat(payload["until"]) <= datetime.now(timezone.utc):
             return {"error": "APPROVAL_EXPIRED"}

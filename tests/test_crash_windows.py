@@ -46,7 +46,7 @@ def doomed(mode):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    base = f"http://127.0.0.1:{port}"
+    base = f"http://localhost:{port}"
     proc = subprocess.Popen([sys.executable, "-c", CHILD, mode, str(port)])
     try:
         for _ in range(200):

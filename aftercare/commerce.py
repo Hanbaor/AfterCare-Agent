@@ -1,4 +1,5 @@
 import os
+from decimal import Decimal
 import httpx
 from .config import required
 from .contracts import BusinessError, Quote
@@ -49,7 +50,7 @@ class Shop:
         if r.status_code in (401, 403):
             raise BusinessError("FORBIDDEN", "商城拒绝本次访问")
         r.raise_for_status()
-        data = r.json()
+        data = r.json(parse_float=Decimal)
         if isinstance(data, dict) and data.get("error"):
             raise BusinessError(data["error"], "商店拒绝了本次操作")
         return data
@@ -198,6 +199,9 @@ class Shop:
         return dict(
             r,
             application_ref=str(r["application_ref"]),
+            amount_cents=int(r["amount_cents"])
+            if r.get("amount_cents") is not None
+            else None,
             status=dict(enumerate(RETURN_STATES)).get(r["raw_status"], "需核查"),
         )
 

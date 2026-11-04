@@ -27,7 +27,7 @@ ROLE_KEYS = {
         "LLM_BASE_URL",
         "LLM_MODEL",
     },
-    "reference": {"REFERENCE_SECRET"},
+    "reference": {"REFERENCE_SECRET", "REFERENCE_RETURNS_ENABLED"},
 }
 allowed = ROLE_KEYS.get(os.getenv("AFTERCARE_ROLE"))
 for raw in (ROOT / ".env").read_text().splitlines() if (ROOT / ".env").exists() else ():
