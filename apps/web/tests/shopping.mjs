@@ -2,7 +2,11 @@ import { chromium, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../../..");
-const dir = path.join(root, "artifacts/screens/shopping");
+const manual = process.argv.includes("--form");
+const dir = path.join(
+  root,
+  manual ? ".runtime/studio-form-screens" : "artifacts/screens/shopping",
+);
 mkdirSync(dir, { recursive: true });
 const base = "http://localhost:8780";
 const browser = await chromium.launch();
@@ -64,15 +68,25 @@ try {
   const chat = page.getByRole("dialog", { name: "在线客服" });
   await expect(chat.locator(".context-chip")).toContainText("AC-SKU-01");
   let outcome = { receipt, model: "not_run", errors };
-  if (process.argv.includes("--live")) {
+  if (manual || process.argv.includes("--live")) {
     const message = page.waitForResponse(
       (r) =>
         r.url().endsWith("/api/messages") && r.request().method() === "POST",
     );
-    await chat
-      .getByLabel("咨询内容")
-      .fill("右耳没有声音，帮我把这副耳机整项退了。");
-    await chat.getByRole("button", { name: "发送", exact: true }).click();
+    if (manual) {
+      await chat
+        .getByRole("button", { name: "申请整项退货", exact: true })
+        .click();
+      await chat.getByLabel("原因说明").fill("右耳无声，更换音源后仍然如此。");
+      await chat
+        .getByRole("button", { name: "生成退货方案", exact: true })
+        .click();
+    } else {
+      await chat
+        .getByLabel("咨询内容")
+        .fill("右耳没有声音，帮我把这副耳机整项退了。");
+      await chat.getByRole("button", { name: "发送", exact: true }).click();
+    }
     const id = (await (await message).json()).chat;
     await expect(
       chat.getByRole("link", { name: "打开确认页", exact: false }),
@@ -102,7 +116,7 @@ try {
     outcome = {
       ...outcome,
       chat: id,
-      model: "live",
+      model: manual ? "explicit_form" : "live",
       proposal: proposal.action_ref,
       application,
       tools: final
@@ -121,9 +135,12 @@ try {
   await page.screenshot({ path: path.join(dir, "mobile-product.png") });
   if (errors.length) throw Error(errors.join("\n"));
   console.log(JSON.stringify(outcome));
-  if (outcome.model === "live")
+  if (outcome.model !== "not_run")
     writeFileSync(
-      path.join(root, ".runtime/shopping-live.json"),
+      path.join(
+        root,
+        manual ? ".runtime/shopping-form.json" : ".runtime/shopping-live.json",
+      ),
       JSON.stringify(outcome, null, 2),
     );
 } finally {
