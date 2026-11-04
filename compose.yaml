@@ -57,6 +57,7 @@ services:
     ports: ["127.0.0.1:18785:8085"]
     environment: &mallenv
       BRIDGE_SECRET: ${BRIDGE_SECRET}
+      SCENARIO_CLOCK: 2026-11-04T04:00:00Z
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/aftercare_mall?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: aftercare
       SPRING_DATASOURCE_PASSWORD: ${PGPASSWORD}
