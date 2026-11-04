@@ -13,6 +13,7 @@ module-name = "aftercare"
 module-root = ""
 [dependency-groups]
 dev = [
+    "imageio-ffmpeg>=0.8.1",
     "pytest",
     "ruff>=0.17.3",
 ]
