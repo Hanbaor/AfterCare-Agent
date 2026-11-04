@@ -344,6 +344,9 @@ async def campaign(split, variant, repeat):
     if subprocess.check_output(["git", "status", "--porcelain"]).strip():
         raise RuntimeError("正式评测要求已提交且干净的工作区")
     assert repeat >= 1
+    from aftercare.preflight import check
+
+    await check()
     code = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     path = HERE / (split + ".json")
     meta = dict(

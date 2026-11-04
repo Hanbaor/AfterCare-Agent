@@ -104,6 +104,11 @@ def operator(user=Depends(auth.session)):
     return user
 
 
+@app.post("/api/tool-token")
+def issue_token(s: Scope = Depends(customer)):
+    return {"token": auth.token(s.owner, s.shop), "expires_in": 1800}
+
+
 @app.post("/api/tools/{name}")
 async def tool(name: str, body: dict, s: Scope = Depends(customer)):
     allow = {

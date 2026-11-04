@@ -23,13 +23,24 @@ def dsh():
     node = shutil.which("node")
     if not node or node.startswith("/mnt/"):
         raise RuntimeError("需要 WSL Node")
+    with signed("demo6", "mall") as signed_in:
+        issued = signed_in.post("/api/tool-token", json={})
+        issued.raise_for_status()
+        bearer = issued.json()["token"]
     p = subprocess.Popen(
         [node, "integrations/dsh/host.mjs"],
         cwd=ROOT,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
-        env={**os.environ, "MCP_TOKEN": token("demo6", "mall")},
+        env={
+            **{
+                k: os.environ[k]
+                for k in ("PATH", "HOME", "LANG", "TERM")
+                if k in os.environ
+            },
+            "MCP_TOKEN": bearer,
+        },
     )
 
     def receive():
