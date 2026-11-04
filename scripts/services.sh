@@ -20,12 +20,16 @@ valid() {
   [[ "$2" =~ ^[0-9]+$ ]] && [[ -r "/proc/$2/cmdline" ]] && [[ "/proc/$2/cwd" -ef "$PWD" ]] && tr '\0' ' ' <"/proc/$2/cmdline" | grep -Fq "uvicorn aftercare.$1:app"
 }
 case "$mode" in
-start)
+start|start-tools)
   start reference 18786
   start mcp_service 18781
-  start worker 18782
+  if [[ "$mode" == start ]]; then start worker 18782; fi
   start web 8780
-  uv run --locked python scripts/service-check.py ready
+  if [[ "$mode" == start ]]; then
+    uv run --locked python scripts/service-check.py ready
+  else
+    uv run --locked python scripts/service-check.py ready web reference mcp_service
+  fi
   ;;
 stop)
   for mod in web worker mcp_service reference; do

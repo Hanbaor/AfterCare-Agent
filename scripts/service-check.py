@@ -42,16 +42,19 @@ def ready(name):
         return False
 
 
+names = sys.argv[2:] or list(ports)
+if any(name not in ports for name in names):
+    raise SystemExit(2)
 mode = sys.argv[1]
 if mode not in ("ready", "stopped"):
     raise SystemExit(2)
 end = time.monotonic() + (120 if mode == "ready" else 45)
 while time.monotonic() < end:
     pending = [
-        name for name in ports if (not ready(name) if mode == "ready" else live(name))
+        name for name in names if (not ready(name) if mode == "ready" else live(name))
     ]
     if not pending:
-        print(mode, ",".join(ports))
+        print(mode, ",".join(names))
         break
     time.sleep(0.35)
 else:
