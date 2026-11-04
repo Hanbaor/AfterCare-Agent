@@ -5,7 +5,9 @@ from aftercare.config import ROOT
 
 def generate():
     reports = []
-    for path in sorted((ROOT / ".runtime").glob("eval-*.json")):
+    files = {p.name: p for p in (ROOT / "artifacts/evals").glob("*/eval-*.json")}
+    files.update({p.name: p for p in (ROOT / ".runtime").glob("eval-*.json")})
+    for path in sorted(files.values()):
         raw = json.loads(path.read_text())
         rows = raw["results"]
         by_category = defaultdict(Counter)

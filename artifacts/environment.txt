@@ -16,4 +16,4 @@ passed http://localhost:8780/ 200
 passed http://localhost:18782/health 200
 passed 商店订单 10
 passed MCP 工具发现 11
-blocked 模型配置
+configured 模型配置，真实调用见 preflight

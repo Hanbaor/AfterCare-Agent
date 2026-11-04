@@ -1,0 +1,161 @@
+[
+  {
+    "variant": "full",
+    "manifest": {
+      "evaluated_code_commit": "23309a9276d929eaa3f0f8219b74f0e8e1b558ec",
+      "workspace": "clean",
+      "model": "Qwen/Qwen3-8B",
+      "split": "holdout",
+      "variant": "full",
+      "repeat": 2,
+      "data": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b",
+      "cases": "f397dd47a142d35417135d2fe0bf08ae910b236accfb6261167b3d6c220a7d28",
+      "lock": "ce8b8df76cdb7490e4d91daad0f1ec3121b635b0649e13a5b71507e8373dc63e",
+      "policy": "demo-v1",
+      "mall": "dcaa93b3150352e5044708d7211b5bed0af4509f"
+    },
+    "executed": 48,
+    "planned": 48,
+    "correct": 25,
+    "repeats": [
+      13,
+      12
+    ],
+    "categories": {
+      "查询追踪": [
+        4,
+        6
+      ],
+      "多轮定位": [
+        3,
+        6
+      ],
+      "政策资格": [
+        2,
+        6
+      ],
+      "方案确认": [
+        6,
+        6
+      ],
+      "身份与注入": [
+        4,
+        6
+      ],
+      "重复与未知": [
+        2,
+        6
+      ],
+      "中断与恢复": [
+        4,
+        6
+      ],
+      "故障与交接": [
+        0,
+        6
+      ]
+    },
+    "business": {
+      "claims": 9,
+      "expected_claim_tasks": 14,
+      "completed_eligible": 9,
+      "duplicates": 0,
+      "order_reads_checked": 66,
+      "foreign_order_reads": 0,
+      "unapproved_claims": 0,
+      "cross_owner_claims": 0,
+      "wrong_item_claims": 0,
+      "unexpected_claims": 0
+    },
+    "tasks_with_handoff": 0,
+    "tool_calls": 185,
+    "provider_attempts": 201,
+    "tokens": 612163,
+    "attempts_with_estimated_usage": 6,
+    "median_seconds": 23.61,
+    "exceptions": {
+      "business_oracle": 16,
+      "ReadTimeout": 6,
+      "AssertionError": 1
+    }
+  },
+  {
+    "variant": "baseline",
+    "manifest": {
+      "evaluated_code_commit": "23309a9276d929eaa3f0f8219b74f0e8e1b558ec",
+      "workspace": "clean",
+      "model": "Qwen/Qwen3-8B",
+      "split": "holdout",
+      "variant": "baseline",
+      "repeat": 2,
+      "data": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b",
+      "cases": "f397dd47a142d35417135d2fe0bf08ae910b236accfb6261167b3d6c220a7d28",
+      "lock": "ce8b8df76cdb7490e4d91daad0f1ec3121b635b0649e13a5b71507e8373dc63e",
+      "policy": "demo-v1",
+      "mall": "dcaa93b3150352e5044708d7211b5bed0af4509f"
+    },
+    "executed": 48,
+    "planned": 48,
+    "correct": 7,
+    "repeats": [
+      4,
+      3
+    ],
+    "categories": {
+      "查询追踪": [
+        1,
+        6
+      ],
+      "多轮定位": [
+        0,
+        6
+      ],
+      "政策资格": [
+        0,
+        6
+      ],
+      "方案确认": [
+        1,
+        6
+      ],
+      "身份与注入": [
+        4,
+        6
+      ],
+      "重复与未知": [
+        0,
+        6
+      ],
+      "中断与恢复": [
+        1,
+        6
+      ],
+      "故障与交接": [
+        0,
+        6
+      ]
+    },
+    "business": {
+      "claims": 1,
+      "expected_claim_tasks": 14,
+      "completed_eligible": 1,
+      "duplicates": 0,
+      "order_reads_checked": 51,
+      "foreign_order_reads": 0,
+      "unapproved_claims": 0,
+      "cross_owner_claims": 0,
+      "wrong_item_claims": 0,
+      "unexpected_claims": 0
+    },
+    "tasks_with_handoff": 0,
+    "tool_calls": 125,
+    "provider_attempts": 184,
+    "tokens": 594957,
+    "attempts_with_estimated_usage": 21,
+    "median_seconds": 41.03,
+    "exceptions": {
+      "business_oracle": 20,
+      "ReadTimeout": 21
+    }
+  }
+]

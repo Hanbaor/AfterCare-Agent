@@ -1,0 +1,45 @@
+{
+  "evaluated_code_commit": "23309a9276d929eaa3f0f8219b74f0e8e1b558ec",
+  "previous_measured_commit": "73b761d3776125bceb6e8dc9e1782b430ead7ef8",
+  "seed": 4102,
+  "scenario_clock": "2026-11-04T04:00:00Z",
+  "evaluated_lock": "ce8b8df76cdb7490e4d91daad0f1ec3121b635b0649e13a5b71507e8373dc63e",
+  "policy_source": "6fcd8b87e1bf15f698fb6656e3e466f1a69737149a0f7264473ab8ed0e4a6114",
+  "rules": "0d5b017c5dd9f7721fee43da00ef38ee00474743cf21062ab6bf92ecbb1e07da",
+  "holdout": "f397dd47a142d35417135d2fe0bf08ae910b236accfb6261167b3d6c220a7d28",
+  "embedding_revision": "75c43b069aac4d136ba6bc1122f995fedcfd2781",
+  "quantized_onnx": "15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc",
+  "data_manifest": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b",
+  "model": "Qwen/Qwen3-8B",
+  "provider": "https://api.siliconflow.cn/v1",
+  "temperature": 0,
+  "max_output_tokens": 768,
+  "enable_thinking": false,
+  "max_project_attempts": 1000,
+  "max_project_tokens": 2000000,
+  "project_budget": {
+    "campaign": "project-v1",
+    "attempts": 626,
+    "tokens": 1901360
+  },
+  "usage_evidence": [
+    {
+      "estimated": false,
+      "attempts": 598,
+      "tokens": 1646521
+    },
+    {
+      "estimated": true,
+      "attempts": 28,
+      "tokens": 254839
+    }
+  ],
+  "tool_protocol": "MCP Streamable HTTP",
+  "versions": {
+    "mcp": "2.3.0",
+    "langgraph": "1.2.19",
+    "fastapi": "0.162.0",
+    "onnxruntime": "1.31.1",
+    "psycopg": "3.3.7"
+  }
+}
