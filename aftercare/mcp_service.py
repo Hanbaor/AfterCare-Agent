@@ -17,7 +17,7 @@ from starlette.responses import JSONResponse
 from . import actions, policy
 from .auth import verify_token
 from .commerce import Shop
-from .contracts import BusinessError, Intent, Result, Search, ToolError
+from .contracts import BusinessError, Intent, ReasonCode, Result, Search, ToolError
 from .db import Scope, db, ticket, scope as bound_scope
 
 PARAMETERS = {}
@@ -191,7 +191,9 @@ def list_after_sales(order_ref: Ref | None = None) -> Result:
 
 @tool(False)
 def prepare_return_application(
-    order_item_ref: Ref, reason_code: str, reason: str
+    order_item_ref: Ref,
+    reason_code: ReasonCode,
+    reason: Annotated[str, Field(min_length=1, max_length=200)],
 ) -> Result:
     """准备不可变方案。返回批准地址，等待顾客在网页核对批准。"""
     return actions.prepare(

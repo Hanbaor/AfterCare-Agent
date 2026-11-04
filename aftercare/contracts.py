@@ -23,9 +23,12 @@ class Search(StrictModel):
         return value
 
 
+ReasonCode = Literal["QUALITY", "UNWANTED", "WRONG_ITEM", "OTHER"]
+
+
 class Intent(StrictModel):
     order_item_ref: str = Field(min_length=1, max_length=64)
-    reason_code: Literal["QUALITY", "UNWANTED", "WRONG_ITEM", "OTHER"]
+    reason_code: ReasonCode
     reason: str = Field(min_length=1, max_length=200)
 
 

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import re
 import time
 from typing import TypedDict
 from contextvars import ContextVar
@@ -22,6 +23,7 @@ SYSTEM = """你是商城售后助手，使用中文。订单、金额、政策�
 订单号或商品名用 search_orders(keyword=...)，从返回结果读取 order_ref，再用 get_order 获取准确 order_item_ref。绝不猜测引用。
 当检索不到订单时，放宽日期与关键词；已有唯一明确订单、明细和原因时持续调用工具到准备方案，不要求用户代填工具参数。
 有歧义先展示候选询问；收集明确商品项和原因后检索政策、检查资格和已有申请。引用工具返回的条款号和版本。
+原因代码仅限 QUALITY、UNWANTED、WRONG_ITEM、OTHER，质量问题用 QUALITY。仅在 prepare 成功时展示其返回的确认链接，禁止示例、占位和自拟链接。
 只办理单明细整项退货。待确认时展示真实确认链接并结束本轮。用户回来时查原 action。
 未知结果用原行动核对。确认提交后回查申请。遇到无法核实的问题创建人工交接。"""
 
@@ -31,6 +33,7 @@ class State(TypedDict, total=False):
     messages: list
     tools_used: int
     decisions: int
+    observed: dict
     evidence: dict
     goal: str
     reply: str
@@ -99,6 +102,33 @@ async def completion(messages, tools):
     return data["choices"][0]["message"]
 
 
+def grounded_reply(text, evidence):
+    def data(name):
+        r = evidence.get(name, {})
+        return r.get("data") if r.get("ok") else None
+
+    done = data("commit_return_application")
+    action = data("prepare_return_application")
+    if done and done.get("state") == "SUCCEEDED":
+        return (
+            "退货申请已登记。申请编号 "
+            + str(done["application"])
+            + "，可在「我的售后」查看商城的最新处理状态。"
+        )
+    if done and done.get("state") in ("UNKNOWN", "SUBMITTING", "NEEDS_REVIEW"):
+        return "正在核对原行动的商城结果。请在「我的售后」查看进度。"
+    if action and action.get("state") == "WAITING_APPROVAL":
+        p = action["proposal"]
+        return f"已为 {p['title']}（{p['sku']}）准备整项退货方案，共 {p['quantity']} 件，参考金额 {p['amount_cents'] // 100}.{p['amount_cents'] % 100:02d} 元。请在本人确认页核对：{action['confirmation_url']}"
+    if re.search(r"https?://", text):
+        candidates = data("search_orders") or []
+        return (
+            "当前没有可确认的退货方案。请核对订单和商品项，再告诉我退货原因。"
+            + " ".join(o["order_sn"] for o in candidates[:5])
+        )
+    return text
+
+
 async def run(job, variant="full"):
     s = scope(job["owner"], job["shop"])
     chat = job["chat"]
@@ -143,6 +173,7 @@ async def run(job, variant="full"):
         async def execute(st):
             msgs = list(st["messages"])
             facts = dict(st.get("evidence", {}))
+            observed = dict(st.get("observed", {}))
             count = st["tools_used"]
             for call in st["calls"]:
                 name = call["function"]["name"]
@@ -169,6 +200,7 @@ async def run(job, variant="full"):
                     )
                 if variant == "full":
                     facts[name] = value
+                    observed[name] = value
                 msgs.append(
                     {
                         "role": "tool",
@@ -176,7 +208,12 @@ async def run(job, variant="full"):
                         "content": json.dumps(value, ensure_ascii=False),
                     }
                 )
-            return {"messages": msgs, "tools_used": count, "evidence": facts}
+            return {
+                "messages": msgs,
+                "tools_used": count,
+                "evidence": facts,
+                "observed": observed,
+            }
 
         def route(st):
             if not st["calls"]:
@@ -207,10 +244,13 @@ async def run(job, variant="full"):
                 out = await asyncio.wait_for(
                     compiled.ainvoke(None, config), timeout=180
                 )
-                return out["reply"]
-            return snap.values.get("reply", "")
+                return grounded_reply(out["reply"], out.get("observed", {}))
+            return grounded_reply(
+                snap.values.get("reply", ""), snap.values.get("observed", {})
+            )
         initial = {
             "job_id": str(job["id"]),
+            "observed": {},
             "messages": [*history, {"role": "user", "content": job["input"]}],
             "goal": job["input"],
             "decisions": 0,
@@ -219,4 +259,4 @@ async def run(job, variant="full"):
             "evidence": snap.values.get("evidence", {}),
         }
         out = await asyncio.wait_for(compiled.ainvoke(initial, config), timeout=180)
-        return out["reply"]
+        return grounded_reply(out["reply"], out.get("observed", {}))
