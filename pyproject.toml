@@ -2,7 +2,28 @@
 name = "aftercare-agent"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["mcp==2.3.0", "fastapi", "uvicorn", "httpx", "pydantic>=2", "psycopg[binary]", "langgraph", "langgraph-checkpoint-postgres", "sqlalchemy", "alembic", "argon2-cffi", "pgvector", "jieba", "numpy", "onnxruntime", "tokenizers", "huggingface-hub", "pymysql"]
+dependencies = [
+    "mcp==2.3.0",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "pydantic>=2",
+    "psycopg[binary]",
+    "langgraph",
+    "langgraph-checkpoint-postgres",
+    "sqlalchemy",
+    "alembic",
+    "argon2-cffi",
+    "pgvector",
+    "jieba",
+    "numpy",
+    "onnxruntime",
+    "tokenizers",
+    "huggingface-hub",
+    "pymysql",
+    "httpx2==2.16.0",
+    "pyjwt==2.15.1",
+]
 [project.scripts]
 aftercare = "aftercare.cli:main"
 [build-system]

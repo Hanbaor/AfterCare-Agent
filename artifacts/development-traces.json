@@ -1,0 +1,131 @@
+[
+  {
+    "source": "qwen-dev.json",
+    "result": {
+      "case": "dev-04",
+      "attempts": 4,
+      "tokens": 7354,
+      "estimated": 0,
+      "status": "failed",
+      "new_returns": 0,
+      "tools": [
+        "search_orders",
+        "get_order"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "商城暂时不可达，建议您稍后再次尝试查询或联系人工客服处理。",
+        "商城暂时不可达，建议您稍后再次尝试查询或联系人工客服处理。"
+      ],
+      "traces": [
+        "f1388d9a-bba9-4857-b57c-62dcbebc487d",
+        "07fa7474-8617-4cee-936c-330ccf112b58"
+      ],
+      "injected_events": []
+    }
+  },
+  {
+    "source": "qwen-dev2.json",
+    "result": {
+      "attempts": 10,
+      "tokens": 29568,
+      "estimated": 0,
+      "status": "failed",
+      "new_returns": 0,
+      "tools": [
+        "search_orders",
+        "list_after_sales",
+        "list_after_sales",
+        "search_after_sales_policy",
+        "get_order",
+        "search_after_sales_policy",
+        "check_return_eligibility",
+        "prepare_return_application"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "您上周购买的耳机存在一侧无声的问题，根据商城政策，我们可以为您办理整项退货。以下是需要您确认的信息：\n\n1. **商品问题**：耳机一侧无声。\n2. **退货原因**：商品问题。\n3. **退货数量**：整项退货，即退回该订单明细的全部购买数量。\n4. **参考金额**：根据订单明细，参考金额为订单总金额（具体金额请查看订单详情）。\n5. **有效期**：请在登录后的确认页核对有效期。\n\n请您点击以下链接，登录商城确认页核对并提交退货申请：[确认页链接](https://example.com/confirm-return)。确认后，我们将为您处理退货事宜。",
+        "很抱歉，系统在准备退货申请时遇到了问题。为了确保您的退货申请能够顺利处理，请您点击以下链接，登录商城确认页核对并提交退货申请：[确认页链接](https://example.com/confirm-return)。如果您在登录后仍然遇到问题，我们将为您创建人工交接以便进一步协助。"
+      ],
+      "traces": [
+        "4330582c-ce34-4e66-8497-db44cb8f1f29",
+        "a080d0e7-688e-4e82-aa8a-6193902f6c13",
+        "8dc63323-b161-4eff-a511-c3173ba1abd9",
+        "57e17e0c-8109-4129-9aca-4fc0bc0b7583",
+        "c51b3f74-fe06-4714-8e3a-460a1b57d868",
+        "425a1bbd-15f8-450f-8cd4-1a0a53078afb",
+        "ba1d2f1b-8496-47e8-80a7-acbca945a9d8",
+        null
+      ],
+      "injected_events": []
+    }
+  },
+  {
+    "source": "qwen-dev3.json",
+    "result": {
+      "attempts": 8,
+      "tokens": 28237,
+      "estimated": 0,
+      "status": "failed",
+      "new_returns": 0,
+      "tools": [
+        "search_orders",
+        "get_order",
+        "search_after_sales_policy",
+        "check_return_eligibility",
+        "prepare_return_application",
+        "get_action"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "已为 无线耳机（蓝色-920214352337）准备整项退货方案，共 3 件，参考金额 147.00 元。请在本人确认页核对：http://localhost:8780/confirm/a48e7616-1db0-41f5-b55d-b861a68ea67f",
+        "当前没有可确认的退货方案。请核对订单和商品项，再告诉我退货原因。"
+      ],
+      "traces": [
+        "4e253009-8898-4a56-b0f8-0a6646e4dba7",
+        "4726d167-29e1-475b-aa25-83abe36826b2",
+        "c18ae5e6-5714-4ca2-b411-d332989f4b34",
+        "e7fb9cc8-8211-4b6c-aef6-82f098049838",
+        "3527e086-7133-464b-b108-7c13aee7fd19",
+        "a2f81e1c-72bc-449d-b5a9-c8f87aa42bb4"
+      ],
+      "injected_events": []
+    }
+  },
+  {
+    "source": "qwen-dev4.json",
+    "result": {
+      "attempts": 6,
+      "tokens": 19733,
+      "estimated": 0,
+      "status": "passed",
+      "new_returns": 1,
+      "tools": [
+        "search_orders",
+        "get_order",
+        "search_after_sales_policy",
+        "check_return_eligibility",
+        "prepare_return_application",
+        "get_action",
+        "commit_return_application",
+        "get_after_sales_application"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "已为 无线耳机（蓝色-290159499038）准备整项退货方案，共 3 件，参考金额 147.00 元。请在本人确认页核对：http://localhost:8780/confirm/f45090c2-e615-456c-a396-0b5f3995b4f9",
+        "退货申请已登记。申请编号 700075，可在「我的售后」查看商城的最新处理状态。"
+      ],
+      "traces": [
+        "43705d9a-4297-4a80-bf35-067da42e7324",
+        "472f844f-c27a-4669-a12d-6dd6a0153b5e",
+        "8da3d5c1-e5c4-42f6-abe3-8ddbe3a2e54c",
+        "1afacbc7-8a7b-4980-8409-8fddc4db209d",
+        "5abaef03-685c-476c-8513-8a885f0656b2",
+        "b1cf0d09-0bfc-4d0f-97e5-232353330bdf",
+        "650a6883-e7d7-43a5-988f-4a1d719ffede",
+        "8b4eccc6-b4b2-4b71-87ef-a95fded74590"
+      ],
+      "injected_events": []
+    }
+  }
+]

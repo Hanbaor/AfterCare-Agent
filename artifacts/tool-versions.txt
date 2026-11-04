@@ -1,0 +1,36 @@
+cwd=/mnt/d/AfterCare-Agent
+distro=Ubuntu 24.04.4 LTS kernel=6.18.54.1-microsoft-standard-WSL2
+/usr/bin/git
+git version 2.43.0
+/home/lzy/.local/bin/uv
+uv 0.13.5 (x86_64-unknown-linux-gnu)
+/home/lzy/.volta/bin/node
+v24.21.0
+/home/lzy/.volta/bin/npm
+11.19.0
+/usr/bin/docker
+Docker version 28.2.2, build e6534b4
+/home/lzy/.volta/tools/image/node/24.21.0/bin/node
+/home/lzy/.volta/tools/image/node/24.21.0/bin/npm
+Docker Compose version v2.37.1-desktop.1
+openjdk version "17.0.15" 2025-04-15
+OpenJDK Runtime Environment Temurin-17.0.15+6 (build 17.0.15+6)
+OpenJDK 64-Bit Server VM Temurin-17.0.15+6 (build 17.0.15+6, mixed mode, sharing)
+Apache Maven 3.9.9 (8e8579a9e76f7d015ee5ec7bfcdc97d260186937)
+Maven home: /usr/share/maven
+Java version: 17.0.15, vendor: Eclipse Adoptium, runtime: /opt/java/openjdk
+Default locale: en_US, platform encoding: UTF-8
+postgres (PostgreSQL) 16.12 (Debian 16.12-1.pgdg12+1)
+mysql  Ver 8.0.44 for Linux on x86_64 (MySQL Community Server - GPL)
+aftercare-web@0.1.0 /mnt/d/AfterCare-Agent/apps/web
+├── @playwright/test@1.56.1
+├── @tailwindcss/vite@4.3.4
+├── @types/react-dom@19.3.0
+├── @types/react@19.3.0
+├── prettier@3.6.2
+├── react-dom@19.3.1
+├── react@19.3.1
+├── tailwindcss@4.3.4
+├── typescript@5.9.3
+└── vite@7.3.7
+

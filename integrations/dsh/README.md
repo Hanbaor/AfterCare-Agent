@@ -18,3 +18,15 @@ node integrations/dsh/host.mjs
 输入 `{"tool":"search_orders","args":{"keyword":"耳机"}}`。首次进入时输出发现的工具；根据实际订单与明细返回值继续调用 get_order 和 prepare_return_application；浏览器批准后以原 action_ref 调用 commit_return_application。Ctrl-D 退出，随后 `unset MCP_TOKEN`。
 
 [跨进程测试结果](../../artifacts/dsh-interoperability.json)
+
+## 使用真实模型的官方 headless 会话
+
+安装锁定的 DSH 包，启动已 seed 的商城环境并配置硅基流动模型后，从仓库根运行：
+
+```bash
+uv run --locked python integrations/dsh/native/demo.py
+```
+
+此驱动启动官方 dsh headless 两次。llm-pi-ai 插件通过本地 18891 端口的临时适配器调用真实 Qwen；适配器把供应商 HTTP 请求记入项目原预算，并把结果转给 DSH 的工具循环。发送给模型的 schema 仅限 aftercare 的 MCP 工具。独立测试用户通过真实登录和 CSRF 确认原方案。该路径会消耗模型预算，每次演示还有 12 次请求的局部上限。
+
+运行中请避免同时执行会重启服务的测试。已完成的一次跨会话操作可以在两个持久化 DSH 会话、批准行与 MySQL 中对应到申请 700095。后续一次单独重演在进程超时后停止。[真实模型与业务核对证据](../../artifacts/dsh-native.json)

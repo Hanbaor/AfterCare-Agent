@@ -1,0 +1,1 @@
+passed · signed out A, signed in B, released A’s real HTTP response, verified only B orders remained

@@ -1,0 +1,102 @@
+clean checkout e4d9700e3f3680682a8c06bc974e867d5169f31e
+ Network aftercare-rebuild-1104_default  Creating
+ Network aftercare-rebuild-1104_default  Created
+ Volume "aftercare-rebuild-1104_aftercare_pg"  Creating
+ Volume "aftercare-rebuild-1104_aftercare_pg"  Created
+ Volume "aftercare-rebuild-1104_aftercare_mysql"  Creating
+ Volume "aftercare-rebuild-1104_aftercare_mysql"  Created
+ Container aftercare-rebuild-1104-postgres-1  Creating
+ Container aftercare-rebuild-1104-mongo-1  Creating
+ Container aftercare-rebuild-1104-redis-1  Creating
+ Container aftercare-rebuild-1104-rabbit-1  Creating
+ Container aftercare-rebuild-1104-mysql-1  Creating
+ Container aftercare-rebuild-1104-postgres-1  Created
+ Container aftercare-rebuild-1104-mysql-1  Created
+ Container aftercare-rebuild-1104-redis-1  Created
+ Container aftercare-rebuild-1104-admin-1  Creating
+ Container aftercare-rebuild-1104-rabbit-1  Created
+ Container aftercare-rebuild-1104-mongo-1  Created
+ Container aftercare-rebuild-1104-portal-1  Creating
+ Container aftercare-rebuild-1104-admin-1  Created
+ Container aftercare-rebuild-1104-portal-1  Created
+ Container aftercare-rebuild-1104-rabbit-1  Starting
+ Container aftercare-rebuild-1104-mysql-1  Starting
+ Container aftercare-rebuild-1104-postgres-1  Starting
+ Container aftercare-rebuild-1104-mongo-1  Starting
+ Container aftercare-rebuild-1104-redis-1  Starting
+ Container aftercare-rebuild-1104-rabbit-1  Started
+ Container aftercare-rebuild-1104-mongo-1  Started
+ Container aftercare-rebuild-1104-mysql-1  Started
+ Container aftercare-rebuild-1104-redis-1  Started
+ Container aftercare-rebuild-1104-mysql-1  Waiting
+ Container aftercare-rebuild-1104-mysql-1  Waiting
+ Container aftercare-rebuild-1104-postgres-1  Started
+ Container aftercare-rebuild-1104-mysql-1  Healthy
+ Container aftercare-rebuild-1104-admin-1  Starting
+ Container aftercare-rebuild-1104-mysql-1  Healthy
+ Container aftercare-rebuild-1104-portal-1  Starting
+ Container aftercare-rebuild-1104-admin-1  Started
+ Container aftercare-rebuild-1104-portal-1  Started
+ Container aftercare-rebuild-1104-mongo-1  Waiting
+ Container aftercare-rebuild-1104-rabbit-1  Waiting
+ Container aftercare-rebuild-1104-portal-1  Waiting
+ Container aftercare-rebuild-1104-admin-1  Waiting
+ Container aftercare-rebuild-1104-postgres-1  Waiting
+ Container aftercare-rebuild-1104-mysql-1  Waiting
+ Container aftercare-rebuild-1104-redis-1  Waiting
+ Container aftercare-rebuild-1104-mongo-1  Healthy
+ Container aftercare-rebuild-1104-rabbit-1  Healthy
+ Container aftercare-rebuild-1104-portal-1  Healthy
+ Container aftercare-rebuild-1104-postgres-1  Healthy
+ Container aftercare-rebuild-1104-admin-1  Healthy
+ Container aftercare-rebuild-1104-mysql-1  Healthy
+ Container aftercare-rebuild-1104-redis-1  Healthy
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 1.426 seconds.
+Prefix dict has been built successfully.
+indexed 24
+{
+  "seed_claims": {
+    "count": 30,
+    "sha256": "0d930564f4a51334481e1215b10e5c805732e5dfffde0c4ea4182806afd7e938"
+  },
+  "members": {
+    "count": 6,
+    "sha256": "c2a5fdddb72dbacc7bff18510b0aeb02d1eb4663eb4ea96d8cfb3aacfecacf3f"
+  },
+  "sku": {
+    "count": 24,
+    "sha256": "699827bb4236c40ec4f6011e1aafba39b4ee24b7c917d740839b31180f37df77"
+  },
+  "orders": {
+    "count": 120,
+    "sha256": "ded424b03b88aa2a321da2006f62db8f42deee97bfbf64baf014d2bf89572590"
+  },
+  "items": {
+    "count": 162,
+    "sha256": "a9477ca65ed07f09855b580c0ad228408ec33b1528dc717dce60955919ebb1b6"
+  },
+  "scenario_sha256": "d048a0418c51fed6ec4998ff49c10f96fc3f687a38f875ada5e0c20269c37d3d"
+}
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 0.984 seconds.
+Prefix dict has been built successfully.
+............reference a37f2328-be8c-4bb0-a78d-0eb2720c27e1 1 database amount cents 14700
+.mall 58c85299-24fc-42e4-8c63-c3aba2b7166d 700073 database amount cents 14700.0
+......INFO:     Started server process [17747]
+INFO:     Waiting for application startup.
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:37307 (Press CTRL+C to quit)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+StreamableHTTP session manager shutting down
+INFO:     Application shutdown complete.
+INFO:     Finished server process [17747]
+dropped Java receipt 700074 action 9e4fa762-0e7e-4904-b726-4d06c1eec331 worker 16043 -> 17866 mysql count 1
+.
+20 passed in 32.78s
+Bridge class and route verified .runtime/mall-src/mall-portal/target/mall-portal-1.0-SNAPSHOT.jar
+REHEARSAL PASSED

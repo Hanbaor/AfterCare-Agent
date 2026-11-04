@@ -1,0 +1,7 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 0.703 seconds.
+Prefix dict has been built successfully.
+mall-admin -> customer MCP 700118 待商家审核 -> 退货中
+.
+1 passed in 19.42s

@@ -1,0 +1,60 @@
+{
+  "entry": "official dsh --profile headless",
+  "dsh": "0.2.1-rc.5",
+  "model": "Qwen/Qwen3-8B",
+  "upstream": "SiliconFlow via budgeted loopback chat adapter",
+  "action_ref": "f790f2cb-d4c1-4d9f-bd29-63bd85f66089",
+  "application": "700095",
+  "approval": {
+    "approved_by": "demo6",
+    "hash_matches": true,
+    "version_matches": true
+  },
+  "mysql": {
+    "row_count": 1,
+    "status": 0,
+    "amount_yuan": "147.00",
+    "quantity": 3
+  },
+  "sessions": [
+    {
+      "id": "session-487b79fc-65c2-485b-9a05-bd9923ebca45",
+      "started": 1793784897233,
+      "calls": [
+        {
+          "name": "mcp__aftercare__get_order",
+          "arguments": "{\"order_ref\":\"QA612376207316\"}"
+        },
+        {
+          "name": "mcp__aftercare__prepare_return_application",
+          "arguments": "{\"order_item_ref\":\"612376207316\",\"reason_code\":\"QUALITY\",\"reason\":\"蓝色耳机右侧无声\"}"
+        }
+      ],
+      "end": [
+        {
+          "kind": "completed"
+        }
+      ]
+    },
+    {
+      "id": "session-4878f7dd-ac3d-4776-8706-ef2a5385b761",
+      "started": 1793785030662,
+      "calls": [
+        {
+          "name": "mcp__aftercare__get_action",
+          "arguments": "{\"action_ref\":\"f790f2cb-d4c1-4d9f-bd29-63bd85f66089\"}"
+        },
+        {
+          "name": "mcp__aftercare__commit_return_application",
+          "arguments": "{\"action_ref\":\"f790f2cb-d4c1-4d9f-bd29-63bd85f66089\"}"
+        }
+      ],
+      "end": [
+        {
+          "kind": "completed"
+        }
+      ]
+    }
+  ],
+  "audit_note": "Immediate HTTP audit coincided with the restart experiment. This independent post-restart audit checked the two persisted DSH sessions, the same approved action and the MySQL transaction."
+}
