@@ -1,0 +1,49 @@
+{
+  "receipt": {
+    "order_sn": "SWc16221e0303d4b3294c601b73edef120",
+    "order_ref": "109574206110404"
+  },
+  "model": "live",
+  "errors": [],
+  "chat": "9c99da57-592e-40a5-bc3f-49af91d8156e",
+  "proposal": "dee726c1-f8a7-49c1-9b8b-090ecf671191",
+  "application": {
+    "title": "无线耳机",
+    "status": "待商家审核",
+    "order_ref": 109574206110404,
+    "raw_status": 0,
+    "amount_cents": 10200,
+    "order_item_ref": 1095742061104004,
+    "application_ref": "700155"
+  },
+  "tools": [
+    {
+      "name": "check_return_eligibility",
+      "trace": "fa9047f1-5d1f-454a-959b-e923e60e33a1"
+    },
+    {
+      "name": "search_after_sales_policy",
+      "trace": "c3e6103a-91d5-4933-9e5a-10fd32b29572"
+    },
+    {
+      "name": "prepare_return_application",
+      "trace": "2c9b7fea-c189-43a1-8fbd-723ca8f43506"
+    },
+    {
+      "name": "get_action",
+      "trace": "c388564d-902f-451e-94f0-2c7b38458121"
+    },
+    {
+      "name": "commit_return_application",
+      "trace": "cf17c594-8e86-4c59-810f-27a257f6902b"
+    },
+    {
+      "name": "get_after_sales_application",
+      "trace": "a6124175-b0b3-45fb-b040-d7e4fd1a674b"
+    }
+  ],
+  "customerMessages": 1,
+  "code": "bd76874",
+  "mall_return_rows": 1,
+  "mall_whole_amount_cents": 10200
+}
