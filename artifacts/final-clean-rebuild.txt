@@ -1,0 +1,136 @@
+verified_code_commit 9eefcec89712f2ec41c3c7a1159d3b6f8b6954d6
+tracked status ()
+initial project volumes: 0
+2026-11-04T18:20:00+08:00
+ Network aftercare-final-1104_default  Creating
+ Network aftercare-final-1104_default  Created
+ Volume "aftercare-final-1104_aftercare_mysql"  Creating
+ Volume "aftercare-final-1104_aftercare_mysql"  Created
+ Volume "aftercare-final-1104_aftercare_pg"  Creating
+ Volume "aftercare-final-1104_aftercare_pg"  Created
+ Container aftercare-final-1104-redis-1  Creating
+ Container aftercare-final-1104-mysql-1  Creating
+ Container aftercare-final-1104-postgres-1  Creating
+ Container aftercare-final-1104-mongo-1  Creating
+ Container aftercare-final-1104-rabbit-1  Creating
+ Container aftercare-final-1104-mysql-1  Created
+ Container aftercare-final-1104-postgres-1  Created
+ Container aftercare-final-1104-redis-1  Created
+ Container aftercare-final-1104-admin-1  Creating
+ Container aftercare-final-1104-rabbit-1  Created
+ Container aftercare-final-1104-mongo-1  Created
+ Container aftercare-final-1104-portal-1  Creating
+ Container aftercare-final-1104-admin-1  Created
+ Container aftercare-final-1104-portal-1  Created
+ Container aftercare-final-1104-mongo-1  Starting
+ Container aftercare-final-1104-rabbit-1  Starting
+ Container aftercare-final-1104-postgres-1  Starting
+ Container aftercare-final-1104-redis-1  Starting
+ Container aftercare-final-1104-mysql-1  Starting
+ Container aftercare-final-1104-mongo-1  Started
+ Container aftercare-final-1104-redis-1  Started
+ Container aftercare-final-1104-postgres-1  Started
+ Container aftercare-final-1104-rabbit-1  Started
+ Container aftercare-final-1104-mysql-1  Started
+ Container aftercare-final-1104-mysql-1  Waiting
+ Container aftercare-final-1104-mysql-1  Waiting
+ Container aftercare-final-1104-mysql-1  Healthy
+ Container aftercare-final-1104-portal-1  Starting
+ Container aftercare-final-1104-mysql-1  Healthy
+ Container aftercare-final-1104-admin-1  Starting
+ Container aftercare-final-1104-portal-1  Started
+ Container aftercare-final-1104-admin-1  Started
+ Container aftercare-final-1104-portal-1  Waiting
+ Container aftercare-final-1104-admin-1  Waiting
+ Container aftercare-final-1104-postgres-1  Waiting
+ Container aftercare-final-1104-mysql-1  Waiting
+ Container aftercare-final-1104-redis-1  Waiting
+ Container aftercare-final-1104-mongo-1  Waiting
+ Container aftercare-final-1104-rabbit-1  Waiting
+ Container aftercare-final-1104-portal-1  Healthy
+ Container aftercare-final-1104-admin-1  Healthy
+ Container aftercare-final-1104-postgres-1  Healthy
+ Container aftercare-final-1104-mysql-1  Healthy
+ Container aftercare-final-1104-redis-1  Healthy
+ Container aftercare-final-1104-rabbit-1  Healthy
+ Container aftercare-final-1104-mongo-1  Healthy
+ready web,worker,mcp_service,reference
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 1.849 seconds.
+Prefix dict has been built successfully.
+indexed 24
+{
+  "seed_claims": {
+    "count": 30,
+    "sha256": "0d930564f4a51334481e1215b10e5c805732e5dfffde0c4ea4182806afd7e938"
+  },
+  "members": {
+    "count": 6,
+    "sha256": "c2a5fdddb72dbacc7bff18510b0aeb02d1eb4663eb4ea96d8cfb3aacfecacf3f"
+  },
+  "sku": {
+    "count": 24,
+    "sha256": "699827bb4236c40ec4f6011e1aafba39b4ee24b7c917d740839b31180f37df77"
+  },
+  "orders": {
+    "count": 120,
+    "sha256": "ded424b03b88aa2a321da2006f62db8f42deee97bfbf64baf014d2bf89572590"
+  },
+  "items": {
+    "count": 162,
+    "sha256": "a9477ca65ed07f09855b580c0ad228408ec33b1528dc717dce60955919ebb1b6"
+  },
+  "scenario_sha256": "d048a0418c51fed6ec4998ff49c10f96fc3f687a38f875ada5e0c20269c37d3d"
+}
+2026-11-04T18:21:39+08:00
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 0.949 seconds.
+Prefix dict has been built successfully.
+..........INFO:     Started server process [48353]
+INFO:     Waiting for application startup.
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:52687 (Press CTRL+C to quit)
+HTTP Request: POST http://127.0.0.1:18785/agent-bridge/v1/returns/eligibility "HTTP/1.1 200 "
+Building prefix dict from the default dictionary ...
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model from cache /tmp/jieba.cache
+Loading model cost 1.604 seconds.
+Loading model cost 1.604 seconds.
+Prefix dict has been built successfully.
+Prefix dict has been built successfully.
+INFO:     Started server process [48423]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:52341 (Press CTRL+C to quit)
+INFO:     Started server process [48489]
+INFO:     Waiting for application startup.
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:35751 (Press CTRL+C to quit)
+three process exits, one plan and receipt 9f3ac799-c158-4309-b824-b53196275063 700074
+.....reference eeed74fc-368a-4b55-a932-99238db1702d 1 database amount cents 14700
+.mall 9e506101-054a-4b17-9cb2-1fc9a4f295d6 700075 database amount cents 14700
+....checkpoint crash recovered ae41f82a-b541-4845-bc53-b7d24539c8ad 700076
+....mall-admin -> customer MCP 700077 待商家审核 -> 退货中
+.INFO:     Started server process [49630]
+INFO:     Waiting for application startup.
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:57803 (Press CTRL+C to quit)
+stopped web,worker,mcp_service,reference
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+StreamableHTTP session manager shutting down
+INFO:     Application shutdown complete.
+INFO:     Finished server process [49630]
+ready web,worker,mcp_service,reference
+dropped Java receipt 700078 action ee693d3a-9640-49be-a6c7-873d72c7cbd9 worker 47314 -> 49753 mysql count 1
+.
+26 passed in 87.49s (0:01:27)
+Bridge class and route verified .runtime/mall-src/mall-portal/target/mall-portal-1.0-SNAPSHOT.jar
+clean-rebuild paid provider attempts: 0
+FINAL REBUILD PASSED

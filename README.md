@@ -1,6 +1,6 @@
 # AfterCare Agent
 
-面向已登录顾客的中文售后工作区。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。真实模型效果的状态单列于[验收矩阵](docs/ACCEPTANCE.md)。
+面向已登录顾客的中文售后工作区。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。硅基流动 Qwen/Qwen3-8B 的真实对话已跑通。两轮配对评测完整 Agent 正确处理 25/48，基线 7/48，85% 效果目标未达到。[验收矩阵](docs/ACCEPTANCE.md) · [评测报告](docs/EVALUATION.md)
 
 ![可信确认页](artifacts/screens/03-confirmation.png)
 
@@ -74,5 +74,6 @@ uv run --locked aftercare report
 
 - [验收状态与证据](docs/ACCEPTANCE.md) · [阶段记录](docs/PROGRESS.md)
 - [架构、代码导读与设计取舍](docs/ENGINEERING.md) · [简历事实表](docs/RESUME.md)
+- [操作与排查](docs/RUNBOOK.md) · [真实评测与失败分析](docs/EVALUATION.md)
 - [数据卡](data/DATASET_CARD.md) · [种子清单](data/manifests/demo.json) · [任务书](docs/SPEC.md)
 - [运行截图](artifacts/screens/) · [DSH 轨迹](artifacts/dsh-interoperability.json) · [演示文件说明](artifacts/DEMO.md)

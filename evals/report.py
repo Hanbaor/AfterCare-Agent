@@ -25,6 +25,9 @@ def generate():
         reports.append(
             {
                 "manifest": raw["manifest"],
+                "series": "首次运行（环境故障）"
+                if (ROOT / "artifacts/evals/first-attempt" / path.name).is_file()
+                else "配对评测",
                 "correct": successful,
                 "planned": expected,
                 "observed": len(rows),

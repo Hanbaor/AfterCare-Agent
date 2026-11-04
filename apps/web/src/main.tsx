@@ -721,13 +721,22 @@ function Console({ api }: { api: Api }) {
   const [tab, T] = useState("tickets"),
     [rows, R] = useState<Row[]>([]),
     [error, E] = useState(""),
-    [note, N] = useState("");
+    [note, N] = useState(""),
+    [pending, setPending] = useState(true);
+  const generation = useRef(0);
   async function load(t: string) {
+    const request = ++generation.current;
+    setPending(true);
     try {
-      R(await api("ops/" + t));
-      E("");
+      const next = await api("ops/" + t);
+      if (request === generation.current) {
+        R(next);
+        E("");
+      }
     } catch (e) {
-      E(String(e));
+      if (request === generation.current) E(String(e));
+    } finally {
+      if (request === generation.current) setPending(false);
     }
   }
   useEffect(() => {
@@ -746,14 +755,23 @@ function Console({ api }: { api: Api }) {
           <button
             key={k}
             aria-current={tab === k ? "page" : undefined}
-            onClick={() => T(k)}
+            onClick={() => {
+              if (k !== tab) {
+                generation.current++;
+                R([]);
+                E("");
+                setPending(true);
+                T(k);
+              }
+            }}
           >
             {v}
           </button>
         ))}
       </nav>
       {error && <p role="alert">{error}</p>}
-      {!rows.length && (
+      {pending && <p role="status">正在加载记录…</p>}
+      {!pending && !error && !rows.length && (
         <section>
           {tab === "reports" ? "尚无正式评测结果。" : "暂无记录。"}
         </section>
@@ -762,7 +780,7 @@ function Console({ api }: { api: Api }) {
         rows.map((r, i) => (
           <article key={i}>
             <small>
-              {r.manifest.model} ·{" "}
+              {r.series} · {r.manifest.model} ·{" "}
               {r.manifest.evaluated_code_commit.slice(0, 10)} ·{" "}
               {r.manifest.split}
             </small>

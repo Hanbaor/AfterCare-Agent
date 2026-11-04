@@ -4,7 +4,7 @@
 
 Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent。使用 wsl.exe -d Ubuntu 登录。Git、uv、构建、服务和测试都在 Ubuntu 或由 Ubuntu 启动的 Linux 容器中运行。Windows 仅打开页面。切勿用 Windows 原生 npm 处理该工作区的 node_modules。
 
-启动数据库、服务与种子见 README。重新加载 .env 后用 aftercare down 再 up；依赖与模型配置更改后必须重新 preflight。云端凭据仅存本地 .env；DSH 原生模型入口的本地适配器将推理请求记入同一限额，DSH 进程本身只接触临时令牌。
+启动数据库、服务与种子见 README。重新加载 .env 后用 aftercare down 再 up。依赖与模型配置更改后必须重新 preflight。云端凭据仅存本地 .env。DSH 原生模型入口的本地适配器将推理请求记入同一限额，DSH 进程本身只接触临时令牌。
 
 ## 模型与预算
 
@@ -16,7 +16,7 @@ Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent。使用 wsl.
 - 提示“请重新登录”时重新登录原账号和原商店。“账号尚未绑定”说明不存在可信会员映射。订单号和姓名不能建立映射。
 - 等待本人确认时，从当前商店登录确认页，核对版本、截止时间和金额。若显示 SUPERSEDED，回查最新行动。对 SUBMITTING、UNKNOWN 或 NEEDS_REVIEW，应核对原行动和商城记录。
 - 运行状态保存在 .runtime 下的各服务日志、PostgreSQL 行动和事件，以及商城事务中。使用 action_id、application_id、trace_id 找同一次操作。
-- 通过项目启动命令管理进程。停止会等待 SSE 与旧进程退出；启动对四个端口执行 HTTP 探针。端口被其他项目占用时不要结束陌生进程。临时重建实例需用独立的 Compose 项目名与数据卷。
+- 通过项目启动命令管理进程。停止会等待 SSE 与旧进程退出。启动对四个端口执行 HTTP 探针。端口被其他项目占用时不要结束陌生进程。临时重建实例需用独立的 Compose 项目名与数据卷。
 - 为了保留基线数据，seed 不删除既有订单。评测每个任务生成新的会员和初态，不在未指定的 MySQL 或 PG schema 上进行重置。
 
 ## 接续开发

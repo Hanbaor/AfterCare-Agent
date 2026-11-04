@@ -19,6 +19,7 @@ def convert(inputs, out):
     subprocess.run(
         [
             exe,
+            "-nostdin",
             "-loglevel",
             "error",
             "-y",
@@ -66,6 +67,7 @@ out = ROOT / ".runtime/videos/AfterCare-demo.mp4"
 subprocess.run(
     [
         exe,
+        "-nostdin",
         "-loglevel",
         "error",
         "-y",
