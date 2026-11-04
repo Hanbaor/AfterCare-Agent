@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from . import actions, auth
+from .shopping import router as shopping_router
 from .storefront import router as catalog_router
 from .client import call
 from .config import ROOT
@@ -21,6 +22,7 @@ app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
 
 
 app.include_router(catalog_router)
+app.include_router(shopping_router)
 
 
 @app.exception_handler(BusinessError)
@@ -306,6 +308,7 @@ app.mount(
 @app.get("/")
 @app.get("/products/{ref}")
 @app.get("/orders")
+@app.get("/bag")
 @app.get("/returns")
 @app.get("/service")
 @app.get("/console")

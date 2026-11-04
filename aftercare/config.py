@@ -1,4 +1,5 @@
 import os
+import hmac
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,7 @@ ROLE_KEYS = {
         "PUBLIC_ORIGIN",
     },
     "web": {
+        "LOCAL_SHOP_DEMO",
         "PGPASSWORD",
         "TOOL_TOKEN_SECRET",
         "PUBLIC_ORIGIN",
@@ -33,6 +35,10 @@ allowed = ROLE_KEYS.get(os.getenv("AFTERCARE_ROLE"))
 for raw in (ROOT / ".env").read_text().splitlines() if (ROOT / ".env").exists() else ():
     if raw.strip() and not raw.startswith("#"):
         key, value = raw.split("=", 1)
+        if key == "BRIDGE_SECRET" and (allowed is None or allowed == ROLE_KEYS["web"]):
+            os.environ["SHOPPING_KEY"] = hmac.digest(
+                value.encode(), b"retail-shopping-v1", "sha256"
+            ).hex()
         if key == "LLM_API_KEY" and allowed == ROLE_KEYS["web"] and value:
             os.environ["MODEL_KEY_CONFIGURED"] = "1"
         if allowed is None or key in allowed:
