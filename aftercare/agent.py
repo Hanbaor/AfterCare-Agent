@@ -33,6 +33,7 @@ class State(TypedDict, total=False):
     messages: list
     tools_used: int
     decisions: int
+    resume_ref: str
     observed: dict
     evidence: dict
     goal: str
@@ -222,10 +223,84 @@ async def run(job, variant="full"):
                 raise ValueError("本任务已达到模型或时间预算")
             return "tools"
 
+        async def resume_action(st):
+            # A web decision wakes the original case. Read the ledger through MCP before any write.
+            ref = st["resume_ref"]
+            observed = {}
+
+            async def verified(name, args):
+                started = time.monotonic()
+                r = await sdk.call_tool(name, args)
+                result = r.structured_content or {"ok": False}
+                observed[name] = result
+                with db() as c:
+                    emit(
+                        c,
+                        s,
+                        "tool",
+                        {
+                            "name": name,
+                            "ms": round((time.monotonic() - started) * 1000),
+                            "result": result,
+                        },
+                        chat,
+                    )
+                return result.get("data") if result.get("ok") else None
+
+            action = await verified("get_action", {"action_ref": ref})
+            if not action:
+                reply = "未能核实原行动，请联系人工核对。"
+            else:
+                if action["state"] in ("APPROVED", "UNKNOWN", "SUBMITTING"):
+                    action = (
+                        await verified("commit_return_application", {"action_ref": ref})
+                        or action
+                    )
+                if action["state"] == "SUCCEEDED":
+                    receipt = await verified(
+                        "get_after_sales_application",
+                        {"application_ref": action["application"]},
+                    )
+                    reply = (
+                        (
+                            "申请 "
+                            + action["application"]
+                            + "，"
+                            + receipt["status"]
+                            + "。"
+                        )
+                        if receipt
+                        else "正在核对申请详情。"
+                    )
+                else:
+                    labels = {
+                        "WAITING_APPROVAL": "等待本人确认",
+                        "CANCELLED": "草案已拒绝",
+                        "EXPIRED": "方案已过期",
+                        "REJECTED": "商品条件变化，提交被拒绝",
+                        "SUPERSEDED": "已被新方案替代",
+                        "NEEDS_REVIEW": "需要人工核对",
+                    }
+                    reply = labels.get(
+                        action["state"], "正在核对原行动，尚无可报告的申请编号。"
+                    )
+            return {
+                "reply": reply,
+                "observed": observed,
+                "evidence": {**st.get("evidence", {}), **observed},
+                "tools_used": len(observed),
+            }
+
         graph = StateGraph(State)
         graph.add_node("decision", decide)
         graph.add_node("tools", execute)
-        graph.add_edge(START, "decision")
+        graph.add_node("resume_action", resume_action)
+        graph.add_conditional_edges(
+            START,
+            lambda st: "resume_action" if st.get("resume_ref") else "decision",
+            ["resume_action", "decision"],
+        )
+        graph.add_edge("resume_action", END)
         graph.add_conditional_edges("decision", route, ["tools", END])
         graph.add_edge("tools", "decision")
         compiled = graph.compile(checkpointer=saver)
@@ -248,8 +323,18 @@ async def run(job, variant="full"):
             return grounded_reply(
                 snap.values.get("reply", ""), snap.values.get("observed", {})
             )
+        last_proposal = (
+            snap.values.get("evidence", {})
+            .get("prepare_return_application", {})
+            .get("data")
+            or {}
+        )
+        pending_ref = last_proposal.get("action_ref")
         initial = {
             "job_id": str(job["id"]),
+            "resume_ref": pending_ref
+            if pending_ref and pending_ref in job["input"]
+            else "",
             "observed": {},
             "messages": [*history, {"role": "user", "content": job["input"]}],
             "goal": job["input"],
