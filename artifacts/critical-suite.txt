@@ -1,0 +1,15 @@
+....reference ab197ed4-4e67-4654-a15a-5a5b56bb9eb5 3 database amount cents 14700
+.mall bf184ece-8e08-4687-8840-1f4c27007653 700071 database amount cents 14700.0
+......INFO:     Started server process [12293]
+INFO:     Waiting for application startup.
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:43665 (Press CTRL+C to quit)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+StreamableHTTP session manager shutting down
+INFO:     Application shutdown complete.
+INFO:     Finished server process [12293]
+dropped Java receipt 700072 action 4f3c9f70-92e5-4a0d-a8f8-f50e24e4ee52 worker 11194 -> 12530 mysql count 1
+.
+12 passed in 72.90s (0:01:12)

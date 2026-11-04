@@ -1,0 +1,6 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache /tmp/jieba.cache
+Loading model cost 0.798 seconds.
+Prefix dict has been built successfully.
+.....
+5 passed in 11.28s
