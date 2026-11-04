@@ -1,0 +1,198 @@
+diff --git a/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
+new file mode 100644
+index 0000000..6f2ec0c
+--- /dev/null
++++ b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
+@@ -0,0 +1,150 @@
++package com.macro.mall.portal.controller;
++
++import com.fasterxml.jackson.databind.ObjectMapper;
++import jakarta.servlet.http.HttpServletRequest;
++import java.math.BigDecimal;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.time.Instant;
++import java.util.*;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.http.HttpStatus;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.transaction.annotation.Isolation;
++import org.springframework.transaction.annotation.Transactional;
++import org.springframework.web.bind.annotation.*;
++import org.springframework.web.server.ResponseStatusException;
++
++/** Internal, service-authenticated API. All reads include the bound mall member. */
++@RestController
++@RequestMapping("/agent-bridge/v1")
++public class AfterCareBridge {
++    private final JdbcTemplate db;
++    private final HttpServletRequest request;
++    private final String secret;
++    private final ObjectMapper json;
++    private final String version;
++    private final int window;
++    private final String businessClock;
++
++    public AfterCareBridge(JdbcTemplate db, HttpServletRequest request, ObjectMapper json,
++            @Value("${BRIDGE_SECRET}") String secret, @Value("${RULE_VERSION:demo-v1}") String version,
++            @Value("${RETURN_WINDOW:7}") int window, @Value("${SCENARIO_CLOCK:}") String clock) {
++        this.db = db; this.request = request; this.json = json; this.secret = secret;
++        this.version = version; this.window = window; this.businessClock = clock;
++    }
++
++    private long owner() {
++        String credential = request.getHeader("X-Bridge-Key");
++        if (credential == null || secret.length() < 32 || !MessageDigest.isEqual(
++                secret.getBytes(StandardCharsets.UTF_8), credential.getBytes(StandardCharsets.UTF_8)))
++            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
++        long member;
++        try { member = Long.parseLong(request.getHeader("X-Member")); }
++        catch (NumberFormatException invalid) { throw hidden(); }
++        one("SELECT id FROM ums_member WHERE id=? AND status=1", member);
++        return member;
++    }
++
++    private ResponseStatusException hidden() { return new ResponseStatusException(HttpStatus.NOT_FOUND); }
++    private Map<String,Object> one(String sql, Object... args) {
++        var rows = db.queryForList(sql, args);
++        if (rows.size() != 1) throw hidden();
++        return rows.get(0);
++    }
++
++    @GetMapping("/capabilities")
++    public Map<String,Object> capabilities() {
++        owner(); return Map.of("grain","whole_order_item","actions",List.of("return_application","track"));
++    }
++    @GetMapping("/me")
++    public Map<String,Object> me() { return Map.of("member",owner()); }
++
++    private static final String SUMMARY = "SELECT o.id order_ref,o.order_sn,o.status raw_status,o.create_time FROM oms_order o ";
++    @GetMapping("/orders")
++    public List<Map<String,Object>> orders(@RequestParam(defaultValue="") String keyword,
++            @RequestParam(defaultValue="1") int page,@RequestParam(required=false) Instant since,
++            @RequestParam(required=false) Instant until) {
++        if (page<1 || page>1000 || keyword.length()>80) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
++        return db.queryForList(SUMMARY+"WHERE o.member_id=? AND o.delete_status=0 AND o.create_time BETWEEN ? AND ? "+
++            "AND (o.order_sn LIKE ? OR EXISTS (SELECT 1 FROM oms_order_item i WHERE i.order_id=o.id AND i.product_name LIKE ?)) "+
++            "ORDER BY o.create_time DESC,o.id DESC LIMIT 10 OFFSET ?",owner(),
++            java.sql.Timestamp.from(since==null?Instant.EPOCH:since), java.sql.Timestamp.from(until==null?Instant.parse("2100-01-01T00:00:00Z"):until),
++            "%"+keyword+"%","%"+keyword+"%",(page-1)*10);
++    }
++    @GetMapping("/orders/{id}")
++    public Map<String,Object> order(@PathVariable long id) {
++        var row=one(SUMMARY+"WHERE o.id=? AND o.member_id=? AND o.delete_status=0",id,owner());
++        row.put("items",db.queryForList("SELECT id order_item_ref,product_name title,product_sku_code sku,product_quantity quantity FROM oms_order_item WHERE order_id=? ORDER BY id",id));
++        return row;
++    }
++
++    record Selection(long order_item_ref) {}
++    record Submission(UUID operation_id, long order_item_ref, String reason_code, String reason,
++                      long amount_cents,int quantity,String rule_version,Instant deadline,String sku,String title) {}
++
++    private Map<String,Object> quote(long member,long item) {
++        var r=one("SELECT o.id order_ref,i.id order_item_ref,i.product_name title,i.product_sku_code sku,i.product_quantity quantity,"+
++            "i.real_amount*i.product_quantity*100 amount_cents,o.status,o.confirm_status,o.receive_time FROM oms_order_item i "+
++            "JOIN oms_order o ON o.id=i.order_id WHERE i.id=? AND o.member_id=? AND o.delete_status=0",item,member);
++        Instant clock=businessClock.isBlank()?Instant.now():Instant.parse(businessClock);
++        var received=(java.sql.Timestamp)null;
++        Object raw=r.remove("receive_time");
++        if(raw instanceof java.time.LocalDateTime dt) received=java.sql.Timestamp.valueOf(dt);
++        if(raw instanceof java.sql.Timestamp ts) received=ts;
++        Object status=r.remove("status"), confirmed=r.remove("confirm_status");
++        String reason="ELIGIBLE";
++        if (!Objects.equals(status,3)||!Objects.equals(confirmed,1)||received==null) reason="NOT_RECEIVED";
++        else if(received.toInstant().isAfter(clock)||received.toInstant().plusSeconds(window*86400L).isBefore(clock)) reason="OUTSIDE_WINDOW";
++        if(db.queryForObject("SELECT count(*) FROM ai_return_item_link WHERE order_item_id=?",Long.class,item)>0) reason="ALREADY_EXISTS";
++        if(db.queryForObject("SELECT count(*) FROM oms_order_return_apply a LEFT JOIN ai_return_item_link l ON l.application_id=a.id WHERE a.order_id=? AND l.application_id IS NULL",Long.class,r.get("order_ref"))>0) reason="LEGACY_REVIEW";
++        r.put("rule_version",version);r.put("eligible",reason.equals("ELIGIBLE"));r.put("decision",reason);
++        r.put("order_ref",r.get("order_ref").toString());r.put("order_item_ref",Long.toString(item));
++        return r;
++    }
++    @PostMapping("/returns/eligibility")
++    public Map<String,Object> eligibility(@RequestBody Selection selection) {return quote(owner(),selection.order_item_ref());}
++
++    private static final String RETURNS="SELECT a.id application_ref,a.order_id order_ref,l.order_item_id order_item_ref,a.product_name title,a.status raw_status,a.return_amount*100 amount_cents FROM oms_order_return_apply a JOIN oms_order o ON o.id=a.order_id LEFT JOIN ai_return_item_link l ON l.application_id=a.id WHERE o.member_id=?";
++    @GetMapping("/returns")
++    public List<Map<String,Object>> returns(@RequestParam(required=false) Long order_ref) {
++        long member=owner();
++        if(order_ref!=null) return db.queryForList(RETURNS+" AND o.id=? ORDER BY a.id DESC",member,order_ref);
++        return db.queryForList(RETURNS+" ORDER BY a.id DESC LIMIT 100",member);
++    }
++    @GetMapping("/returns/{id}")
++    public Map<String,Object> application(@PathVariable long id) {return one(RETURNS+" AND a.id=?",owner(),id);}
++    @GetMapping("/operations/{id}")
++    public Map<String,Object> operation(@PathVariable UUID id) {
++        return one("SELECT application_id application_ref FROM ai_return_operation WHERE connector='mall' AND member_id=? AND operation_id=?",owner(),id.toString());
++    }
++
++    @PostMapping("/returns")
++    @Transactional(isolation=Isolation.READ_COMMITTED,rollbackFor=Exception.class)
++    public Map<String,Object> submit(@RequestBody Submission p) throws Exception {
++        long member=owner(), item=p.order_item_ref();
++        one("SELECT i.id FROM oms_order_item i JOIN oms_order o ON o.id=i.order_id WHERE i.id=? AND o.member_id=? FOR UPDATE",item,member);
++        String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(p)));
++        String op=p.operation_id().toString();
++        var history=db.queryForList("SELECT payload_hash,application_id FROM ai_return_operation WHERE connector='mall' AND member_id=? AND operation_id=?",member,op);
++        if(!history.isEmpty()){
++            if(!hash.equals(history.get(0).get("payload_hash"))) return Map.of("error","PAYLOAD_CONFLICT");
++            return Map.of("application_ref",history.get(0).get("application_id"));
++        }
++        if(!Instant.now().isBefore(p.deadline())) return Map.of("error","APPROVAL_EXPIRED");
++        var q=quote(member,item);
++        if(!Boolean.TRUE.equals(q.get("eligible"))) return Map.of("error",q.get("decision"));
++        if(p.reason()==null || p.reason().isBlank() || p.reason().length()>200 || !Set.of("QUALITY","UNWANTED","WRONG_ITEM","OTHER").contains(p.reason_code()))
++            return Map.of("error","INVALID_REASON");
++        if(!Objects.equals(q.get("rule_version"),p.rule_version()) || !Objects.equals(q.get("title"),p.title()) ||
++           !Objects.equals(q.get("sku"),p.sku()) || ((BigDecimal)q.get("amount_cents")).longValueExact()!=p.amount_cents() ||
++           ((Number)q.get("quantity")).intValue()!=p.quantity()) return Map.of("error","PROPOSAL_STALE");
++        db.update("INSERT INTO oms_order_return_apply(order_id,order_sn,product_id,create_time,member_username,return_amount,status,product_name,product_count,product_price,product_real_price,reason,description) "+
++            "SELECT o.id,o.order_sn,i.product_id,UTC_TIMESTAMP(),m.username,i.real_amount*i.product_quantity,0,i.product_name,i.product_quantity,i.product_price,i.real_amount,?,? "+
++            "FROM oms_order_item i JOIN oms_order o ON o.id=i.order_id JOIN ums_member m ON m.id=o.member_id WHERE i.id=? AND m.id=?",p.reason_code(),p.reason(),item,member);
++        long application=db.queryForObject("SELECT LAST_INSERT_ID()",Long.class);
++        db.update("INSERT INTO ai_return_item_link VALUES(?,?,?)",item,application,p.quantity());
++        db.update("INSERT INTO ai_return_operation VALUES('mall',?,?,?,?,UTC_TIMESTAMP(6))",member,op,hash,application);
++        return Map.of("application_ref",application);
++    }
++}
+diff --git a/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java b/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java
+index c199bda..9899dea 100644
+--- a/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java
++++ b/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java
+@@ -85,8 +85,7 @@ public class OmsPortalOrderController {
+     @RequestMapping(value = "/detail/{orderId}", method = RequestMethod.GET)
+     @ResponseBody
+     public CommonResult<OmsOrderDetail> detail(@PathVariable Long orderId) {
+-        OmsOrderDetail orderDetail = portalOrderService.detail(orderId);
+-        return CommonResult.success(orderDetail);
++        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+     }
+ 
+     @Operation(summary = "用户取消订单")
+diff --git a/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderReturnApplyController.java b/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderReturnApplyController.java
+index d313a5f..d550447 100644
+--- a/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderReturnApplyController.java
++++ b/mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderReturnApplyController.java
+@@ -27,10 +27,6 @@ public class OmsPortalOrderReturnApplyController {
+     @RequestMapping(value = "/create", method = RequestMethod.POST)
+     @ResponseBody
+     public CommonResult create(@RequestBody OmsOrderReturnApplyParam returnApply) {
+-        int count = returnApplyService.create(returnApply);
+-        if (count > 0) {
+-            return CommonResult.success(count);
+-        }
+-        return CommonResult.failed();
++        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+     }
+ }
+diff --git a/mall-portal/src/main/resources/application.yml b/mall-portal/src/main/resources/application.yml
+index 1c97c33..ce9be12 100644
+--- a/mall-portal/src/main/resources/application.yml
++++ b/mall-portal/src/main/resources/application.yml
+@@ -31,6 +31,7 @@ secure:
+       - /actuator/**
+       - /druid/**
+       - /sso/**
++      - /agent-bridge/v1/**
+       - /home/**
+       - /product/**
+       - /brand/**

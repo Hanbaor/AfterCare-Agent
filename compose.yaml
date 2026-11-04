@@ -1,0 +1,71 @@
+name: aftercare-local
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg16
+    environment:
+      POSTGRES_DB: aftercare
+      POSTGRES_USER: aftercare
+      POSTGRES_PASSWORD: ${PGPASSWORD:?configure first}
+    ports: ["127.0.0.1:15442:5432"]
+    volumes: [aftercare_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "aftercare"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  mysql:
+    profiles: [mall]
+    image: mysql:8.0.44
+    environment:
+      MYSQL_DATABASE: aftercare_mall
+      MYSQL_ROOT_PASSWORD: ${BRIDGE_SECRET:?configure first}
+      MYSQL_USER: aftercare
+      MYSQL_PASSWORD: ${PGPASSWORD}
+    ports: ["127.0.0.1:13386:3306"]
+    volumes:
+      - aftercare_mysql:/var/lib/mysql
+      - ./.runtime/mall-src/document/sql/mall.sql:/docker-entrypoint-initdb.d/10-mall.sql:ro
+      - ./integrations/mall/bridge.sql:/docker-entrypoint-initdb.d/20-bridge.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -uaftercare -Daftercare_mall -e 'SELECT 1 FROM ai_return_operation LIMIT 1'"]
+      interval: 4s
+      timeout: 4s
+      retries: 60
+  redis:
+    profiles: [mall]
+    image: redis:7.4.2-alpine
+  mongo:
+    profiles: [mall]
+    image: mongo:7.0.16
+  rabbit:
+    profiles: [mall]
+    image: rabbitmq:3.13.7-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: mall
+      RABBITMQ_DEFAULT_PASS: ${PGPASSWORD}
+      RABBITMQ_DEFAULT_VHOST: /mall
+  portal:
+    profiles: [mall]
+    image: maven:3.9.9-eclipse-temurin-17
+    command: ["java", "-Xmx512m", "-jar", "/app.jar"]
+    volumes: ["./.runtime/mall-src/mall-portal/target/mall-portal-1.0-SNAPSHOT.jar:/app.jar:ro"]
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_started}
+      mongo: {condition: service_started}
+      rabbit: {condition: service_started}
+    ports: ["127.0.0.1:18785:8085"]
+    environment: &mallenv
+      BRIDGE_SECRET: ${BRIDGE_SECRET}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/aftercare_mall?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: aftercare
+      SPRING_DATASOURCE_PASSWORD: ${PGPASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_MONGODB_HOST: mongo
+      SPRING_RABBITMQ_HOST: rabbit
+      SPRING_RABBITMQ_PASSWORD: ${PGPASSWORD}
+      LOGGING_LEVEL_COM_MACRO_MALL: warn
+      JWT_SECRET: ${BRIDGE_SECRET}
+volumes:
+  aftercare_pg: {}
+  aftercare_mysql: {}
