@@ -13,6 +13,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from .config import ROOT, required
 from .dataset import rows
 
+MERCHANT_RULE = json.loads((ROOT / "data/policies/rules.json").read_text())["reference"]
+SCENARIO = json.loads((ROOT / "data/scenarios/demo.json").read_text())
 app = FastAPI(title="参考商店")
 PATH = ROOT / ".runtime/reference.sqlite"
 
@@ -127,13 +129,18 @@ def assess(c, user, code):
         user,
         code,
     )
-    days = (datetime(2026, 11, 4, 4) - datetime.fromisoformat(r["placed"])).days
+    days = (
+        datetime.fromisoformat(SCENARIO["clock"]).replace(tzinfo=None)
+        - datetime.fromisoformat(r["placed"])
+    ).days
     status = (
-        "ELIGIBLE" if r["phase"] == "received" and 0 <= days <= 10 else "INELIGIBLE"
+        "ELIGIBLE"
+        if r["phase"] == "received" and 0 <= days <= MERCHANT_RULE["days"]
+        else "INELIGIBLE"
     )
     if c.execute("SELECT 1 FROM claim WHERE code=?", (code,)).fetchone():
         status = "ALREADY_EXISTS"
-    return dict(**r, decision=status, tariff="reference-v1")
+    return dict(**r, decision=status, tariff=MERCHANT_RULE["version"])
 
 
 @app.get("/lines/{code}/assessment")

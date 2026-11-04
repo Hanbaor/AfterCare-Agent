@@ -38,6 +38,13 @@ def main():
     elif args.cmd == "up":
         (ROOT / ".runtime").mkdir(exist_ok=True)
         (ROOT / ".runtime/active-shop").write_text(args.backend)
+        rule = json.loads((ROOT / "data/policies/rules.json").read_text())["mall"]
+        scenario = json.loads((ROOT / "data/scenarios/demo.json").read_text())
+        os.environ.update(
+            AFTERCARE_RULE_VERSION=rule["version"],
+            AFTERCARE_RETURN_DAYS=str(rule["days"]),
+            AFTERCARE_SCENARIO_CLOCK=scenario["clock"],
+        )
         compose = ["docker", "compose"]
         if args.backend == "mall":
             compose += ["--profile", "mall"]

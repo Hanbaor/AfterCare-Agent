@@ -61,3 +61,11 @@ def test_unknown_identity_argument():
         call("demo1", "reference", "search_orders", {"member_id": "client-2"})
     )
     assert not r["ok"] and r["error"]["code"] == "INVALID_ARGUMENT"
+
+
+def test_unknown_receipt_overrides_unverified_model_text():
+    reply = agent.grounded_reply(
+        "申请已成功",
+        {"commit_return_application": {"ok": True, "data": {"state": "UNKNOWN"}}},
+    )
+    assert "正在核对" in reply and "成功" not in reply
