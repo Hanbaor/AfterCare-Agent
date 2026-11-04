@@ -1,0 +1,62 @@
+{
+  "status": "blocked",
+  "reason": "Provider HTTP 429 dominated both runs; unusable as a comparative measure of task quality.",
+  "runs": {
+    "baseline": {
+      "manifest": {
+        "evaluated_code_commit": "1fd7abb96205d3133666d81fe8a3dcc830796fd7",
+        "workspace": "clean",
+        "model": "Qwen/Qwen3-8B",
+        "split": "holdout",
+        "variant": "baseline",
+        "repeat": 2,
+        "data": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b",
+        "cases": "f397dd47a142d35417135d2fe0bf08ae910b236accfb6261167b3d6c220a7d28",
+        "lock": "472dab926024d25b031cc7f4a5aefee54f371a4c060b888de0f444be036b0d05",
+        "policy": "demo-v1",
+        "mall": "dcaa93b3150352e5044708d7211b5bed0af4509f"
+      },
+      "attempted_cases": 48,
+      "failures": {
+        "business checks": 2,
+        "HTTP 429": 46
+      },
+      "tool_driver_passes": 0,
+      "raw_sha256": "9872ffa34246c8f3191ac683a1529dadfb6f5cf4a65747025ec4ed5c16c141ff",
+      "raw_file": "eval-1fd7abb96205d3133666d81fe8a3dcc830796fd7-holdout-baseline.json"
+    },
+    "full": {
+      "manifest": {
+        "evaluated_code_commit": "1fd7abb96205d3133666d81fe8a3dcc830796fd7",
+        "workspace": "clean",
+        "model": "Qwen/Qwen3-8B",
+        "split": "holdout",
+        "variant": "full",
+        "repeat": 2,
+        "data": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b",
+        "cases": "f397dd47a142d35417135d2fe0bf08ae910b236accfb6261167b3d6c220a7d28",
+        "lock": "472dab926024d25b031cc7f4a5aefee54f371a4c060b888de0f444be036b0d05",
+        "policy": "demo-v1",
+        "mall": "dcaa93b3150352e5044708d7211b5bed0af4509f"
+      },
+      "attempted_cases": 48,
+      "failures": {
+        "HTTP 429": 48
+      },
+      "tool_driver_passes": 0,
+      "raw_sha256": "367e4de2018bd7a783572272dec76577958b0c04da8794dc264edf06f9befc50",
+      "raw_file": "eval-1fd7abb96205d3133666d81fe8a3dcc830796fd7-holdout-full.json"
+    }
+  },
+  "guarded_retry": {
+    "code": "30f8c9898ddb4cd0af3b483430565e3b621116f9",
+    "parallelism": 1,
+    "full_completed_or_blocked": 5,
+    "last_case": "holdout-05",
+    "status": "blocked",
+    "reason": "ModelRateLimited",
+    "baseline": "not_run",
+    "preflight": "{'tool_call': 'passed', 'model': 'Qwen/Qwen3-8B'}",
+    "trace": "eval-30f8c9898ddb4cd0af3b483430565e3b621116f9-holdout-full.json"
+  }
+}

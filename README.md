@@ -1,10 +1,10 @@
 # AfterCare Agent
 
-拾物商城提供公开商品首页、商品详情、会员订单和页内客服。顾客在订单商品旁点「问这件商品」，可以直接用中文咨询或办理售后。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。硅基流动 Qwen/Qwen3-8B 的真实对话已跑通。此前发布版两轮配对评测中，完整 Agent 正确处理 25/48，基线 7/48，85% 效果目标未达到。[验收矩阵](docs/ACCEPTANCE.md) · [评测报告](docs/EVALUATION.md)
+拾物商城提供深色产品展示、实时商品目录、购物袋、模拟下单、自提和页内售后。顾客在订单商品旁点「问这件商品」，可以直接用中文咨询或办理售后。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。硅基流动 Qwen/Qwen3-8B 的真实对话已跑通。此前发布版两轮配对评测中，完整 Agent 正确处理 25/48，基线 7/48，85% 效果目标未达到。[验收矩阵](docs/ACCEPTANCE.md) · [评测报告](docs/EVALUATION.md)
 
-![从本人的订单联系商城客服](artifacts/screens/storefront/order-chat.png)
+![拾物商城的产品展示](artifacts/screens/studio/home.png)
 
-[从商城开始演示](docs/STOREFRONT.md) · [商城首页](http://localhost:8780/) · [我的订单](http://localhost:8780/orders) · [售后记录](http://localhost:8780/returns) · [客服控制台](http://localhost:8780/console)
+[新版商城的购物与客服演示](docs/SHOPPING.md) · [商城首页](http://localhost:8780/) · [我的订单](http://localhost:8780/orders) · [售后记录](http://localhost:8780/returns) · [客服控制台](http://localhost:8780/console)
 
 ## 在这台机器上启动
 
@@ -23,7 +23,7 @@ uv run --locked aftercare doctor
 
 Windows 浏览器打开 [http://localhost:8780](http://localhost:8780)。已有数据卷可以直接使用。主工程使用 Docker Desktop 的 WSL2 集成，Compose 仅发布 loopback 端口。doctor 的模型缺项会返回非零，分别查看各行结果。
 
-顾客使用 demo1 至 demo6，操作员使用 operator，未绑定账号为 unbound。密码由首次 seed 随机生成。只在本地读取所需账号，例如：
+点击「会员登录 → 一键体验商城」可创建独立体验会员。使用种子订单时，顾客使用 demo1 至 demo6，操作员使用 operator，未绑定账号为 unbound。密码由首次 seed 随机生成。只在本地读取所需账号，例如：
 
 ```bash
 uv run --locked python scripts/demo-user.py demo1

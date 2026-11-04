@@ -1,0 +1,9 @@
+{
+  "status": "blocked",
+  "driver": "official DSH headless, real model",
+  "phase": "first session",
+  "driver_exit": "DSH headless exit 1",
+  "gateway_http_status": 429,
+  "checkout": "1fd7abb",
+  "successful_sample": "../dsh-native.json"
+}

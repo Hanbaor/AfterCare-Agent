@@ -1,0 +1,111 @@
+{
+  "code": "1fd7abb96205d3133666d81fe8a3dcc830796fd7",
+  "type": "DSH runProfile, scripted tool selection, authenticated HTTP approval",
+  "dsh": "0.2.1-rc.5",
+  "application": "700166",
+  "action": "1400ce1d-51b8-4195-8f80-b640e3f32319",
+  "trace": [
+    {
+      "host_pid": 69085,
+      "tools": [
+        "mcp__aftercare__get_shop_capabilities",
+        "mcp__aftercare__search_orders",
+        "mcp__aftercare__get_order",
+        "mcp__aftercare__search_after_sales_policy",
+        "mcp__aftercare__check_return_eligibility",
+        "mcp__aftercare__list_after_sales",
+        "mcp__aftercare__prepare_return_application",
+        "mcp__aftercare__get_action",
+        "mcp__aftercare__commit_return_application",
+        "mcp__aftercare__get_after_sales_application",
+        "mcp__aftercare__create_handoff"
+      ]
+    },
+    {
+      "tool": "search_orders",
+      "trace_id": "ba343e53-c486-4c56-a0a8-74835dfe9a94",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_order",
+      "trace_id": "982f855e-bb2a-434d-ab5c-38a9215fb43d",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "prepare_return_application",
+      "trace_id": "e6825a64-5a7b-483e-932d-3786378fd181",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "prepare_return_application",
+      "trace_id": "0a7d4d6e-5224-45e5-bbe7-5496e8fd6bc1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "commit_return_application",
+      "trace_id": "99d4aaa3-3674-4bf8-a7ab-c43479909d97",
+      "ok": false,
+      "error": {
+        "code": "PROPOSAL_STALE",
+        "message": "请核对并确认当前有效方案",
+        "retryable": false,
+        "next_step": "核对当前任务"
+      }
+    },
+    {
+      "tool": "commit_return_application",
+      "trace_id": "17736778-3e33-469c-86bd-e2cb45a86358",
+      "ok": false,
+      "error": {
+        "code": "APPROVAL_REQUIRED",
+        "message": "请核对并确认当前有效方案",
+        "retryable": false,
+        "next_step": "核对当前任务"
+      }
+    },
+    {
+      "tool": "commit_return_application",
+      "trace_id": "68dd95a2-0568-4f01-9003-0a9ebc9eb579",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_after_sales_application",
+      "trace_id": "adec4a3c-8644-4e7a-bbb2-52c3227ae8cc",
+      "ok": true,
+      "error": null
+    },
+    {
+      "host_pid": 69200,
+      "tools": [
+        "mcp__aftercare__get_shop_capabilities",
+        "mcp__aftercare__search_orders",
+        "mcp__aftercare__get_order",
+        "mcp__aftercare__search_after_sales_policy",
+        "mcp__aftercare__check_return_eligibility",
+        "mcp__aftercare__list_after_sales",
+        "mcp__aftercare__prepare_return_application",
+        "mcp__aftercare__get_action",
+        "mcp__aftercare__commit_return_application",
+        "mcp__aftercare__get_after_sales_application",
+        "mcp__aftercare__create_handoff"
+      ]
+    },
+    {
+      "tool": "get_action",
+      "trace_id": "5305db07-1dd7-492a-94a8-e5544efee6eb",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "list_after_sales",
+      "trace_id": "393f832d-dd78-4adb-8a12-7f6663481e0d",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

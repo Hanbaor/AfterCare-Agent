@@ -1,0 +1,19 @@
+Ubuntu 6.18.54.1-microsoft-standard-WSL2 /mnt/d/AfterCare-Agent 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]
+passed uv /home/lzy/.local/bin/uv uv 0.13.5 (x86_64-unknown-linux-gnu)
+passed git /usr/bin/git git version 2.43.0
+passed node /home/lzy/.volta/bin/node v24.21.0
+passed npm /home/lzy/.volta/bin/npm 11.19.0
+passed docker /usr/bin/docker Docker version 28.2.2, build e6534b4
+mcp 2.3.0
+langgraph 1.2.19
+fastapi 0.162.0
+psycopg 3.3.7
+onnxruntime 1.31.1
+passed Docker Compose Docker Compose version v2.37.1-desktop.1
+passed PostgreSQL / 政策库 {'revision': '005', 'clauses': 12}
+passed 固定 BGE 权重 ['CPUExecutionProvider']
+passed http://localhost:8780/ 200
+passed http://localhost:18782/health 200
+passed 商店订单 10
+passed MCP 工具发现 11
+configured 模型配置，真实调用见 preflight

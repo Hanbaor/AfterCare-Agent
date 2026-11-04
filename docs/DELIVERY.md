@@ -1,5 +1,7 @@
 # 本地交付清单
 
+最新购物、客服和限流复测记录见[深色商城交付](SHOPPING.md)。
+
 当前工作分支为 `feat/storefront-service`。[新版商城演示与证据](STOREFRONT.md) 涵盖商品浏览、页内咨询和订单办理。以下清单记录原标签版本。
 
 - 项目目录为 Windows 的 D:\AfterCare-Agent，对应 WSL2 Ubuntu 的 /mnt/d/AfterCare-Agent。

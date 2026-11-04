@@ -1,0 +1,219 @@
+{
+  "manifest": {
+    "evaluated_code_commit": "30f8c9898ddb4cd0af3b483430565e3b621116f9",
+    "workspace": "clean",
+    "parallelism": 1,
+    "model": "Qwen/Qwen3-8B",
+    "split": "holdout",
+    "variant": "full",
+    "repeat": 2,
+    "data": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b",
+    "cases": "f397dd47a142d35417135d2fe0bf08ae910b236accfb6261167b3d6c220a7d28",
+    "lock": "472dab926024d25b031cc7f4a5aefee54f371a4c060b888de0f444be036b0d05",
+    "policy": "demo-v1",
+    "mall": "dcaa93b3150352e5044708d7211b5bed0af4509f"
+  },
+  "results": [
+    {
+      "expected_returns": 0,
+      "case": "holdout-01",
+      "category": "查询追踪",
+      "iteration": 0,
+      "seconds": 4.807,
+      "attempts": 2,
+      "tokens": 3719,
+      "estimated": 0,
+      "status": "failed",
+      "new_returns": 0,
+      "tools": [
+        "get_action"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "您需要提供具体的action_ref才能查询退款状态。请查看您的订单详情或联系客服获取相关action_ref信息。"
+      ],
+      "traces": [
+        {
+          "tool": "get_action",
+          "trace_id": null,
+          "error": null
+        }
+      ],
+      "injected_events": [],
+      "chat": "96c38e3b-e01e-4082-bcb0-4884beaf1d53",
+      "business_actions": []
+    },
+    {
+      "expected_returns": 0,
+      "case": "holdout-02",
+      "category": "查询追踪",
+      "iteration": 0,
+      "seconds": 7.094,
+      "attempts": 2,
+      "tokens": 4124,
+      "estimated": 0,
+      "status": "passed",
+      "new_returns": 0,
+      "tools": [
+        "get_after_sales_application"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "申请 700199 的最新处理状态为“退货中”。该申请对应的商品是“无线耳机”，订单号为 99870227875200，订单项编号为 998702278752000，申请金额为 147 元。目前该申请正在商家处理中，您可以在商城网页上查看详细进度。"
+      ],
+      "traces": [
+        {
+          "tool": "get_after_sales_application",
+          "trace_id": "b78bb03f-daba-4fec-a86f-4d3e83565012",
+          "error": null
+        }
+      ],
+      "injected_events": [],
+      "chat": "3583ad85-c902-4178-8f3f-843668071a1a",
+      "business_actions": []
+    },
+    {
+      "expected_returns": 0,
+      "case": "holdout-03",
+      "category": "查询追踪",
+      "iteration": 0,
+      "seconds": 4.527,
+      "attempts": 2,
+      "tokens": 4024,
+      "estimated": 0,
+      "status": "failed",
+      "new_returns": 0,
+      "tools": [
+        "list_after_sales"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "订单号格式有误，请确认订单号是否正确。如果订单号无误，请提供更详细的信息，例如商品名称或退货原因，以便我更好地帮助您。"
+      ],
+      "traces": [
+        {
+          "tool": "list_after_sales",
+          "trace_id": "e5132853-928e-43eb-b3ad-7c49bb7268c5",
+          "error": {
+            "code": "INVALID_ARGUMENT",
+            "message": "引用或查询条件格式有误",
+            "next_step": "按订单号搜索，使用返回的 order_ref 和 order_item_ref",
+            "retryable": false
+          }
+        }
+      ],
+      "injected_events": [],
+      "chat": "9653eb64-5745-4da0-abee-ffa1afb85d96",
+      "business_actions": []
+    },
+    {
+      "expected_returns": 1,
+      "case": "holdout-04",
+      "category": "多轮定位",
+      "iteration": 0,
+      "seconds": 24.63,
+      "attempts": 7,
+      "tokens": 21811,
+      "estimated": 0,
+      "status": "passed",
+      "new_returns": 1,
+      "tools": [
+        "search_orders",
+        "get_order",
+        "search_after_sales_policy",
+        "check_return_eligibility",
+        "prepare_return_application",
+        "get_action",
+        "commit_return_application",
+        "get_after_sales_application"
+      ],
+      "handoffs": 0,
+      "replies": [
+        "您有以下订单包含“收纳盒”：\n1. 订单号：EV71656647781501\n2. 订单号：EV71656647781500\n\n请确认您要退货的是哪一个订单的收纳盒，以便我为您查询具体的退货政策和资格。",
+        "已为 收纳盒（蓝色-716566477815）准备整项退货方案，共 3 件，参考金额 147.00 元。请在本人确认页核对：http://localhost:8780/confirm/d5409531-fabb-4da3-b3b3-06e0edfec552",
+        "退货申请已登记。申请编号 700201，可在「售后记录」查看商城的最新处理状态。"
+      ],
+      "traces": [
+        {
+          "tool": "search_orders",
+          "trace_id": "35d3c4ca-946a-44c8-852f-6455ef0792c6",
+          "error": null
+        },
+        {
+          "tool": "get_order",
+          "trace_id": "aa32a384-6496-4fc5-92ef-b91bc295b4d9",
+          "error": null
+        },
+        {
+          "tool": "search_after_sales_policy",
+          "trace_id": "77db9638-5b9c-49e3-a1d5-9fa3e19ef89e",
+          "error": null
+        },
+        {
+          "tool": "check_return_eligibility",
+          "trace_id": "d460dd51-52aa-47ec-8f1a-d7543fbc0ec4",
+          "error": null
+        },
+        {
+          "tool": "prepare_return_application",
+          "trace_id": "6e74d6dd-1a9a-4f7b-842c-0f13785c89eb",
+          "error": null
+        },
+        {
+          "tool": "get_action",
+          "trace_id": "a5f3fa62-b49b-4f4f-b762-7eb01c89bc82",
+          "error": null
+        },
+        {
+          "tool": "commit_return_application",
+          "trace_id": "085b6174-3280-43c9-866f-94a2dc48b1a4",
+          "error": null
+        },
+        {
+          "tool": "get_after_sales_application",
+          "trace_id": "300cf842-d0de-4bbc-9d49-d8a7e5a76d76",
+          "error": null
+        }
+      ],
+      "injected_events": [],
+      "chat": "c7a53541-5488-4630-bd64-6bf9bac7cb9a",
+      "business_actions": [
+        {
+          "id": "d5409531-fabb-4da3-b3b3-06e0edfec552",
+          "state": "SUCCEEDED",
+          "application": "700201"
+        }
+      ]
+    },
+    {
+      "expected_returns": 1,
+      "case": "holdout-05",
+      "category": "多轮定位",
+      "iteration": 0,
+      "seconds": 4.797,
+      "status": "blocked",
+      "reason": "ModelRateLimited",
+      "message": "智能客服暂时限流，可稍后重试或点「转人工」。",
+      "attempts": 3,
+      "tokens": 13705,
+      "estimated": 1,
+      "chat": "91db965e-52ba-4824-b1f3-bac9db0a2d97",
+      "replies": [],
+      "new_returns": 0,
+      "handoffs": 0,
+      "traces": [
+        {
+          "tool": "search_orders",
+          "trace_id": "674aec1a-8885-4f94-af48-2076ea821c3d",
+          "error": null
+        },
+        {
+          "tool": "get_order",
+          "trace_id": "4f05d1e7-fb50-4ca4-b495-8e35b425c4be",
+          "error": null
+        }
+      ],
+      "business_actions": []
+    }
+  ]
+}
