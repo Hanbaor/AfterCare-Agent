@@ -48,9 +48,14 @@ export function Modal({
       }}
     >
       <div className="modal-bar">
+        {drawer && (
+          <span className="care-mark" aria-hidden="true">
+            拾
+          </span>
+        )}
         <div>
           <small>{drawer ? "SHIWU CARE　/　会员服务" : "SHIWU MEMBERS"}</small>
-          <b>{name}</b>
+          <b>{drawer ? "拾物在线客服" : name}</b>
         </div>
         <button className="dismiss" aria-label="关闭" onClick={onClose}>
           ×
@@ -250,7 +255,14 @@ export function Chat({
         <div className="context-chip">
           {ctx?.name && range.includes(ctx.name) && <Art name={ctx.name} />}
           <small>正在咨询的商品</small>
-          <b>{label}</b>
+          <b title={label}>
+            {ctx?.order?.startsWith("SW")
+              ? ctx.name + " · " + (ctx.sku || "订单咨询")
+              : label}
+          </b>
+          {ctx?.order?.startsWith("SW") && (
+            <small>订单尾号 {ctx.order.slice(-8).toUpperCase()}</small>
+          )}
         </div>
       )}
       <div
@@ -261,26 +273,65 @@ export function Chat({
         aria-live="polite"
       >
         {!events.length && (
-          <div className="bubble">
-            <small>拾物客服</small>
+          <div className="welcome-care">
+            <small>SHIWU CARE　/　会员服务</small>
+            <h3>{ctx?.item ? "这件商品怎么了？" : "你好，有什么可以帮你？"}</h3>
             <p>
-              {ctx?.order
-                ? "你好，我可以帮你查看这笔订单。商品遇到了什么问题？"
+              {ctx?.item
+                ? "已经带上你的订单和规格，直接描述问题就好。"
                 : ctx
-                  ? "你好，关于" + ctx.name + "的售后，有什么想了解的？"
-                  : "你好，可以问我退货条件、订单里的商品，或者上次申请的进度。"}
+                  ? "可以问我这件商品的售后政策，也可以到订单里选已购商品。"
+                  : "可以查看购买记录、咨询政策，或跟进之前的申请。"}
             </p>
+            <div className="service-shortcuts">
+              <button
+                onClick={() => {
+                  M(ctx?.item ? "这件商品能退吗？" : "怎么查询我的订单？");
+                  input.current?.focus();
+                }}
+              >
+                订单咨询 <span>↗</span>
+              </button>
+              <button
+                onClick={() => {
+                  M("帮我查一下售后进度");
+                  input.current?.focus();
+                }}
+              >
+                进度查询 <span>↗</span>
+              </button>
+            </div>
           </div>
         )}
         {events.map((e) => {
           const d = e.body.result?.data;
-          if (e.kind !== "tool")
+          if (e.kind !== "tool") {
+            let content = String(e.body.message || "");
+            if (e.kind === "assistant") {
+              for (const event of events) {
+                const url = event.body.result?.data?.confirmation_url;
+                if (url && content.includes(url))
+                  content = content
+                    .replace(url, "上方方案卡")
+                    .replace("核对：上方方案卡", "核对上方方案卡");
+              }
+            }
             return (
               <div
                 key={e.id}
                 className={"bubble " + (e.kind === "user" ? "mine" : "")}
               >
-                <small>{e.kind === "user" ? "我" : "售后助手"}</small>
+                <div className="byline">
+                  <small>{e.kind === "user" ? "我" : "售后助手"}</small>
+                  {e.created && (
+                    <time>
+                      {new Date(e.created).toLocaleTimeString("zh-CN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </time>
+                  )}
+                </div>
                 <p>
                   {e.kind === "user" &&
                   String(e.body.message).startsWith("正在咨询：") &&
@@ -288,10 +339,11 @@ export function Chat({
                     ? String(e.body.message).slice(
                         String(e.body.message).indexOf("\n") + 1,
                       )
-                    : e.body.message}
+                    : content}
                 </p>
               </div>
             );
+          }
           if (e.body.name === "create_handoff" && d?.ticket_ref)
             return (
               <div className="action-bubble" key={e.id}>
@@ -329,13 +381,20 @@ export function Chat({
                 ))}
               </details>
             );
-          if (d?.confirmation_url)
+          if (
+            d?.confirmation_url &&
+            e.body.name === "prepare_return_application"
+          )
             return (
               <div key={e.id} className="action-bubble">
-                <small>待本人核对</small>
+                <small>退货申请方案　/　v{d.version}</small>
                 <b>
                   {d.proposal?.title} · {d.proposal?.quantity} 件
                 </b>
+                <span className="card-amount">
+                  整项参考金额{" "}
+                  <strong>{money(d.proposal?.amount_cents)}</strong>
+                </span>
                 <a
                   href={
                     "/confirm/" +
