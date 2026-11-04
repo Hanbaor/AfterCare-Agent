@@ -1,0 +1,425 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type Me, type Api, type Enquiry, type Row } from "./retail-types";
+
+export function Modal({
+  name,
+  onClose,
+  drawer = false,
+  children,
+}: {
+  name: string;
+  onClose: () => void;
+  drawer?: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      aria-label={name}
+      ref={ref}
+      className={drawer ? "chat-drawer" : "signin-dialog"}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) {
+          const b = ref.current.getBoundingClientRect();
+          if (
+            e.clientX < b.left ||
+            e.clientX > b.right ||
+            e.clientY < b.top ||
+            e.clientY > b.bottom
+          )
+            onClose();
+        }
+      }}
+    >
+      <div className="modal-bar">
+        <div>
+          <small>拾物商城</small>
+          <b>{name}</b>
+        </div>
+        <button className="dismiss" aria-label="关闭" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+export function Chat({
+  api,
+  me,
+  context,
+  initialChat,
+}: {
+  api: Api;
+  me: Me;
+  context?: Enquiry;
+  initialChat?: string;
+}) {
+  const storeKey =
+    "aftercare:conversation:" +
+    JSON.stringify([
+      me.owner,
+      me.shop,
+      context?.order,
+      context?.item,
+      context?.name,
+      context?.sku,
+    ]);
+  const [chat, G] = useState(
+      initialChat || sessionStorage.getItem(storeKey) || "",
+    ),
+    [events, V] = useState<Row[]>([]),
+    [chats, H] = useState<Row[]>([]),
+    [msg, M] = useState(""),
+    [busy, B] = useState(false),
+    [error, E] = useState(""),
+    [notice, N] = useState(""),
+    [history, Y] = useState(false),
+    [reconnecting, Z] = useState(false),
+    [waiting, W] = useState(false),
+    [attached, A] = useState(true);
+  const feed = useRef<HTMLDivElement>(null),
+    input = useRef<HTMLTextAreaElement>(null),
+    requestId = useRef("");
+  function choose(id: string) {
+    G(id);
+    V([]);
+    W(false);
+    E("");
+    N("");
+    Y(false);
+    sessionStorage.setItem(storeKey, id);
+  }
+  useEffect(() => {
+    let alive = true;
+    api("chats")
+      .then((rows) => {
+        if (alive) {
+          H(rows);
+          if (chat && !rows.some((r: Row) => r.id === chat)) choose("");
+        }
+      })
+      .catch((e) => {
+        if (alive) E(e.message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!chat) {
+      Z(false);
+      return;
+    }
+    let live = true;
+    const es = new EventSource(
+      "/api/chats/" + encodeURIComponent(chat) + "/events?stream=true",
+    );
+    es.onopen = () => {
+      if (live) Z(false);
+    };
+    es.onerror = () => {
+      if (live) Z(true);
+    };
+    es.onmessage = (e) => {
+      if (!live) return;
+      const row = JSON.parse(e.data);
+      V((v) => (v.some((x) => x.id === row.id) ? v : [...v, row]));
+      if (row.kind === "assistant") W(false);
+    };
+    return () => {
+      live = false;
+      es.close();
+    };
+  }, [chat]);
+  useEffect(() => {
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [events, notice]);
+  const ctx = context && attached ? context : undefined;
+  const label = ctx
+    ? [
+        ctx.order ? "订单 " + ctx.order : "商品咨询",
+        ctx.item || !ctx.order ? ctx.name : "",
+        ctx.sku,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  async function send() {
+    if (!msg.trim() || busy || !me.model_ready) return;
+    B(true);
+    E("");
+    N("");
+    const prefix =
+      ctx && !chat
+        ? "正在咨询：" +
+          label +
+          (ctx.item ? "（商品项 " + ctx.item + "）" : "") +
+          "。\n"
+        : "";
+    requestId.current ||= crypto.randomUUID();
+    try {
+      const r = await api("messages", {
+        message_id: requestId.current,
+        message: prefix + msg.trim(),
+        chat: chat || null,
+      });
+      requestId.current = "";
+      M("");
+      W(true);
+      G(r.chat);
+      sessionStorage.setItem(storeKey, r.chat);
+      Y(false);
+      H(await api("chats"));
+    } catch (e) {
+      E((e as Error).message);
+    } finally {
+      B(false);
+    }
+  }
+  async function handoff() {
+    B(true);
+    E("");
+    try {
+      const r = await api("tools/create_handoff", {
+        case_ref: chat || null,
+        issue: (
+          (label ? label + "。" : "") + (msg.trim() || "顾客请求人工协助")
+        ).slice(0, 300),
+      });
+      N("已转交人工，工单 " + r.ticket_ref + "。可在售后记录查看进度。");
+    } catch (e) {
+      E((e as Error).message);
+    } finally {
+      B(false);
+    }
+  }
+  return (
+    <div className="messenger">
+      <div className="chat-controls">
+        <span>商城客服助手</span>
+        <button onClick={() => Y(!history)} aria-expanded={history}>
+          历史会话
+        </button>
+        <button
+          onClick={() => {
+            choose("");
+            A(true);
+            M("");
+            requestId.current = "";
+          }}
+        >
+          新会话
+        </button>
+      </div>
+      {history && (
+        <div className="chat-history">
+          {chats.length ? (
+            chats.map((h) => (
+              <button
+                key={h.id}
+                onClick={() => {
+                  choose(h.id);
+                  A(false);
+                  M("");
+                  requestId.current = "";
+                }}
+              >
+                {h.title}
+              </button>
+            ))
+          ) : (
+            <p>还没有会话</p>
+          )}
+        </div>
+      )}
+      {label && (
+        <div className="context-chip">
+          <small>本次咨询</small>
+          <b>{label}</b>
+        </div>
+      )}
+      <div
+        className="chat-feed"
+        ref={feed}
+        role="log"
+        aria-label="客服消息"
+        aria-live="polite"
+      >
+        {!events.length && (
+          <div className="bubble">
+            <small>拾物客服</small>
+            <p>
+              {ctx?.order
+                ? "你好，我可以帮你查看这笔订单。商品遇到了什么问题？"
+                : ctx
+                  ? "你好，关于" + ctx.name + "的售后，有什么想了解的？"
+                  : "你好，可以问我退货条件、订单里的商品，或者上次申请的进度。"}
+            </p>
+          </div>
+        )}
+        {events.map((e) => {
+          const d = e.body.result?.data;
+          if (e.kind !== "tool")
+            return (
+              <div
+                key={e.id}
+                className={"bubble " + (e.kind === "user" ? "mine" : "")}
+              >
+                <small>{e.kind === "user" ? "我" : "售后助手"}</small>
+                <p>{e.body.message}</p>
+              </div>
+            );
+          if (e.body.name === "search_after_sales_policy" && Array.isArray(d))
+            return (
+              <details key={e.id} className="evidence">
+                <summary>查看引用的商家条款（{d.length}）</summary>
+                {d.map((p: Row) => (
+                  <p key={p.clause}>
+                    <b>{p.title}</b> · {p.version} / {p.clause}
+                    <br />
+                    {p.body}
+                  </p>
+                ))}
+              </details>
+            );
+          if (d?.confirmation_url)
+            return (
+              <div key={e.id} className="action-bubble">
+                <small>待本人核对</small>
+                <b>
+                  {d.proposal?.title} · {d.proposal?.quantity} 件
+                </b>
+                <a
+                  href={
+                    "/confirm/" +
+                    d.action_ref +
+                    "?chat=" +
+                    encodeURIComponent(chat)
+                  }
+                >
+                  打开确认页 →
+                </a>
+              </div>
+            );
+          if (
+            e.body.name === "search_orders" &&
+            Array.isArray(d) &&
+            d.length > 0
+          )
+            return (
+              <details key={e.id} className="evidence">
+                <summary>相关订单（{d.length}）</summary>
+                {d.map((o: Row) => (
+                  <button
+                    key={o.order_ref}
+                    className="quiet"
+                    onClick={() => {
+                      M("我选择订单 " + o.order_sn);
+                      input.current?.focus();
+                    }}
+                  >
+                    {o.order_sn} · {o.status}
+                  </button>
+                ))}
+              </details>
+            );
+          if (e.body.name === "get_order" && d?.items)
+            return (
+              <details key={e.id} className="evidence">
+                <summary>订单中的商品</summary>
+                {d.items.map((l: Row) => (
+                  <button
+                    className="quiet"
+                    key={l.order_item_ref}
+                    onClick={() => {
+                      M(
+                        "我选择 " +
+                          l.title +
+                          "，规格 " +
+                          l.sku +
+                          "，商品项 " +
+                          l.order_item_ref,
+                      );
+                      input.current?.focus();
+                    }}
+                  >
+                    {l.title} · {l.sku}
+                  </button>
+                ))}
+              </details>
+            );
+          return null;
+        })}
+        {waiting && <small role="status">客服正在核对，请稍候…</small>}
+        {reconnecting && <small role="status">正在重新连接会话…</small>}
+        {notice && <p role="status">{notice}</p>}
+        {error && <p role="alert">{error}</p>}
+      </div>
+      <div className="compose">
+        {!me.model_ready && (
+          <p className="hint">智能客服暂未配置，可转人工处理。</p>
+        )}
+        <div className="suggestions">
+          {(ctx?.order
+            ? ["能退货吗？", "查一下售后进度"]
+            : ["退货有什么条件？", "帮我查一下订单"]
+          ).map((t) => (
+            <button
+              key={t}
+              onClick={() => {
+                M(t);
+                requestId.current = "";
+                input.current?.focus();
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <textarea
+          ref={input}
+          value={msg}
+          maxLength={1250}
+          aria-label="咨询内容"
+          placeholder="描述商品、订单或遇到的问题"
+          onChange={(e) => {
+            M(e.target.value);
+            requestId.current = "";
+          }}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              void send();
+            }
+          }}
+        />
+        <div className="send-row">
+          <button className="plain" disabled={busy} onClick={handoff}>
+            转人工
+          </button>
+          <button
+            disabled={busy || !msg.trim() || !me.model_ready}
+            onClick={send}
+          >
+            发送
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,16 +2,16 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
-type Row = Record<string, any>;
-type Me = {
-  owner: string;
-  role: string;
-  shop: string;
-  csrf: string;
-  bound: string[];
-  model_ready: boolean;
-};
-type Api = (path: string, body?: unknown) => Promise<any>;
+import { Orders, Store, ProductPage } from "./Store";
+import { Chat, Modal } from "./Chat";
+import {
+  money,
+  type Me,
+  type Row,
+  type Api,
+  type Enquiry,
+} from "./retail-types";
+
 const confirmId = location.pathname.match(/^\/confirm\/([\w-]+)$/)?.[1];
 const states: Row = {
   WAITING_APPROVAL: "待本人确认",
@@ -30,22 +30,6 @@ const ticketStates: Row = {
   IN_PROGRESS: "处理中",
   RESOLVED: "已解决",
 };
-const toolLabels: Row = {
-  get_shop_capabilities: "查询商店服务",
-  search_orders: "查找本人订单",
-  get_order: "查看订单明细",
-  search_after_sales_policy: "检索商家政策",
-  check_return_eligibility: "核验退货资格",
-  list_after_sales: "查询已有售后",
-  prepare_return_application: "生成退货方案",
-  get_action: "回查原方案",
-  commit_return_application: "提交并核对申请",
-  get_after_sales_application: "跟踪商家处理进度",
-  create_handoff: "转交人工客服",
-};
-const money = (v: number | null) =>
-  typeof v === "number" ? "¥" + (v / 100).toFixed(2) : "待核实";
-
 function App() {
   const [me, setMe] = useState<Me | null>(null),
     [loading, setLoading] = useState(true),
@@ -79,89 +63,213 @@ function App() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+  const path = location.pathname;
+  const legacy = path === "/service";
+  const productId = path.match(/^\/products\/(\d+)$/)?.[1];
+  const params = new URLSearchParams(location.search);
+  const requestedChat = path === "/orders" ? params.get("chat") : null;
+  const [support, S] = useState<{ context?: Enquiry; chat?: string } | null>(
+    requestedChat ? { chat: requestedChat } : null,
+  );
+  const [login, setLogin] = useState(false);
+  const contact = (context?: Enquiry) => {
+    S({ context });
+    if (!me) setLogin(true);
+  };
+  const openLogin = () => {
+    err("");
+    setLogin(true);
+  };
+  const logout = async () => {
+    try {
+      await api("logout", {});
+      epoch.current++;
+      S(null);
+      setMe(null);
+      location.assign(legacy ? "/service" : "/");
+    } catch (x) {
+      err(String(x));
+    }
+  };
+  const protectedPage =
+    legacy ||
+    path === "/orders" ||
+    path === "/returns" ||
+    path === "/console" ||
+    !!confirmId;
+  const loginForm = (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        setBusy(true);
+        err("");
+        try {
+          await api("login", Object.fromEntries(form));
+          const next = await api("me");
+          setMe(next);
+          setLogin(false);
+          if (next.role === "operator" && path !== "/console")
+            location.assign("/console");
+          if (next.shop === "reference" && productId)
+            location.assign("/orders");
+        } catch (x) {
+          err(String(x));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <h2>登录账号</h2>
+      <label>
+        账号
+        <input name="name" required autoComplete="username" />
+      </label>
+      <label>
+        密码
+        <input
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+        />
+      </label>
+      <label>
+        商店
+        <select name="shop" key={defaultShop} defaultValue={defaultShop}>
+          <option value="mall">演示商城 · mall</option>
+          <option value="reference">独立参考商店</option>
+        </select>
+      </label>
+      <button disabled={busy}>登录</button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
   return (
     <>
-      <header>
-        <b>
-          AfterCare <em>／</em> 售后服务
-        </b>
-        <span>
-          {me
-            ? me.owner + " · " + (me.shop === "mall" ? "演示商城" : "参考商店")
-            : "顾客服务中心"}
-        </span>
-        {me && (
-          <button
-            className="quiet"
-            onClick={async () => {
-              await api("logout", {});
-              epoch.current++;
-              setMe(null);
-              err("");
-            }}
+      <header className="mast">
+        <a href="/" className="brand">
+          <i aria-hidden="true">拾</i> 拾物商城
+        </a>
+        <nav aria-label="商城导航">
+          <a href="/" aria-current={path === "/" ? "page" : undefined}>
+            逛商城
+          </a>
+          <a
+            href="/orders"
+            aria-current={path === "/orders" ? "page" : undefined}
           >
-            退出
-          </button>
-        )}
+            我的订单
+          </a>
+          <button onClick={() => contact()}>联系客服</button>
+        </nav>
+        <div className="account">
+          {me ? (
+            <>
+              <span>{me.owner}</span>
+              <button onClick={logout}>退出</button>
+            </>
+          ) : (
+            <button onClick={openLogin}>登录</button>
+          )}
+        </div>
       </header>
       {loading ? (
-        <main>正在读取会话…</main>
-      ) : !me ? (
+        <main>正在打开商城…</main>
+      ) : !me && protectedPage ? (
         <main className="login">
           <aside>
-            <small>商城服务中心</small>
-            <h1>订单售后</h1>
-            <p>查询购买记录，核对退货方案，跟踪商家处理进度。</p>
+            <small>拾物会员</small>
+            <h1>
+              {confirmId
+                ? "核对退货方案"
+                : path === "/console"
+                  ? "客服控制台"
+                  : "我的订单与服务"}
+            </h1>
+            <p>请使用购买时的账号登录。</p>
           </aside>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = new FormData(e.currentTarget);
-              setBusy(true);
-              err("");
-              try {
-                await api("login", Object.fromEntries(form));
-                setMe(await api("me"));
-              } catch (x) {
-                err(String(x));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <h2>登录工作区</h2>
-            <label>
-              账号
-              <input name="name" required autoComplete="username" />
-            </label>
-            <label>
-              密码
-              <input
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-              />
-            </label>
-            <label>
-              商店
-              <select name="shop" key={defaultShop} defaultValue={defaultShop}>
-                <option value="mall">演示商城 · mall</option>
-                <option value="reference">独立参考商店</option>
-              </select>
-            </label>
-            <button disabled={busy}>登录</button>
-            {error && <p role="alert">{error}</p>}
-          </form>
+          {loginForm}
         </main>
-      ) : me.role === "operator" ? (
-        <Console api={api} />
-      ) : !me.bound.includes(me.shop) ? (
+      ) : path === "/console" || me?.role === "operator" ? (
+        me?.role === "operator" ? (
+          <Console api={api} />
+        ) : (
+          <main>此页面仅限操作员访问。</main>
+        )
+      ) : me && !me.bound.includes(me.shop) ? (
         <main>账号尚未绑定该商城，请联系操作员。</main>
       ) : confirmId ? (
         <Confirm api={api} />
+      ) : legacy ? (
+        <Desk api={api} me={me!} />
+      ) : path === "/returns" ? (
+        <Desk api={api} me={me!} returnsOnly />
+      ) : path === "/orders" ? (
+        <Orders api={api} contact={contact} />
+      ) : (me?.shop ?? defaultShop) === "reference" ? (
+        <main>
+          <small>参考商店</small>
+          <h1>会员服务</h1>
+          <a href="/orders" className="button">
+            我的订单
+          </a>{" "}
+          <button className="quiet" onClick={() => contact()}>
+            联系客服
+          </button>
+        </main>
+      ) : productId ? (
+        <ProductPage id={productId} contact={contact} />
       ) : (
-        <Desk key={me.owner + me.shop} api={api} me={me} />
+        <Store contact={contact} />
+      )}
+      {!loading &&
+        !legacy &&
+        me?.role !== "operator" &&
+        !confirmId &&
+        !support && (
+          <button className="floating-help" onClick={() => contact()}>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 13v-2a8 8 0 0 1 16 0v4q0 5-5 5h-2M4 11h3v6H5q-2 0-2-2v-2q0-2 1-2zm16 0h-3v6h2q2 0 2-2v-2q0-2-1-2z" />
+            </svg>
+            客服
+          </button>
+        )}
+      {support && me?.role === "customer" && me.bound.includes(me.shop) && (
+        <Modal drawer name="在线客服" onClose={() => S(null)}>
+          <Chat
+            key={JSON.stringify([me.owner, me.shop, support])}
+            api={api}
+            me={me}
+            context={
+              me.shop === "reference" && !protectedPage
+                ? undefined
+                : support.context
+            }
+            initialChat={support.chat}
+          />
+        </Modal>
+      )}
+      {login && !me && (
+        <Modal
+          name={support ? "登录后继续咨询" : "会员登录"}
+          onClose={() => {
+            setLogin(false);
+            S(null);
+          }}
+        >
+          {support && (
+            <p className="signin-note">
+              登录购买账号后，客服可以核对你的订单。
+            </p>
+          )}
+          {loginForm}
+        </Modal>
+      )}
+      {!loading && !protectedPage && (
+        <footer className="shop-footer">
+          拾物商城 <span>AfterCare 本机演示店</span>
+        </footer>
       )}
     </>
   );
@@ -241,7 +349,20 @@ function Confirm({ api }: { api: Api }) {
   }
   return (
     <main className="narrow">
-      <a href="/">← 返回售后工作区</a>
+      <a
+        href={
+          new URLSearchParams(location.search).get("chat")
+            ? "/orders?chat=" +
+              encodeURIComponent(
+                new URLSearchParams(location.search).get("chat")!,
+              )
+            : "/returns"
+        }
+      >
+        {new URLSearchParams(location.search).get("chat")
+          ? "← 返回客服对话"
+          : "← 返回售后记录"}
+      </a>
       <small>本人确认</small>
       <h1>核对退货申请</h1>
       {error && <p role="alert">{error}</p>}
@@ -277,8 +398,16 @@ function Confirm({ api }: { api: Api }) {
     </main>
   );
 }
-function Desk({ api, me }: { api: Api; me: Me }) {
-  const [tab, T] = useState("订单查询"),
+function Desk({
+  api,
+  me,
+  returnsOnly = false,
+}: {
+  api: Api;
+  me: Me;
+  returnsOnly?: boolean;
+}) {
+  const [tab, T] = useState(returnsOnly ? "我的售后" : "订单查询"),
     [keyword, K] = useState(""),
     [orders, O] = useState<Row[] | null>(null),
     [order, A] = useState<Row>(),
@@ -292,10 +421,6 @@ function Desk({ api, me }: { api: Api; me: Me }) {
     [tickets, setTickets] = useState<Row[]>([]),
     [error, E] = useState(""),
     [busy, B] = useState(false),
-    [chat, G] = useState(""),
-    [chats, GC] = useState<Row[]>([]),
-    [events, V] = useState<Row[]>([]),
-    [msg, M] = useState(""),
     [notice, N] = useState("");
   const tool = (name: string, args: Row = {}) => api("tools/" + name, args);
   async function work(fn: () => Promise<void>) {
@@ -320,31 +445,13 @@ function Desk({ api, me }: { api: Api; me: Me }) {
   }
   useEffect(() => {
     work(async () => {
-      GC(await api("chats"));
+      if (returnsOnly) {
+        await salesLoad();
+        return;
+      }
       O(await tool("search_orders"));
     });
   }, []);
-  useEffect(() => {
-    if (!chat) {
-      V([]);
-      return;
-    }
-    V([]);
-    let active = true;
-    const es = new EventSource("/api/chats/" + chat + "/events?stream=true");
-    es.onmessage = (e) => {
-      if (active)
-        V((v) =>
-          v.some((x) => x.id === Number(e.lastEventId))
-            ? v
-            : [...v, JSON.parse(e.data)],
-        );
-    };
-    return () => {
-      active = false;
-      es.close();
-    };
-  }, [chat]);
   const select = (t: string) => {
     T(t);
     E("");
@@ -352,19 +459,23 @@ function Desk({ api, me }: { api: Api; me: Me }) {
   };
   return (
     <main>
-      <small>顾客工作区</small>
-      <h1>我的售后</h1>
-      <nav>
-        {["订单查询", "售后对话", "我的售后", "政策查询"].map((t) => (
-          <button
-            aria-current={t === tab ? "page" : undefined}
-            onClick={() => select(t)}
-            key={t}
-          >
-            {t}
-          </button>
-        ))}
-      </nav>
+      <small>{returnsOnly ? "我的订单 ／ 售后记录" : "顾客工作区"}</small>
+      <h1>{returnsOnly ? "售后记录" : "我的售后"}</h1>
+      {returnsOnly ? (
+        <a href="/orders">← 我的订单</a>
+      ) : (
+        <nav>
+          {["订单查询", "售后对话", "我的售后", "政策查询"].map((t) => (
+            <button
+              aria-current={t === tab ? "page" : undefined}
+              onClick={() => select(t)}
+              key={t}
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
+      )}
       {busy && <p role="status">正在读取或保存…</p>}
       {error && <p role="alert">{error}</p>}
       {notice && <p>{notice}</p>}
@@ -603,115 +714,8 @@ function Desk({ api, me }: { api: Api; me: Me }) {
         </section>
       )}
       {tab === "售后对话" && (
-        <section className="split">
-          <div>
-            <h2>我的会话</h2>
-            <button
-              className="quiet"
-              onClick={() => {
-                G("");
-                V([]);
-              }}
-            >
-              新会话
-            </button>
-            {chats.map((h) => (
-              <button className="order" key={h.id} onClick={() => G(h.id)}>
-                {h.title}
-              </button>
-            ))}
-          </div>
-          <div>
-            <h2>售后助手</h2>
-            {!me.model_ready && (
-              <p className="hint">
-                本机尚未配置模型。可在「订单查询」中手动核验并办理退货。
-              </p>
-            )}
-            {events.map((e) => (
-              <article key={e.id}>
-                {e.kind === "tool" ? (
-                  <>
-                    <small>{toolLabels[e.body.name] ?? "服务查询"}</small>
-                    {e.body.name === "search_after_sales_policy" &&
-                      Array.isArray(e.body.result?.data) && (
-                        <Sources rows={e.body.result.data} />
-                      )}
-                    {e.body.name === "search_orders" &&
-                      Array.isArray(e.body.result?.data) &&
-                      e.body.result.data.map((o: Row) => (
-                        <button
-                          className="order"
-                          key={o.order_ref}
-                          onClick={() => M("我选择订单 " + o.order_ref)}
-                        >
-                          {o.order_sn} · {o.status}
-                        </button>
-                      ))}
-                    {e.body.name === "get_order" &&
-                      e.body.result?.data?.items?.map((l: Row) => (
-                        <button
-                          className="order"
-                          key={l.order_item_ref}
-                          onClick={() => M("我选择商品项 " + l.order_item_ref)}
-                        >
-                          {l.title} · {l.sku} × {l.quantity}
-                        </button>
-                      ))}
-                    {e.body.result?.data?.confirmation_url && (
-                      <a href={"/confirm/" + e.body.result.data.action_ref}>
-                        打开确认页
-                      </a>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <small>{e.kind === "user" ? "我" : "售后助手"}</small>
-                    <p>{e.body.message}</p>
-                  </>
-                )}
-              </article>
-            ))}
-            <textarea
-              value={msg}
-              onChange={(e) => M(e.target.value)}
-              placeholder="描述商品、订单或遇到的问题"
-            />
-            <div className="actions">
-              <button
-                disabled={busy || !msg.trim() || !me.model_ready}
-                onClick={() =>
-                  work(async () => {
-                    const r = await api("messages", {
-                      message_id: crypto.randomUUID(),
-                      message: msg,
-                      chat: chat || null,
-                    });
-                    M("");
-                    G(r.chat);
-                    GC(await api("chats"));
-                  })
-                }
-              >
-                发送
-              </button>
-              <button
-                className="quiet"
-                disabled={busy || !msg.trim()}
-                onClick={() =>
-                  work(async () => {
-                    const r = await tool("create_handoff", {
-                      case_ref: chat || null,
-                      issue: msg,
-                    });
-                    N("人工工单已创建：" + r.ticket_ref);
-                  })
-                }
-              >
-                转人工
-              </button>
-            </div>
-          </div>
+        <section>
+          <Chat api={api} me={me} />
         </section>
       )}
     </main>
