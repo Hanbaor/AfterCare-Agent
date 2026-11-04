@@ -1,3 +1,4 @@
+import { SignalMark } from "./Stage";
 import { Art, range } from "./Art";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -50,11 +51,11 @@ export function Modal({
       <div className="modal-bar">
         {drawer && (
           <span className="care-mark" aria-hidden="true">
-            拾
+            <SignalMark />
           </span>
         )}
         <div>
-          <small>{drawer ? "SHIWU CARE　/　会员服务" : "SHIWU MEMBERS"}</small>
+          <small>{drawer ? "SHIWU　/　SUPPORT" : "SHIWU MEMBERS"}</small>
           <b>{drawer && name === "在线客服" ? "拾物在线客服" : name}</b>
         </div>
         <button className="dismiss" aria-label="关闭" onClick={onClose}>
@@ -274,7 +275,7 @@ export function Chat({
       >
         {!events.length && (
           <div className="welcome-care">
-            <small>SHIWU CARE　/　会员服务</small>
+            <small>SHIWU　/　SUPPORT</small>
             <h3>{ctx?.item ? "这件商品怎么了？" : "你好，有什么可以帮你？"}</h3>
             <p>
               {ctx?.item

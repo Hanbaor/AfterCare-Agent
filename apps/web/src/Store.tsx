@@ -1,3 +1,4 @@
+import { Stage } from "./Stage";
 import { useState, useEffect } from "react";
 import { type Basket } from "./Bag";
 import { Art, range, captions } from "./Art";
@@ -77,60 +78,18 @@ export function Store({ contact }: { contact: Contact }) {
     );
   return (
     <main className="store magazine">
-      <div className="store-kicker">
-        <span>拾物商店　/　SHIWU SUPPLY</span>
-        <span>生活方式选物　·　VOL. 01</span>
-      </div>
-      {!initialParams.has("q") && !initialParams.has("category") && (
-        <div className="campaign-grid">
-          <section className="campaign">
-            <div>
-              <small>THE LISTENING EDIT　/　01</small>
-              <h1>
-                给日常，
-                <br />
-                一点好声音。
-              </h1>
-              <p>拾物音频选物 · 无线耳机</p>
-              <a href="/products/83000">
-                探索这件商品 <b>↗</b>
-              </a>
-            </div>
-          </section>
-          <a className="side-feature" href="/products/83003">
-            <Art name="台灯" />
-            <div>
-              <small>HOME OBJECTS　/　02</small>
-              <h2>一盏灯的角落</h2>
-              <span>探索居家选物 ↗</span>
-            </div>
-          </a>
-        </div>
-      )}
-      <div className="dept-strip">
-        {[
-          ["数码配件", "Digital", "无线耳机"],
-          ["日常随行", "Everyday", "书包"],
-          ["居家用品", "Living", "收纳盒"],
-        ].map(([c, en, n]) => (
-          <a
-            href={"/?category=" + encodeURIComponent(c) + "#collection"}
-            key={c}
-          >
-            <Art name={n} />
-            <span>
-              <small>{en.toUpperCase()}</small>
-              <b>{c}</b>
-            </span>
-            <i>↗</i>
-          </a>
-        ))}
-      </div>
+      {!initialParams.has("q") &&
+        !initialParams.has("category") &&
+        products?.some((p) => p.id === 83000) && (
+          <Stage
+            price={products.find((p) => p.id === 83000)?.price_cents ?? null}
+          />
+        )}
       <div id="collection" className="collection-head">
         <div>
-          <small>THE COLLECTION</small>
+          <small>SHOP　/　COLLECTION</small>
           <h2>
-            {query ? "搜索结果" : category === "全部" ? "本期选物" : category}
+            {query ? "搜索结果" : category === "全部" ? "探索产品" : category}
           </h2>
         </div>
         <div className="browse-tools">
@@ -292,9 +251,19 @@ export function ProductPage({
       <section className="product-detail">
         <div className="gallery">
           <div
-            className={"gallery-main" + (picture ? " editorial-image" : "")}
+            className={
+              "gallery-main" +
+              (picture === 1
+                ? " editorial-image"
+                : picture === 2
+                  ? " material-image"
+                  : "")
+            }
             role="img"
-            aria-label={p.name + (picture ? "场景图" : "商品展示图")}
+            aria-label={
+              p.name +
+              (picture === 2 ? "材质近景" : picture ? "场景图" : "商品展示图")
+            }
           >
             {!picture && <Art name={p.name} large />}
             <span>SHIWU　/　OBJECT {String(idx + 1).padStart(2, "0")}</span>
@@ -309,12 +278,27 @@ export function ProductPage({
             </button>
             {!idx && (
               <button
-                aria-pressed={!!picture}
+                aria-pressed={picture === 1}
                 className="editorial-image"
                 aria-label="场景图"
                 onClick={() => P(1)}
               />
             )}
+            {!idx && (
+              <button
+                aria-pressed={picture === 2}
+                className="material-image"
+                aria-label="材质近景"
+                onClick={() => P(2)}
+              />
+            )}
+            <small>
+              {picture === 2
+                ? "材质近景"
+                : picture === 1
+                  ? "场景图"
+                  : "商品主图"}
+            </small>
           </div>
         </div>
         <div className="pdp-copy">

@@ -6,6 +6,8 @@ import { Orders, Store, ProductPage } from "./Store";
 import { ProductHelp } from "./ProductHelp";
 import { Bag, type Basket } from "./Bag";
 import "./retail.css";
+import "./studio.css";
+import { SignalMark } from "./Stage";
 import { Chat, Modal } from "./Chat";
 import {
   money,
@@ -215,15 +217,11 @@ function App() {
   );
   return (
     <>
-      <div className="topline">
-        <span>SHIWU SUPPLY　/　生活方式选物商店</span>
-        <span>本机体验店 · 到店自提</span>
-      </div>
       <header className="mast">
-        <a href="/" className="brand">
-          <i aria-hidden="true">拾</i>
-          <span>
-            拾物商城<small>SHIWU SUPPLY</small>
+        <a href="/" className="brand" aria-label="拾物商城首页">
+          <SignalMark />
+          <span className="wordmark">
+            SHIWU<span className="brand-cn">拾物</span>
           </span>
         </a>
         <nav aria-label="商城导航">
@@ -248,7 +246,7 @@ function App() {
               aria-label="全站商品搜索"
               type="search"
               name="q"
-              placeholder="搜索好物"
+              placeholder="搜索商品"
             />
             <button aria-label="提交商品搜索">⌕</button>
           </form>
@@ -403,7 +401,7 @@ function App() {
       )}
       {!loading && !protectedPage && (
         <footer className="shop-footer">
-          拾物商城 <span>AfterCare 本机演示店</span>
+          拾物商城 <span>SHIWU STORE　 /　 本机体验店</span>
         </footer>
       )}
     </>
