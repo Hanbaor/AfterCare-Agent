@@ -6,7 +6,9 @@ import json
 import os
 import subprocess
 import time
-from collections import Counter
+from contextvars import ContextVar
+
+current_case = ContextVar("case_context", default=None)
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -127,6 +129,7 @@ async def execute_task(task, variant, seen):
     goal = task["oracle"]["outcome"]
     history = []
     replies = []
+    current_case.set((f, replies))
 
     async def turn(text):
         job = dict(
@@ -371,35 +374,100 @@ async def campaign(split, variant, repeat):
     )
     if report["manifest"] != meta:
         raise RuntimeError("运行清单不匹配")
-    for iteration in range(repeat):
-        for t in json.loads(path.read_text()):
-            if any(
-                r["iteration"] == iteration and r["case"] == t["id"]
-                for r in report["results"]
-            ):
-                continue
-            start = time.monotonic()
-            try:
-                result = await trial(t, variant)
-            except Exception as exc:
-                result = {
-                    "status": "failed",
-                    "reason": type(exc).__name__,
-                    "message": str(exc)[:300],
-                }
-            report["results"].append(
-                dict(
-                    expected_returns=t["oracle"]["new_returns"],
-                    case=t["id"],
-                    category=t["category"],
-                    iteration=iteration,
-                    seconds=round(time.monotonic() - start, 3),
-                    **result,
-                )
+    tasks = json.loads(path.read_text())
+    finished = {(r["iteration"], r["case"]) for r in report["results"]}
+    stop = asyncio.Event()
+
+    def safe_failure(exc):
+        if isinstance(exc, BaseExceptionGroup):
+            return safe_failure(exc.exceptions[0])
+        return type(exc).__name__, str(exc)[:300]
+
+    async def measure(t, iteration):
+        if stop.is_set():
+            return
+        handle = current_case.set(None)
+        start = time.monotonic()
+        try:
+            result = await trial(t, variant)
+        except Exception as exc:
+            cls, msg = safe_failure(exc)
+            result = {"status": "failed", "reason": cls, "message": msg}
+            if "预算已用尽" in msg:
+                stop.set()
+        state = current_case.get()
+        if state:
+            f, replies = state
+            acts, events, tickets, claims = snapshot(f)
+            with db() as c:
+                usage = c.execute(
+                    "SELECT count(*) attempts,coalesce(sum(tokens),0) tokens,count(*) filter(where estimated) estimated FROM usage_attempt WHERE task=%s",
+                    (str(f["chat"]),),
+                ).fetchone()
+            result.update(
+                usage,
+                chat=str(f["chat"]),
+                replies=replies,
+                new_returns=len(claims) - f["initial"],
+                handoffs=len(tickets),
+                traces=[
+                    {
+                        "tool": e["name"],
+                        "trace_id": e["result"].get("trace_id"),
+                        "error": e["result"].get("error"),
+                    }
+                    for e in events
+                ],
+                business_actions=[
+                    {
+                        "id": str(a["id"]),
+                        "state": a["state"],
+                        "application": a["application"],
+                    }
+                    for a in acts
+                ],
             )
-            temp = output.with_suffix(".tmp")
-            temp.write_text(json.dumps(report, ensure_ascii=False, indent=2))
-            temp.replace(output)
-            if "预算已用尽" in result.get("message", ""):
-                raise RuntimeError("预算已达上限，保留部分报告")
+        current_case.reset(handle)
+        report["results"].append(
+            dict(
+                expected_returns=t["oracle"]["new_returns"],
+                case=t["id"],
+                category=t["category"],
+                iteration=iteration,
+                seconds=round(time.monotonic() - start, 3),
+                **result,
+            )
+        )
+        temp = output.with_suffix(".tmp")
+        temp.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+        temp.replace(output)
+        print(variant, iteration, t["id"], result["status"], flush=True)
+
+    for iteration in range(repeat):
+        pending = [t for t in tasks if (iteration, t["id"]) not in finished]
+        batch = []
+        for t in pending:
+            if stop.is_set():
+                break
+            disruptive = t["oracle"]["outcome"] in {
+                "lost",
+                "restart_wait",
+                "restart_approved",
+                "restart_receipt",
+                "restart_sending",
+            }
+            if disruptive and batch:
+                await asyncio.gather(*[measure(x, iteration) for x in batch])
+                batch = []
+            if disruptive:
+                await measure(t, iteration)
+            else:
+                batch.append(t)
+                if len(batch) == 2:
+                    await asyncio.gather(*[measure(x, iteration) for x in batch])
+                    batch = []
+        if batch and not stop.is_set():
+            await asyncio.gather(*[measure(x, iteration) for x in batch])
+    if stop.is_set():
+        raise RuntimeError("预算已达上限，保留部分报告")
     print(output)
