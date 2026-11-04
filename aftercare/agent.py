@@ -380,6 +380,38 @@ async def run(job, variant="full"):
             msg = await completion(
                 [{"role": "system", "content": system}, *msgs], schemas
             )
+            if variant == "full" and not msg.get("tool_calls"):
+                # Only report a handoff after the tool returns a ticket in the authenticated case.
+                offered = re.search(
+                    r"(?:转接|联系|交给|转交|转至|转入|转人工|寻求人工).{0,8}(?:人工|客服)|转人工",
+                    msg.get("content") or "",
+                )
+                requested = re.search(
+                    r"(?:请|麻烦|需要|要求|帮我|交给|找|转).{0,7}(?:人工|客服)",
+                    st["goal"],
+                )
+                if (
+                    offered
+                    and requested
+                    and not re.search(
+                        r"(?:不用|不要|不必|不想).{0,8}(?:人工|客服)", st["goal"]
+                    )
+                ):
+                    ticket = await escalate(st["goal"])
+                    observed = {**st["observed"], "create_handoff": ticket}
+                    reply = grounded_reply(
+                        "目前未取得人工工单号，请稍后重试。", observed
+                    )
+                    return {
+                        "reply": reply,
+                        "observed": observed,
+                        "evidence": {**st["evidence"], **observed},
+                        "item_handled": True,
+                        "calls": [],
+                        "messages": [*msgs, {"role": "assistant", "content": reply}],
+                        "decisions": st["decisions"] + 1,
+                        "tools_used": st["tools_used"] + 1,
+                    }
             clean = {k: msg[k] for k in ["role", "content", "tool_calls"] if k in msg}
             return {
                 "messages": [*msgs, clean],
