@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import json
 from uuid import uuid4
 import httpx
@@ -9,6 +10,7 @@ from aftercare.reference import store
 ORIGIN = "http://localhost:8780"
 
 
+@contextmanager
 def signed(name, shop):
     c = httpx.Client(base_url=ORIGIN, timeout=60, trust_env=False)
     passwords = json.loads((ROOT / ".runtime/accounts.json").read_text())
@@ -17,7 +19,10 @@ def signed(name, shop):
     )
     assert r.status_code == 200
     c.headers["X-CSRF"] = c.get("/api/me").json()["csrf"]
-    return c
+    try:
+        yield c
+    finally:
+        c.close()
 
 
 def invoke(c, name, **kw):

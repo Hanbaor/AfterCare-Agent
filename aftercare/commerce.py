@@ -1,3 +1,4 @@
+import os
 import httpx
 from .config import required
 from .contracts import BusinessError, Quote
@@ -15,7 +16,9 @@ class Shop:
         self.url = (
             "http://127.0.0.1:18786"
             if self.ref
-            else "http://127.0.0.1:18785/agent-bridge/v1"
+            else os.getenv(
+                "AFTERCARE_MALL_BRIDGE", "http://127.0.0.1:18785/agent-bridge/v1"
+            )
         )
         self.headers = (
             {

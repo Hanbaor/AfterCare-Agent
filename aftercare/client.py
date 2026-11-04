@@ -6,15 +6,13 @@ from .auth import token
 
 
 @asynccontextmanager
-async def client(owner, shop):
+async def client(owner, shop, *, url="http://127.0.0.1:18781/mcp"):
     async with httpx2.AsyncClient(
         headers={"Authorization": "Bearer " + token(owner, shop)},
         trust_env=False,
         timeout=30,
     ) as http:
-        async with Client(
-            streamable_http_client("http://127.0.0.1:18781/mcp", http_client=http)
-        ) as sdk:
+        async with Client(streamable_http_client(url, http_client=http)) as sdk:
             yield sdk
 
 
