@@ -250,6 +250,20 @@ def create_handoff(
                 "verified_steps": [row["body"] for row in reversed(findings)],
             }
     with db() as c:
+        if case_ref:
+            # Replayed turns and simultaneous hosts share the same open case.
+            key = str(case_ref)
+            c.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                (f"{s.shop}/{s.owner}/{key}",),
+            )
+            previous = c.execute(
+                "SELECT id,status FROM ticket WHERE shop=%s AND owner=%s AND facts->>'case_ref'=%s AND status IN ('OPEN','IN_PROGRESS') ORDER BY created DESC LIMIT 1",
+                (s.shop, s.owner, key),
+            ).fetchone()
+            if previous:
+                return {"ticket_ref": str(previous["id"]), "status": previous["status"]}
+            facts = {**facts, "case_ref": key}
         r = ticket(c, s, issue, facts)
         return {"ticket_ref": str(r["id"]), "status": r["status"]}
 

@@ -14,6 +14,8 @@ import httpx
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 
+from pydantic import ValidationError
+from . import item_request
 from .client import client
 from .config import dsn, required
 from .db import db, emit, scope
@@ -40,6 +42,7 @@ class State(TypedDict, total=False):
     goal: str
     reply: str
     calls: list
+    item_handled: bool
 
 
 async def completion(messages, tools):
@@ -49,7 +52,11 @@ async def completion(messages, tools):
     body = {
         "model": model,
         "messages": messages,
-        "tools": tools,
+        **(
+            {"tools": tools}
+            if tools is not None
+            else {"response_format": {"type": "json_object"}}
+        ),
         "max_tokens": 768,
         "temperature": 0,
     }
@@ -67,9 +74,9 @@ async def completion(messages, tools):
             "UPDATE model_budget SET attempts=attempts+1,tokens=tokens+%s WHERE campaign='project-v1' AND attempts<%s AND tokens+%s<=%s RETURNING attempts",
             (
                 reserve,
-                min(int(os.getenv("MODEL_ATTEMPTS", "1000")), 1000),
+                int(os.getenv("MODEL_ATTEMPTS", "1000")),
                 reserve,
-                min(int(os.getenv("MODEL_TOKENS", "2000000")), 2000000),
+                int(os.getenv("MODEL_TOKENS", "2000000")),
             ),
         ).fetchone():
             raise ValueError("本项目模型调用预算已用尽")
@@ -109,6 +116,13 @@ def grounded_reply(text, evidence, item_question=""):
         r = evidence.get(name, {})
         return r.get("data") if r.get("ok") else None
 
+    handoff = data("create_handoff")
+    if handoff and handoff.get("ticket_ref"):
+        return (
+            "已转交人工客服，工单号 "
+            + handoff["ticket_ref"]
+            + "。客服可以看到本次已核对的情况，你可以在售后记录查看进度。"
+        )
     done = data("commit_return_application")
     action = data("prepare_return_application")
     if done and done.get("state") == "SUCCEEDED":
@@ -229,6 +243,107 @@ async def run(job, variant="full"):
                 "observed": fresh,
                 "evidence": {**st.get("evidence", {}), **fresh},
                 "tools_used": 2,
+            }
+
+        async def handle_item(st):
+            messages = [
+                m
+                for m in st["messages"]
+                if m["role"] in ("user", "assistant") and m.get("content")
+            ]
+            answer = await completion(
+                [{"role": "system", "content": item_request.PROMPT}, *messages], None
+            )
+            try:
+                request = item_request.ItemRequest.model_validate_json(
+                    answer.get("content") or ""
+                )
+            except ValidationError:
+                return {"item_handled": False, "decisions": 1}
+            quote = st["observed"]["check_return_eligibility"]["data"]
+            facts = dict(st["observed"])
+
+            async def use(name, args):
+                result = await read_tool(name, args)
+                facts[name] = result
+                return result.get("data") if result.get("ok") else None
+
+            if request.intent == "other":
+                return {"item_handled": False, "decisions": 1}
+            if request.intent == "human":
+                await use(
+                    "create_handoff", {"case_ref": str(chat), "issue": st["goal"][:300]}
+                )
+                reply = grounded_reply("暂时没有取得工单编号，请稍后重试。", facts)
+            elif request.intent == "track":
+                result = await use(
+                    "list_after_sales", {"order_ref": quote["order_ref"]}
+                )
+                if result is None:
+                    await use(
+                        "create_handoff",
+                        {
+                            "case_ref": str(chat),
+                            "issue": "售后进度暂时无法核实。" + st["goal"][:180],
+                        },
+                    )
+                    reply = grounded_reply("暂时无法读取售后进度。", facts)
+                else:
+                    apps = [
+                        r
+                        for r in result["applications"]
+                        if str(r.get("order_item_ref")) == str(selected)
+                    ]
+                    drafts = [
+                        r
+                        for r in result["pending"]
+                        if str(r["proposal"].get("order_item_ref")) == str(selected)
+                    ]
+                    if apps:
+                        reply = (
+                            "；".join(
+                                f"申请 {r['application_ref']}，当前状态是{r['status']}"
+                                for r in apps
+                            )
+                            + "。"
+                        )
+                    elif drafts:
+                        reply = (
+                            "你有一份正在处理的退货方案，可以在售后记录里查看当前状态。"
+                        )
+                    else:
+                        reply = "查过这件商品了，目前还没有退货申请或待办方案。"
+            elif request.intent == "draft" and quote["eligible"]:
+                if not request.reason or not any(
+                    request.reason in m["content"]
+                    for m in messages
+                    if m["role"] == "user"
+                ):
+                    reply = (
+                        "可以，想退这件商品是因为什么？告诉我遇到的问题，我来填写方案。"
+                    )
+                else:
+                    await use(
+                        "prepare_return_application",
+                        {
+                            "order_item_ref": selected,
+                            "reason_code": request.reason_code,
+                            "reason": request.reason,
+                        },
+                    )
+                    reply = grounded_reply(
+                        "商城暂时没有生成方案，请重新核对该商品的售后记录。", facts
+                    )
+            else:
+                reply = grounded_reply("", facts, "退货条件")
+            return {
+                "reply": reply,
+                "messages": [*st["messages"], {"role": "assistant", "content": reply}],
+                "observed": facts,
+                "evidence": {**st["evidence"], **facts},
+                "item_handled": True,
+                "decisions": 1,
+                "tools_used": len(facts),
             }
 
         async def decide(st):
@@ -370,12 +485,20 @@ async def run(job, variant="full"):
         graph.add_node("tools", execute)
         graph.add_node("resume_action", resume_action)
         graph.add_node("load_item", load_item)
+        graph.add_node("item_request", handle_item)
+        graph.add_conditional_edges(
+            "item_request",
+            lambda st: END if st.get("item_handled") else "decision",
+            ["decision", END],
+        )
         graph.add_conditional_edges(
             "load_item",
             lambda st: (
-                "decision" if st["observed"]["check_return_eligibility"]["ok"] else END
+                "item_request"
+                if st["observed"]["check_return_eligibility"]["ok"]
+                else END
             ),
-            ["decision", END],
+            ["item_request", END],
         )
         graph.add_conditional_edges(
             START,
@@ -392,6 +515,16 @@ async def run(job, variant="full"):
         compiled = graph.compile(checkpointer=saver)
         config = {"configurable": {"thread_id": str(chat)}}
         snap = await compiled.aget_state(config)
+
+        def published(state):
+            if state.get("item_handled"):
+                return state["reply"]
+            return grounded_reply(
+                state.get("reply", ""),
+                state.get("observed", {}),
+                state.get("goal", "") if selected else "",
+            )
+
         # Retain only whole completed prior turns, never a truncated tool exchange.
         history = [
             m
@@ -403,27 +536,15 @@ async def run(job, variant="full"):
         if history and history[-1]["role"] == "assistant" and snap.values.get("reply"):
             history[-1] = {
                 "role": "assistant",
-                "content": grounded_reply(
-                    snap.values["reply"],
-                    snap.values.get("observed", {}),
-                    snap.values.get("goal", "") if selected else "",
-                ),
+                "content": published(snap.values),
             }
         if snap.values.get("job_id") == str(job["id"]):
             if snap.next:
                 out = await asyncio.wait_for(
                     compiled.ainvoke(None, config), timeout=180
                 )
-                return grounded_reply(
-                    out["reply"],
-                    out.get("observed", {}),
-                    job["input"] if selected else "",
-                )
-            return grounded_reply(
-                snap.values.get("reply", ""),
-                snap.values.get("observed", {}),
-                job["input"] if selected else "",
-            )
+                return published(out)
+            return published(snap.values)
         last_proposal = (
             snap.values.get("evidence", {})
             .get("prepare_return_application", {})
@@ -433,6 +554,7 @@ async def run(job, variant="full"):
         pending_ref = last_proposal.get("action_ref")
         initial = {
             "job_id": str(job["id"]),
+            "item_handled": False,
             "resume_ref": pending_ref
             if pending_ref and pending_ref in job["input"]
             else "",
@@ -445,6 +567,4 @@ async def run(job, variant="full"):
             "evidence": snap.values.get("evidence", {}),
         }
         out = await asyncio.wait_for(compiled.ainvoke(initial, config), timeout=180)
-        return grounded_reply(
-            out["reply"], out.get("observed", {}), job["input"] if selected else ""
-        )
+        return published(out)
