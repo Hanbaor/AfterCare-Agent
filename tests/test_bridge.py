@@ -54,11 +54,11 @@ def test_mysql_transaction_rolls_back_all_writes():
     shop = Shop(scope("demo6", "mall"))
     order, item = fixture_order("mall")
     p = payload(shop, item)
-    # Test-only SQL trigger targets just this operation UUID in the dedicated test database.
+    # Test-only check constraint targets just this operation UUID in the dedicated test database.
     name = "qa_abort_" + uuid4().hex
     with connect() as c, c.cursor() as q:
         q.execute(
-            f"CREATE TRIGGER {name} BEFORE INSERT ON ai_return_operation FOR EACH ROW BEGIN IF NEW.operation_id=%s THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test rollback'; END IF; END",
+            f"ALTER TABLE ai_return_operation ADD CONSTRAINT {name} CHECK (operation_id <> %s)",
             (p["operation_id"],),
         )
         try:
@@ -71,7 +71,7 @@ def test_mysql_transaction_rolls_back_all_writes():
                 q.execute(f"SELECT COUNT(*) FROM {table} WHERE {col}=%s", (id,))
                 assert q.fetchone()[0] == 0
         finally:
-            q.execute("DROP TRIGGER " + name)
+            q.execute("ALTER TABLE ai_return_operation DROP CHECK " + name)
 
 
 def test_disabled_native_paths_and_binding():

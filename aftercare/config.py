@@ -2,10 +2,42 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+ROLE_KEYS = {
+    "worker": {
+        "PGPASSWORD",
+        "TOOL_TOKEN_SECRET",
+        "LLM_BASE_URL",
+        "LLM_API_KEY",
+        "LLM_MODEL",
+        "MODEL_ATTEMPTS",
+        "MODEL_TOKENS",
+    },
+    "mcp_service": {
+        "PGPASSWORD",
+        "TOOL_TOKEN_SECRET",
+        "BRIDGE_SECRET",
+        "REFERENCE_SECRET",
+        "PUBLIC_ORIGIN",
+    },
+    "web": {
+        "PGPASSWORD",
+        "TOOL_TOKEN_SECRET",
+        "PUBLIC_ORIGIN",
+        "LLM_BASE_URL",
+        "LLM_MODEL",
+    },
+    "reference": {"REFERENCE_SECRET"},
+}
+allowed = ROLE_KEYS.get(os.getenv("AFTERCARE_ROLE"))
 for raw in (ROOT / ".env").read_text().splitlines() if (ROOT / ".env").exists() else ():
     if raw.strip() and not raw.startswith("#"):
         key, value = raw.split("=", 1)
-        os.environ.setdefault(key, value)
+        if key == "LLM_API_KEY" and allowed == ROLE_KEYS["web"] and value:
+            os.environ["MODEL_KEY_CONFIGURED"] = "1"
+        if allowed is None or key in allowed:
+            os.environ.setdefault(key, value)
+        else:
+            os.environ.pop(key, None)
 
 
 def required(key):

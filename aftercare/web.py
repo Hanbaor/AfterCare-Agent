@@ -80,7 +80,7 @@ def me(user=Depends(auth.session)):
         **user,
         bound=[r["shop"] for r in shops],
         model_ready=all(
-            os.getenv(k) for k in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")
+            os.getenv(k) for k in ("LLM_BASE_URL", "MODEL_KEY_CONFIGURED", "LLM_MODEL")
         ),
     )
 

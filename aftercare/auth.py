@@ -57,7 +57,7 @@ def token(owner, shop):
             "shop": shop,
             "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
         },
-        required("BRIDGE_SECRET"),
+        required("TOOL_TOKEN_SECRET"),
         algorithm="HS256",
     )
 
@@ -65,7 +65,7 @@ def token(owner, shop):
 def verify_token(raw):
     data = jwt.decode(
         raw,
-        required("BRIDGE_SECRET"),
+        required("TOOL_TOKEN_SECRET"),
         audience="aftercare-tools",
         algorithms=["HS256"],
         options={"require": ["exp", "sub", "shop"]},

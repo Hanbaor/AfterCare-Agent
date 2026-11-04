@@ -1,3 +1,6 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
 import functools
 import inspect
 from contextvars import ContextVar
@@ -15,7 +18,7 @@ from . import actions, policy
 from .auth import verify_token
 from .commerce import Shop
 from .contracts import BusinessError, Intent, Result, Search, ToolError
-from .db import Scope, db, ticket
+from .db import Scope, db, ticket, scope as bound_scope
 
 PARAMETERS = {}
 
@@ -41,6 +44,36 @@ async def strict_arguments(ctx, call_next):
                 "resultType": "complete",
             }
     return await call_next(ctx)
+
+
+def pending():
+    with db() as c:
+        return c.execute("""SELECT id,owner,shop FROM action WHERE state IN ('SUBMITTING','UNKNOWN')
+        AND lease<=now() ORDER BY lease LIMIT 1""").fetchone()
+
+
+async def reconcile():
+    while True:
+        try:
+            row = await asyncio.to_thread(pending)
+            if row:
+                s = await asyncio.to_thread(bound_scope, row["owner"], row["shop"])
+                await asyncio.to_thread(actions.commit, s, row["id"])
+            else:
+                await asyncio.sleep(1)
+        except Exception:
+            logging.exception("reconciliation failed")
+            await asyncio.sleep(3)
+
+
+@asynccontextmanager
+async def lifespan(server):
+    task = asyncio.create_task(reconcile())
+    try:
+        yield {}
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 server = MCPServer(
@@ -202,7 +235,8 @@ transport = server.streamable_http_app(stateless_http=True, json_response=True)
 
 async def app(scope, receive, send):
     if scope["type"] != "http":
-        return await transport(scope, receive, send)
+        async with lifespan(server):
+            return await transport(scope, receive, send)
     auth = dict(scope["headers"]).get(b"authorization", b"").decode("ascii", "ignore")
     try:
         if not auth.startswith("Bearer "):

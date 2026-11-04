@@ -63,7 +63,7 @@ def connect():
         host="127.0.0.1",
         port=13386,
         user="aftercare",
-        password=required("PGPASSWORD"),
+        password=required("MYSQL_APP_PASSWORD"),
         database="aftercare_mall",
         charset="utf8mb4",
     )
@@ -75,6 +75,11 @@ def seed_mall():
             q.execute(
                 "INSERT INTO ums_member(id,username,status) VALUES(%s,%s,1) ON DUPLICATE KEY UPDATE id=id",
                 (81000 + i, f"aftercare_demo{i}"),
+            )
+        for n, title in enumerate(NAMES):
+            q.execute(
+                "INSERT INTO pms_product(id,name,product_sn,publish_status) VALUES(%s,%s,%s,1) ON DUPLICATE KEY UPDATE id=id",
+                (83000 + n, title, f"AC-PROD-{n:02}"),
             )
         for s in range(24):
             q.execute(
@@ -117,9 +122,25 @@ def seed_mall():
                         price,
                     ),
                 )
+        for member in range(1, 7):
+            for offset, status in [(4, 0), (5, 1), (6, 2), (7, 3), (8, 0)]:
+                order = 900000 + member * 100 + offset
+                app = 700000 + member * 10 + offset
+                q.execute(
+                    """INSERT INTO oms_order_return_apply(id,order_id,order_sn,product_id,product_name,product_count,return_amount,status,create_time,member_username)
+                    SELECT %s,o.id,o.order_sn,i.product_id,i.product_name,i.product_quantity,i.real_amount*i.product_quantity,%s,o.receive_time,o.member_username
+                    FROM oms_order o JOIN oms_order_item i ON i.id=o.id*10 WHERE o.id=%s ON DUPLICATE KEY UPDATE id=oms_order_return_apply.id""",
+                    (app, status, order),
+                )
+                if offset != 8:
+                    q.execute(
+                        "INSERT INTO ai_return_item_link SELECT id,%s,product_quantity FROM oms_order_item WHERE id=%s ON DUPLICATE KEY UPDATE order_item_id=ai_return_item_link.order_item_id",
+                        (app, order * 10),
+                    )
         c.commit()
         manifest = {}
         for name, query in {
+            "seed_claims": "SELECT id,order_id,product_id,product_count,return_amount,status FROM oms_order_return_apply WHERE id BETWEEN 700014 AND 700068 AND id % 10 BETWEEN 4 AND 8 AND order_sn LIKE 'AC%' ORDER BY id",
             "members": "SELECT id,username,status FROM ums_member WHERE id BETWEEN 81001 AND 81006 ORDER BY id",
             "sku": "SELECT id,product_id,sku_code,price FROM pms_sku_stock WHERE id BETWEEN 82000 AND 82023 ORDER BY id",
             "orders": "SELECT id,member_id,order_sn,status,receive_time FROM oms_order WHERE order_sn LIKE 'AC%' ORDER BY id",
@@ -133,7 +154,7 @@ def seed_mall():
                     json.dumps(records, default=str, ensure_ascii=False).encode()
                 ).hexdigest(),
             }
-        if [v["count"] for v in manifest.values()] != [6, 24, 120, 162]:
+        if [v["count"] for v in manifest.values()] != [30, 6, 24, 120, 162]:
             raise ValueError(manifest)
         manifest["scenario_sha256"] = hashlib.sha256(CONFIG.read_bytes()).hexdigest()
         path = ROOT / "data/manifests/demo.json"

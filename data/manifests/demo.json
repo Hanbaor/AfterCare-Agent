@@ -1,4 +1,8 @@
 {
+  "seed_claims": {
+    "count": 30,
+    "sha256": "0d930564f4a51334481e1215b10e5c805732e5dfffde0c4ea4182806afd7e938"
+  },
   "members": {
     "count": 6,
     "sha256": "c2a5fdddb72dbacc7bff18510b0aeb02d1eb4663eb4ea96d8cfb3aacfecacf3f"

@@ -20,7 +20,7 @@ services:
       MYSQL_DATABASE: aftercare_mall
       MYSQL_ROOT_PASSWORD: ${BRIDGE_SECRET:?configure first}
       MYSQL_USER: aftercare
-      MYSQL_PASSWORD: ${PGPASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD}
     ports: ["127.0.0.1:13386:3306"]
     volumes:
       - aftercare_mysql:/var/lib/mysql
@@ -60,7 +60,7 @@ services:
       SCENARIO_CLOCK: "2026-11-04T04:00:00Z"
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/aftercare_mall?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: aftercare
-      SPRING_DATASOURCE_PASSWORD: ${PGPASSWORD}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_APP_PASSWORD}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_MONGODB_HOST: mongo
       SPRING_RABBITMQ_HOST: rabbit

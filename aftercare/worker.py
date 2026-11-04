@@ -6,15 +6,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-from . import actions, agent
+from . import agent
 from .config import dsn
 from .db import db, emit, scope
-
-
-def pending():
-    with db() as c:
-        return c.execute("""SELECT id,owner,shop FROM action WHERE state IN ('SUBMITTING','UNKNOWN')
-        AND lease<=now() ORDER BY lease LIMIT 1""").fetchone()
 
 
 def take_job():
@@ -29,11 +23,6 @@ def take_job():
 async def loop():
     while True:
         try:
-            row = await asyncio.to_thread(pending)
-            if row:
-                await asyncio.to_thread(
-                    actions.commit, scope(row["owner"], row["shop"]), row["id"]
-                )
             j = await asyncio.to_thread(take_job)
             if j:
                 s = scope(j["owner"], j["shop"])
