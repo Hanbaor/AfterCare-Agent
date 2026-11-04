@@ -2,7 +2,6 @@
 
 from uuid import uuid4
 from secrets import token_urlsafe
-from datetime import datetime
 from argon2 import PasswordHasher
 from aftercare.dataset import connect
 from aftercare.db import db

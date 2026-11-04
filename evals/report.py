@@ -1,5 +1,4 @@
 from collections import Counter, defaultdict
-from pathlib import Path
 import json
 from aftercare.config import ROOT
 
