@@ -24,6 +24,10 @@ def main():
     seed.add_argument("--verify", action="store_true")
     verify = sub.add_parser("verify")
     verify.add_argument("--suite", choices=["critical"], default="critical")
+    ev = sub.add_parser("eval")
+    ev.add_argument("--split", choices=["dev", "holdout"], required=True)
+    ev.add_argument("--variant", choices=["full", "baseline"], required=True)
+    ev.add_argument("--repeat", type=int, choices=[1, 2], default=2)
     args = p.parse_args()
     if "microsoft" not in platform.release().lower() or not os.getenv(
         "WSL_DISTRO_NAME"
@@ -51,6 +55,16 @@ def main():
         seed()
         print("indexed", ingest())
         print(json.dumps(seed_mall(), indent=2))
+    elif args.cmd == "eval":
+        import asyncio
+
+        sys.path.insert(0, str(ROOT))
+        from evals.runner import campaign
+
+        try:
+            asyncio.run(campaign(args.split, args.variant, args.repeat))
+        except RuntimeError as exc:
+            sys.exit(str(exc))
     elif args.cmd == "verify":
         run("uv", "run", "--locked", "pytest", "-q", "tests")
     elif args.cmd == "doctor":

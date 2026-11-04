@@ -115,6 +115,21 @@ def decide(s, ref, version, h, approve):
             ),
         )
         emit(c, s, "decision", {"action_ref": str(ref), "state": state})
+        if approve:
+            chat = c.execute(
+                """SELECT chat FROM event WHERE owner=%s AND shop=%s AND kind='tool'
+                AND body->>'name'='prepare_return_application' AND body->'result'->'data'->>'action_ref'=%s
+                AND chat IN (SELECT id FROM chat WHERE NOT external_driver) ORDER BY id DESC LIMIT 1""",
+                (s.owner, s.shop, str(ref)),
+            ).fetchone()
+            if chat:
+                c.execute(
+                    "INSERT INTO job(id,chat,input) VALUES(gen_random_uuid(),%s,%s)",
+                    (
+                        chat["chat"],
+                        "网页已批准原方案 " + str(ref) + "。请提交原行动，回查申请。",
+                    ),
+                )
         return public(owned(c, s, ref))
 
 

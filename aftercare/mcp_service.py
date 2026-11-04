@@ -1,4 +1,5 @@
 import functools
+import inspect
 from contextvars import ContextVar
 from typing import Annotated
 from uuid import UUID
@@ -16,9 +17,35 @@ from .commerce import Shop
 from .contracts import BusinessError, Intent, Result, Search, ToolError
 from .db import Scope, db, ticket
 
+PARAMETERS = {}
+
+
+async def strict_arguments(ctx, call_next):
+    params = ctx.params or {}
+    if ctx.method == "tools/call" and isinstance(params, dict):
+        allowed = PARAMETERS.get(params.get("name"))
+        args = params.get("arguments", {})
+        if allowed is not None and isinstance(args, dict) and set(args) - allowed:
+            r = Result(
+                ok=False,
+                error=ToolError(
+                    code="INVALID_ARGUMENT",
+                    message="工具包含未声明字段",
+                    retryable=False,
+                    next_step="删除额外参数",
+                ),
+            )
+            return {
+                "content": [{"type": "text", "text": r.model_dump_json()}],
+                "structuredContent": r.model_dump(mode="json"),
+            }
+    return await call_next(ctx)
+
+
 server = MCPServer(
     "AfterCare",
     version="0.1.0",
+    middleware=[strict_arguments],
     instructions="查询已绑定商店。每次退回一个明细的整项数量，批准必须通过可信网页完成。",
 )
 current: ContextVar[Scope] = ContextVar("verified_principal")
@@ -27,6 +54,8 @@ Ref = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9-]+
 
 def tool(read=True, idempotent=True):
     def register(fn):
+        PARAMETERS[fn.__name__] = set(inspect.signature(fn).parameters)
+
         @functools.wraps(fn)
         def wrapped(*args, **kwargs):
             try:

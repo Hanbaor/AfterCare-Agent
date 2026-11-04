@@ -5,6 +5,9 @@ import json
 import os
 import time
 from typing import TypedDict
+from contextvars import ContextVar
+
+model_task = ContextVar("model_task", default="preflight")
 
 import httpx
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -21,6 +24,7 @@ SYSTEM = """你是商城售后助手，使用中文。订单、金额、政策�
 
 
 class State(TypedDict, total=False):
+    job_id: str
     messages: list
     tools_used: int
     decisions: int
@@ -59,6 +63,10 @@ async def completion(messages, tools):
             ),
         ).fetchone():
             raise ValueError("本项目模型调用预算已用尽")
+        attempt = c.execute(
+            "INSERT INTO usage_attempt(task,model,tokens) VALUES(%s,%s,%s) RETURNING id",
+            (model_task.get(), model, reserve),
+        ).fetchone()["id"]
     async with httpx.AsyncClient(timeout=40) as http:
         res = await http.post(
             base + "/chat/completions",
@@ -74,12 +82,22 @@ async def completion(messages, tools):
                 "UPDATE model_budget SET tokens=tokens+%s WHERE campaign='project-v1'",
                 (usage - reserve,),
             )
+    with db() as c:
+        c.execute(
+            "UPDATE usage_attempt SET tokens=%s,estimated=%s,outcome='RECEIVED' WHERE id=%s",
+            (
+                usage if isinstance(usage, int) else reserve,
+                not isinstance(usage, int),
+                attempt,
+            ),
+        )
     return data["choices"][0]["message"]
 
 
 async def run(job, variant="full"):
     s = scope(job["owner"], job["shop"])
     chat = job["chat"]
+    model_task.set(str(chat))
     start = time.monotonic()
     async with (
         client(s.owner, s.shop) as sdk,
@@ -179,7 +197,15 @@ async def run(job, variant="full"):
             and not m.get("tool_calls")
             and m.get("content")
         ][-10:]
+        if snap.values.get("job_id") == str(job["id"]):
+            if snap.next:
+                out = await asyncio.wait_for(
+                    compiled.ainvoke(None, config), timeout=180
+                )
+                return out["reply"]
+            return snap.values.get("reply", "")
         initial = {
+            "job_id": str(job["id"]),
             "messages": [*history, {"role": "user", "content": job["input"]}],
             "goal": job["input"],
             "decisions": 0,

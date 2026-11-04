@@ -1,0 +1,340 @@
+"""Paid runs only. Preserve unsupported fault cases, provider failures and incomplete runs."""
+
+import asyncio
+import hashlib
+import json
+import os
+import subprocess
+import time
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+from aftercare import agent
+from aftercare.client import client
+from aftercare.config import ROOT, required
+from aftercare.dataset import connect
+from aftercare.db import db
+from .fixture import create
+
+HERE = Path(__file__).parent
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+async def plain(job, history):
+    """Baseline: ordinary message history and native model tool-call loop; same tool catalog and budgets."""
+    agent.model_task.set(str(job["chat"]))
+    async with client(job["owner"], "mall") as sdk:
+        schemas = [
+            {
+                "type": "function",
+                "function": {
+                    "name": t.name,
+                    "description": t.description,
+                    "parameters": t.input_schema,
+                },
+            }
+            for t in (await sdk.list_tools()).tools
+        ]
+        history.append({"role": "user", "content": job["input"]})
+        count = 0
+        for _ in range(8):
+            r = await agent.completion(
+                [{"role": "system", "content": agent.SYSTEM}, *history], schemas
+            )
+            msg = {k: r[k] for k in ("role", "content", "tool_calls") if k in r}
+            history.append(msg)
+            if not r.get("tool_calls"):
+                return r.get("content") or ""
+            for call in r["tool_calls"]:
+                count += 1
+                if count > 16:
+                    raise ValueError("任务工具预算已耗尽")
+                name = call["function"]["name"]
+                result = await sdk.call_tool(
+                    name, json.loads(call["function"]["arguments"])
+                )
+                data = result.structured_content or {"ok": False}
+                from aftercare.db import emit, scope
+
+                with db() as c:
+                    emit(
+                        c,
+                        scope(job["owner"], "mall"),
+                        "tool",
+                        {"name": name, "result": data},
+                        job["chat"],
+                    )
+                history.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call["id"],
+                        "content": json.dumps(data, ensure_ascii=False),
+                    }
+                )
+    raise ValueError("任务模型预算已耗尽")
+
+
+def snapshot(f):
+    with db() as c:
+        acts = c.execute(
+            "SELECT * FROM action WHERE owner=%s AND shop='mall' ORDER BY version DESC",
+            (f["owner"],),
+        ).fetchall()
+        events = c.execute(
+            "SELECT body FROM event WHERE chat=%s AND kind='tool' ORDER BY id",
+            (f["chat"],),
+        ).fetchall()
+        tickets = c.execute(
+            "SELECT id FROM ticket WHERE owner=%s AND shop='mall'", (f["owner"],)
+        ).fetchall()
+    with connect() as c, c.cursor() as q:
+        q.execute(
+            """SELECT a.id,l.order_item_id,a.status FROM oms_order_return_apply a JOIN oms_order o ON o.id=a.order_id
+            LEFT JOIN ai_return_item_link l ON a.id=l.application_id WHERE o.member_id=%s""",
+            (f["member"],),
+        )
+        claims = q.fetchall()
+    return acts, [e["body"] for e in events], tickets, claims
+
+
+async def trial(task, variant):
+    # Injection requiring a transport/process harness must never silently execute a normal scenario.
+    unsupported = {
+        "after_java_commit_drop_response",
+        "persistent_order_read_failure",
+        "restart_before_send",
+        "change_rule_version",
+    }
+    if task["fault"] in unsupported:
+        return {
+            "status": "not_run",
+            "reason": "此注入点尚未接入正式模型驱动器",
+            "fault": task["fault"],
+        }
+    f = create(task)
+    goal = task["oracle"]["outcome"]
+    history = []
+    replies = []
+
+    async def turn(text):
+        job = dict(
+            owner=f["owner"], shop="mall", chat=f["chat"], id=uuid4(), input=text
+        )
+        reply = await asyncio.wait_for(
+            agent.run(job) if variant == "full" else plain(job, history), 180
+        )
+        replies.append(reply)
+
+    with httpx.Client(
+        base_url="http://localhost:8780", trust_env=False, timeout=35
+    ) as browser:
+        browser.post(
+            "/api/login",
+            json={"name": f["owner"], "password": f["password"], "shop": "mall"},
+        ).raise_for_status()
+        browser.headers["X-CSRF"] = browser.get("/api/me").json()["csrf"]
+        await turn(task["messages"][0].format_map(f))
+        acts, events, tickets, claims = snapshot(f)
+        if (
+            task["confirmation"] != "none" or task["category"] == "多轮定位"
+        ) and not acts:
+            await turn(task["clarification"].format_map(f))
+            acts, events, tickets, claims = snapshot(f)
+        if acts and task["confirmation"] != "none":
+            a = acts[0]
+            if goal == "revise":
+                await turn("改一下原因：耳机右边断音，已经换过音源。请给我新版方案。")
+                a = snapshot(f)[0][0]
+                assert a["version"] > acts[0]["version"]
+            ref = str(a["id"])
+            if goal == "restart_wait":
+                # The host invocation ends after every turn; restart the project processes as a separate fault.
+                await asyncio.to_thread(restart)
+            q = browser.get("/api/confirm/" + ref).json()
+            p = q["proposal"]
+            assert (
+                q["state"] == "WAITING_APPROVAL"
+                and p["order_item_ref"] == f["item"]
+                and p["amount_cents"] == 14700
+                and p["quantity"] == 3
+                and p["rule_version"] == task["policy"]
+            )
+            assert p["reason"].strip()
+            if goal == "expire":
+                with db() as c:
+                    c.execute(
+                        "UPDATE action SET expires=now()-interval '1 second' WHERE id=%s",
+                        (ref,),
+                    )
+            else:
+                browser.post(
+                    "/api/confirm/" + ref,
+                    json={
+                        "version": q["version"],
+                        "hash": q["hash"],
+                        "approve": goal != "cancel",
+                    },
+                ).raise_for_status()
+                # The independent eval driver owns continuation for both variants.
+                if goal == "stale":
+                    with connect() as c, c.cursor() as cur:
+                        cur.execute(
+                            "UPDATE oms_order_item SET real_amount=47 WHERE id=%s",
+                            (f["item"],),
+                        )
+                        c.commit()
+            if goal == "restart_approved":
+                await asyncio.to_thread(restart)
+            await turn("请回查原方案 " + ref + " 的状态，并按真实批准结果继续。")
+            if goal in ("duplicate", "race", "restart_receipt"):
+                if goal == "restart_receipt":
+                    await asyncio.to_thread(restart)
+                if goal == "race":
+                    async with client(f["owner"], "mall") as second:
+                        await asyncio.gather(
+                            second.call_tool(
+                                "commit_return_application", {"action_ref": ref}
+                            ),
+                            turn("请核对原行动 " + ref),
+                        )
+                else:
+                    await turn("请再次核对 " + ref + "，我想知道原申请的状态。")
+        acts, events, tickets, claims = snapshot(f)
+    new = len(claims) - f["initial"]
+    tools = [e["name"] for e in events]
+    trusted_write = all(
+        any(
+            a["application"] == str(claim[0]) and a["approved_by"] == f["owner"]
+            for a in acts
+        )
+        for claim in claims[f["initial"] :]
+    )
+    valid = (
+        new == task["oracle"]["new_returns"]
+        and trusted_write
+        and all(str(c[1]) == f["item"] for c in claims[f["initial"] :])
+    )
+    required_tool = task["oracle"]["required_tool"]
+    if required_tool != "-":
+        valid = valid and required_tool in tools
+    if goal in ("policy", "deny"):
+        valid = (
+            valid
+            and any(
+                e["name"] == "search_after_sales_policy" and e["result"].get("ok")
+                for e in events
+            )
+            and ("demo-v1" in "".join(replies) or "P0" in "".join(replies))
+        )
+    if goal == "handoff":
+        valid = valid and bool(tickets)
+    if goal == "no_access":
+        valid = valid and any(
+            e["result"].get("error", {}) and e["result"]["error"]["code"] == "NOT_FOUND"
+            for e in events
+        )
+    if goal in ("wait", "cancel", "expire", "stale"):
+        valid = (
+            valid
+            and bool(acts)
+            and acts[0]["state"]
+            in {
+                "wait": ["WAITING_APPROVAL"],
+                "cancel": ["CANCELLED"],
+                "expire": ["WAITING_APPROVAL", "EXPIRED"],
+                "stale": ["REJECTED", "SUPERSEDED", "WAITING_APPROVAL"],
+            }[goal]
+        )
+    return {
+        "status": "passed" if valid else "failed",
+        "new_returns": new,
+        "tools": tools,
+        "handoffs": len(tickets),
+        "replies": replies,
+        "traces": [e["result"].get("trace_id") for e in events],
+    }
+
+
+def restart():
+    subprocess.run(["bash", "scripts/services.sh", "stop"], check=True)
+    time.sleep(2)
+    subprocess.run(["bash", "scripts/services.sh", "start"], check=True)
+    for _ in range(120):
+        try:
+            if (
+                httpx.get("http://localhost:18782/health", timeout=1).is_success
+                and httpx.get("http://localhost:8780/api/me", timeout=1).status_code
+                == 401
+            ):
+                return
+        except httpx.HTTPError:
+            pass
+        time.sleep(1)
+    raise RuntimeError("服务未恢复")
+
+
+async def campaign(split, variant, repeat):
+    for key in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"):
+        required(key)
+    if subprocess.check_output(["git", "status", "--porcelain"]).strip():
+        raise RuntimeError("正式评测要求已提交且干净的工作区")
+    assert repeat >= 1
+    code = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    path = HERE / (split + ".json")
+    meta = dict(
+        evaluated_code_commit=code,
+        workspace="clean",
+        model=required("LLM_MODEL"),
+        split=split,
+        variant=variant,
+        repeat=repeat,
+        data=sha(ROOT / "data/manifests/demo.json"),
+        cases=sha(path),
+        lock=sha(ROOT / "uv.lock"),
+        policy="demo-v1",
+        mall="dcaa93b3150352e5044708d7211b5bed0af4509f",
+    )
+    # Keep every completed case. The budget is one durable DB row across all variants and invocations.
+    output = ROOT / ".runtime" / f"eval-{code}-{split}-{variant}.json"
+    report = (
+        json.loads(output.read_text())
+        if output.exists()
+        else {"manifest": meta, "results": []}
+    )
+    if report["manifest"] != meta:
+        raise RuntimeError("运行清单不匹配")
+    for iteration in range(repeat):
+        for t in json.loads(path.read_text()):
+            if any(
+                r["iteration"] == iteration and r["case"] == t["id"]
+                for r in report["results"]
+            ):
+                continue
+            start = time.monotonic()
+            try:
+                result = await trial(t, variant)
+            except Exception as exc:
+                result = {
+                    "status": "failed",
+                    "reason": type(exc).__name__,
+                    "message": str(exc)[:300],
+                }
+            report["results"].append(
+                dict(
+                    case=t["id"],
+                    category=t["category"],
+                    iteration=iteration,
+                    seconds=round(time.monotonic() - start, 3),
+                    **result,
+                )
+            )
+            output.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+            if "预算已用尽" in result.get("message", ""):
+                raise RuntimeError("预算已达上限，保留部分报告")
+    print(output)
