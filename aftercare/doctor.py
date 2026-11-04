@@ -8,6 +8,9 @@ from importlib.metadata import version
 
 import httpx
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
 from .client import client
 from .config import ROOT
 from .db import db, scope
@@ -57,7 +60,10 @@ def run():
                 "SELECT (SELECT version_num FROM alembic_version) revision,(SELECT count(*) FROM policy WHERE shop=%s) clauses",
                 (shop,),
             ).fetchone()
-        assert r["revision"] == "002" and r["clauses"] >= 12, r
+        head = ScriptDirectory.from_config(
+            Config(str(ROOT / "alembic.ini"))
+        ).get_current_head()
+        assert r["revision"] == head and r["clauses"] >= 12, r
         return r
 
     check("PostgreSQL / 政策库", tables)

@@ -8,7 +8,7 @@ const creds = JSON.parse(
   readFileSync(path.join(root, ".runtime/accounts.json"), "utf8"),
 );
 const { order, item } = JSON.parse(process.env.QA_ORDER);
-const out = path.join(root, ".runtime/live-chat");
+const out = path.join(root, ".runtime/storefront-application");
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
@@ -47,7 +47,7 @@ try {
     await page
       .getByPlaceholder("描述商品、订单或遇到的问题")
       .fill(
-        "是质量问题（QUALITY），右侧无声，换过音源仍然如此。选择上述订单的蓝色款，整项退回。请生成可核对的方案。",
+        "是的，这一项一起退。原因就是右侧没声音，麻烦把退货方案发给我。",
       );
     await send.click();
   }
