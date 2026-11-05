@@ -12,7 +12,7 @@ hasher = PasswordHasher()
 DUMMY = hasher.hash(secrets.token_urlsafe(24))
 
 
-def login(name, password, shop):
+def login(name, password, shop, previous=None):
     with db() as c:
         a = c.execute(
             "SELECT * FROM account WHERE name=%s AND active", (name,)
@@ -23,6 +23,8 @@ def login(name, password, shop):
             raise HTTPException(401, "账号或密码不正确")
         if not a:
             raise HTTPException(401, "账号或密码不正确")
+        if previous:
+            c.execute("DELETE FROM session WHERE digest=%s", (digest(previous),))
         token = secrets.token_urlsafe(32)
         c.execute(
             "INSERT INTO session VALUES(%s,%s,%s,%s,now()+interval '8 hours')",
@@ -39,6 +41,11 @@ def session(request: Request):
         ).fetchone()
     if not row:
         raise HTTPException(401, "请重新登录")
+    row["context_tag"] = digest(row["owner"] + "/" + row["shop"] + "/" + row["csrf"])
+    request.state.aftercare_context = row["context_tag"]
+    expected = request.headers.get("x-aftercare-context")
+    if expected and not secrets.compare_digest(expected, row["context_tag"]):
+        raise HTTPException(409, "会话已切换，请重新打开页面")
     if request.method not in ("GET", "HEAD") and not secrets.compare_digest(
         request.headers.get("x-csrf", ""), row["csrf"]
     ):

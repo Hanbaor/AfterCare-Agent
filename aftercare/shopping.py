@@ -149,7 +149,7 @@ def start_experience(request: Request, response: Response):
         c.execute("INSERT INTO binding VALUES (%s,'mall',%s)", (owner, member))
     response.set_cookie(
         "aftercare",
-        auth.login(owner, password, "mall"),
+        auth.login(owner, password, "mall", request.cookies.get("aftercare")),
         httponly=True,
         samesite="strict",
         max_age=28800,

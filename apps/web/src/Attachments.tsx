@@ -41,6 +41,7 @@ export function Attachments({
             headers: {
               "Content-Type": file.type,
               "X-CSRF": me.csrf,
+              "X-AfterCare-Context": me.context_tag,
               "X-File-Name": encodeURIComponent(file.name),
             },
             body: file,

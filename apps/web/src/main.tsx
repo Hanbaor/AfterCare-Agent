@@ -39,10 +39,26 @@ const ticketStates: Row = {
   RESOLVED: "已解决",
 };
 function App() {
-  const [me, setMe] = useState<Me | null>(null),
+  const [me, storeMe] = useState<Me | null>(null),
     [loading, setLoading] = useState(true),
     [error, err] = useState(""),
     [busy, setBusy] = useState(false);
+  const epoch = useRef(0);
+  const meRef = useRef<Me | null>(null);
+  const authChanging = useRef(false);
+  const syncSerial = useRef(0);
+  const syncSession = useRef<(force?: boolean) => Promise<void>>(
+    async () => {},
+  );
+  const setMe = (next: Me | null) => {
+    meRef.current = next;
+    storeMe(next);
+  };
+  const notifyAuthChange = () => {
+    try {
+      localStorage.setItem("aftercare-auth-event", crypto.randomUUID());
+    } catch {}
+  };
   const [defaultShop, defaultTo] = useState("mall");
   const [experience, experienceTo] = useState(false);
   const [bagCount, countTo] = useState(0);
@@ -72,20 +88,30 @@ function App() {
       active = false;
       window.removeEventListener("bag-change", read);
     };
-  }, [me?.owner, me?.shop]);
-  const epoch = useRef(0);
+  }, [me?.context_tag]);
   const api: Api = async (path, body) => {
     const generation = epoch.current;
+    if (me?.context_tag !== meRef.current?.context_tag)
+      throw new Error("会话已切换");
     const r = await fetch("/api/" + path, {
       method: body === undefined ? "GET" : "POST",
-      headers: { "Content-Type": "application/json", "X-CSRF": me?.csrf ?? "" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF": me?.csrf ?? "",
+        ...(me ? { "X-AfterCare-Context": me.context_tag } : {}),
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const d = await r.json();
     if (generation !== epoch.current) throw new Error("会话已切换");
-    if (r.status === 401 && path !== "login") {
-      epoch.current++;
-      setMe(null);
+    const responseContext = r.headers.get("X-AfterCare-Context");
+    if (me && responseContext && responseContext !== me.context_tag) {
+      void syncSession.current(true);
+      throw new Error("账号已切换，请在当前账号重新操作");
+    }
+    if (r.status === 401 && path !== "login" && meRef.current) {
+      notifyAuthChange();
+      void syncSession.current(true);
     }
     if (!r.ok)
       throw Object.assign(new Error(String(d.detail ?? "请求失败")), {
@@ -115,6 +141,57 @@ function App() {
   } | null>(requestedChat ? { chat: requestedChat } : null);
   const [login, setLogin] = useState(false);
   const [currentProduct, productChanged] = useState<Enquiry>();
+  syncSession.current = async (force = false) => {
+    if (authChanging.current) return;
+    const serial = ++syncSerial.current;
+    if (force) {
+      epoch.current++;
+      setMe(null);
+      countTo(0);
+      S(null);
+      setLogin(false);
+      setLoading(true);
+      err("");
+    }
+    const generation = epoch.current;
+    try {
+      const response = await fetch("/api/me", { cache: "no-store" });
+      if (!response.ok && response.status !== 401)
+        throw new Error("暂时无法核对登录状态，请刷新重试");
+      const next: Me | null = response.ok ? await response.json() : null;
+      if (generation !== epoch.current) return;
+      if (force || next?.context_tag !== meRef.current?.context_tag) {
+        epoch.current++;
+        S(null);
+        setLogin(false);
+        countTo(0);
+        setMe(next);
+        err("");
+      }
+    } catch (e) {
+      if (force && generation === epoch.current) err((e as Error).message);
+    } finally {
+      if (serial === syncSerial.current) setLoading(false);
+    }
+  };
+  useEffect(() => {
+    const switched = (e: StorageEvent) => {
+      if (e.key === "aftercare-auth-event") void syncSession.current(true);
+    };
+    const focus = () => {
+      if (document.visibilityState !== "hidden")
+        void syncSession.current(false);
+    };
+    window.addEventListener("storage", switched);
+    window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", focus);
+    return () => {
+      window.removeEventListener("storage", switched);
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", focus);
+    };
+  }, []);
+  const identityKey = me?.context_tag ?? "anonymous";
   const contact = (context = currentProduct) => {
     S({ context });
     if (!me && !context?.productId) setLogin(true);
@@ -130,6 +207,7 @@ function App() {
   const logout = async () => {
     try {
       await api("logout", {});
+      notifyAuthChange();
       epoch.current++;
       S(null);
       setMe(null);
@@ -153,11 +231,14 @@ function App() {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         setBusy(true);
+        authChanging.current = true;
         err("");
         try {
           await api("login", Object.fromEntries(form));
           const next = await api("me");
+          epoch.current++;
           setMe(next);
+          notifyAuthChange();
           setLogin(false);
           if (next.role === "operator" && path !== "/console")
             location.assign("/console");
@@ -166,6 +247,7 @@ function App() {
         } catch (x) {
           err(String(x));
         } finally {
+          authChanging.current = false;
           setBusy(false);
         }
       }}
@@ -179,14 +261,19 @@ function App() {
             disabled={busy}
             onClick={async () => {
               setBusy(true);
+              authChanging.current = true;
               err("");
               try {
                 await api("shopping/experience", {});
-                setMe(await api("me"));
+                const next = await api("me");
+                epoch.current++;
+                setMe(next);
+                notifyAuthChange();
                 setLogin(false);
               } catch (e) {
                 err((e as Error).message);
               } finally {
+                authChanging.current = false;
                 setBusy(false);
               }
             }}
@@ -309,19 +396,19 @@ function App() {
         </main>
       ) : path === "/console" || me?.role === "operator" ? (
         me?.role === "operator" ? (
-          <Console api={api} />
+          <Console key={identityKey} api={api} />
         ) : (
           <main>此页面仅限操作员访问。</main>
         )
       ) : me && !me.bound.includes(me.shop) ? (
         <main>账号尚未绑定该商城，请联系操作员。</main>
       ) : confirmId ? (
-        <ReturnConfirmation api={api} refId={confirmId} />
+        <ReturnConfirmation key={identityKey} api={api} refId={confirmId} />
       ) : legacy ? (
-        <Desk api={api} me={me!} />
+        <Desk key={identityKey} api={api} me={me!} />
       ) : path === "/bag" || path === "/checkout" ? (
         me?.shop === "mall" ? (
-          <Bag api={api} owner={me.owner} />
+          <Bag key={identityKey} api={api} owner={me.owner} />
         ) : (
           <main>
             本商店未提供购物车。<a href="/orders">前往订单</a>
@@ -335,11 +422,11 @@ function App() {
           logout={logout}
         />
       ) : path === "/support" ? (
-        <Support api={api} />
+        <Support key={identityKey} api={api} />
       ) : path === "/returns" ? (
-        <AfterSales api={api} me={me!} contact={contact} />
+        <AfterSales key={identityKey} api={api} me={me!} contact={contact} />
       ) : path === "/orders" ? (
-        <Orders api={api} contact={contact} shop={me!.shop} />
+        <Orders key={identityKey} api={api} contact={contact} shop={me!.shop} />
       ) : (me?.shop ?? defaultShop) === "reference" ? (
         <main>
           <small>参考商店</small>
@@ -396,7 +483,7 @@ function App() {
         me.bound.includes(me.shop) && (
           <Modal drawer name="在线客服" onClose={closeSupport}>
             <Chat
-              key={JSON.stringify([me.owner, me.shop, support])}
+              key={JSON.stringify([identityKey, support])}
               api={api}
               me={me}
               context={

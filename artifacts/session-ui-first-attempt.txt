@@ -1,0 +1,17 @@
+/mnt/d/AfterCare-Agent/apps/web/node_modules/playwright/lib/matchers/expect.js:221
+        return matcher.call(target, ...args);
+                       ^
+
+Je [Error]: expect(received).toBeTruthy()
+
+Received: false
+    at Proxy.<anonymous> (/mnt/d/AfterCare-Agent/apps/web/node_modules/playwright/lib/matchers/expect.js:221:24)
+    at api (file:///mnt/d/AfterCare-Agent/apps/web/tests/session-isolation.mjs:12:17)
+    at async file:///mnt/d/AfterCare-Agent/apps/web/tests/session-isolation.mjs:41:10 {
+  matcherResult: {
+    message: 'expect(received).toBeTruthy()\n\nReceived: false',
+    pass: false
+  }
+}
+
+Node.js v24.21.0

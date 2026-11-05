@@ -4,6 +4,7 @@ export type Me = {
   role: string;
   shop: string;
   csrf: string;
+  context_tag: string;
   bound: string[];
   model_ready: boolean;
 };

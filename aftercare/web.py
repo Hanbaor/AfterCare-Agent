@@ -45,6 +45,9 @@ async def trusted_origin(req, next_handler):
     ):
         return JSONResponse({"detail": "请求来源不匹配"}, status_code=403)
     response = await next_handler(req)
+    context = getattr(req.state, "aftercare_context", None)
+    if context:
+        response.headers["X-AfterCare-Context"] = context
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Frame-Options"] = "DENY"
     return response
@@ -64,10 +67,10 @@ def default_shop():
 
 
 @app.post("/api/login")
-def login(data: Login, response: Response):
+def login(data: Login, request: Request, response: Response):
     response.set_cookie(
         "aftercare",
-        auth.login(data.name, data.password, data.shop),
+        auth.login(data.name, data.password, data.shop, request.cookies.get("aftercare")),
         httponly=True,
         samesite="strict",
         max_age=28800,

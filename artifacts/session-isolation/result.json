@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "model_calls": 0,
+  "original_order": "109639720185926",
+  "checks": [
+    "cross-tab logout clears private page and drawer",
+    "cross-tab login remounts account-scoped UI",
+    "late previous-owner response ignored",
+    "new owner cart and orders stay empty",
+    "draft text does not cross accounts",
+    "focus detects silent cookie rotation",
+    "stale context rejected before read/write",
+    "expired login clears private UI",
+    "zero browser errors"
+  ]
+}

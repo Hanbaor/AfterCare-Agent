@@ -1,0 +1,16 @@
+
+> aftercare-web@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 43 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                         0.37 kB │ gzip:  0.29 kB
+dist/assets/collection-Dr-amn6x.webp  107.02 kB
+dist/assets/listening-CeQooqn0.webp   125.41 kB
+dist/assets/material-BQZldOLy.webp    198.66 kB
+dist/assets/index-CQch-8Vg.css         78.74 kB │ gzip: 17.04 kB
+dist/assets/index-CTIJp1_w.js         316.29 kB │ gzip: 98.11 kB
+✓ built in 3.67s
