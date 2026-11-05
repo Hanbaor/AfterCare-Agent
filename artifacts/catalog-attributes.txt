@@ -1,0 +1,11 @@
+{
+  "changed": 30024,
+  "version": "catalog-attributes-v1",
+  "synthetic": true,
+  "rows": 30024,
+  "populated": 30024,
+  "content_sha256": "40b48c9b1acc0e5aba20a920869a4b973122a1a832ffdb35f80298e14ecd7059",
+  "source": "aftercare/catalog_attributes.py",
+  "meaning": "authored display labels only; inventory, prices and historical order attributes unchanged",
+  "palette_sha256": "59a6f7708cf94dbd9ca4095f86110cc72046487a56ef7e18553bd41f0b03737c"
+}

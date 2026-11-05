@@ -115,6 +115,13 @@ def seed_mall():
                     Decimal(5000 + 100 * s) / 100,
                 ),
             )
+        from .catalog_attributes import attributes
+
+        for s in range(24):
+            q.execute(
+                "UPDATE pms_sku_stock SET sp_data=%s WHERE id=%s AND (sp_data IS NULL OR sp_data='' OR sp_data='[]')",
+                (attributes(s // 2, s % 2), 82000 + s),
+            )
         for o in rows():
             q.execute(
                 "INSERT INTO oms_order(id,member_id,member_username,receiver_name,receiver_phone,order_sn,status,confirm_status,delete_status,create_time,receive_time) VALUES(%s,%s,%s,'演示收件人','00000000000',%s,%s,%s,0,%s,%s) ON DUPLICATE KEY UPDATE id=id",

@@ -1,0 +1,92 @@
+aftercare/actions.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/actions.py:43:23: UP017 [*] Use `datetime.UTC` alias
+aftercare/actions.py:99:75: UP017 [*] Use `datetime.UTC` alias
+aftercare/actions.py:167:43: UP017 [*] Use `datetime.UTC` alias
+aftercare/agent.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/agent.py:16:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/agent.py:82:74: UP017 [*] Use `datetime.UTC` alias
+aftercare/auth.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/auth.py:56:33: UP017 [*] Use `datetime.UTC` alias
+aftercare/catalog_attributes.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/cli.py:58:9: I001 [*] Import block is un-sorted or un-formatted
+aftercare/cli.py:90:9: I001 [*] Import block is un-sorted or un-formatted
+aftercare/client.py:5:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/client.py:13:5: SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+aftercare/commerce.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/commerce.py:71:20: C408 Unnecessary `dict()` call (rewrite as a literal)
+aftercare/commerce.py:107:17: C408 Unnecessary `dict()` call (rewrite as a literal)
+aftercare/commerce.py:146:25: C408 Unnecessary `dict()` call (rewrite as a literal)
+aftercare/commerce.py:191:20: C408 Unnecessary `dict()` call (rewrite as a literal)
+aftercare/config.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/contracts.py:22:41: UP017 [*] Use `datetime.UTC` alias
+aftercare/contracts.py:67:72: UP017 [*] Use `datetime.UTC` alias
+aftercare/dataset.py:43:21: C408 Unnecessary `dict()` call (rewrite as a literal)
+aftercare/dataset.py:51:19: C408 Unnecessary `dict()` call (rewrite as a literal)
+aftercare/db.py:55:5: I001 [*] Import block is un-sorted or un-formatted
+aftercare/doctor.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/doctor.py:34:16: BLE001 Do not catch blind exception: `Exception`
+aftercare/item_request.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/mcp_service.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/mcp_service.py:65:13: LOG015 `exception()` call on root logger
+aftercare/public_retail.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/public_retail.py:52:21: SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+aftercare/reference.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/reference.py:76:19: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/reference.py:93:10: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/reference.py:113:33: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/reference.py:147:32: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/reference.py:155:32: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/reference.py:174:69: UP017 [*] Use `datetime.UTC` alias
+aftercare/reference.py:202:27: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/reference.py:210:45: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/reference.py:222:29: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/scale_data.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/scale_data.py:281:20: RUF059 Unpacked variable `first` is never used
+aftercare/scale_data.py:281:27: RUF059 Unpacked variable `last` is never used
+aftercare/shopping.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/shopping.py:21:18: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:82:7: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:90:31: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:95:12: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:100:35: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:105:34: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:110:43: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:115:26: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/shopping.py:165:7: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/storefront.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/time_format.py:12:37: FURB162 Unnecessary timezone replacement with zero offset
+aftercare/time_format.py:15:38: UP017 [*] Use `datetime.UTC` alias
+aftercare/time_format.py:16:29: UP017 [*] Use `datetime.UTC` alias
+aftercare/web.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/web.py:79:51: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:89:13: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:103:19: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:109:19: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:116:28: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:121:50: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:152:32: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:163:48: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:177:28: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:182:38: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:195:57: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:215:50: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:222:29: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:237:55: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:251:22: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:270:36: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:329:16: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:360:57: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/web.py:380:49: B008 Do not perform function call `Depends` in argument defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+aftercare/worker.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+aftercare/worker.py:33:24: BLE001 Do not catch blind exception: `Exception`
+aftercare/worker.py:45:21: LOG015 `warning()` call on root logger
+aftercare/worker.py:63:13: LOG015 `exception()` call on root logger
+evals/runner.py:12:1: I001 [*] Import block is un-sorted or un-formatted
+evals/runner.py:135:15: C408 Unnecessary `dict()` call (rewrite as a literal)
+evals/runner.py:352:8: ASYNC221 Async functions should not run processes with blocking methods
+evals/runner.py:361:12: ASYNC221 Async functions should not run processes with blocking methods
+evals/runner.py:363:12: C408 Unnecessary `dict()` call (rewrite as a literal)
+evals/runner.py:409:16: BLE001 Do not catch blind exception: `Exception`
+tests/test_checkout_selection.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+Found 90 errors.
+[*] 35 fixable with `--fix` (11 unsafe fixes available with `--fix --unsafe-fixes`).

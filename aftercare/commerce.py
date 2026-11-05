@@ -2,6 +2,7 @@ import os
 from decimal import Decimal
 import httpx
 from .config import required
+from .time_format import utc_text
 from .contracts import BusinessError, Quote
 
 ORDER_STATES = ["待付款", "待发货", "已发货", "已完成", "已关闭", "无效"]
@@ -74,10 +75,10 @@ class Shop:
                 status={"received": "已完成", "pending": "处理中"}.get(
                     r["phase"], "需核查"
                 ),
-                create_time=r["placed"],
+                create_time=utc_text(r["placed"]),
             )
         return dict(
-            r,
+            {**r, "create_time": utc_text(r.get("create_time"))},
             order_ref=str(r["order_ref"]),
             status=dict(enumerate(ORDER_STATES)).get(r["raw_status"], "需核查"),
         )

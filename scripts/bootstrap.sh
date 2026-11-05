@@ -14,8 +14,13 @@ fi
 [[ "$(git -C "$src" rev-parse HEAD)" = "$base" ]]
 patch="$PWD/integrations/mall/bridge.patch"
 if ! git -C "$src" apply --reverse --check "$patch" 2>/dev/null; then
-  git -C "$src" apply --check "$patch"
-  git -C "$src" apply "$patch"
+  upgrade="$PWD/integrations/mall/bridge-display-upgrade.patch"
+  if git -C "$src" apply --check "$upgrade" 2>/dev/null; then
+    git -C "$src" apply "$upgrade"
+  else
+    git -C "$src" apply --check "$patch"
+    git -C "$src" apply "$patch"
+  fi
 fi
 cp integrations/mall/AfterCareShop.java "$src/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareShop.java"
 uv run --locked python scripts/catalog-order.py

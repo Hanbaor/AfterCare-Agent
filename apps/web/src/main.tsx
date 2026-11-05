@@ -141,6 +141,7 @@ function App() {
   const protectedPage =
     legacy ||
     path === "/bag" ||
+    path === "/checkout" ||
     path === "/orders" ||
     path === "/returns" ||
     path === "/support" ||
@@ -318,7 +319,7 @@ function App() {
         <ReturnConfirmation api={api} refId={confirmId} />
       ) : legacy ? (
         <Desk api={api} me={me!} />
-      ) : path === "/bag" ? (
+      ) : path === "/bag" || path === "/checkout" ? (
         me?.shop === "mall" ? (
           <Bag api={api} owner={me.owner} />
         ) : (
@@ -367,6 +368,7 @@ function App() {
         !legacy &&
         me?.role !== "operator" &&
         !confirmId &&
+        path !== "/checkout" &&
         !(path === "/returns" && params.has("apply")) &&
         !support &&
         !productId && (

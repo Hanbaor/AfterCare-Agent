@@ -69,7 +69,9 @@ export function ProductHelp({
         <small>正在咨询的商品</small>
         <b>
           {context.name}
-          {context.sku ? " · " + context.sku : ""}
+          {context.variantLabel || context.sku
+            ? " · " + (context.variantLabel || context.sku)
+            : ""}
         </b>
       </div>
       <div className="chat-feed" ref={feed} role="log">

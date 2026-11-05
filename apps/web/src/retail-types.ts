@@ -11,6 +11,7 @@ export type Api = (path: string, body?: unknown) => Promise<any>;
 export type Enquiry = {
   name: string;
   sku?: string;
+  variantLabel?: string;
   order?: string;
   item?: string;
   productId?: number;

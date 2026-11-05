@@ -46,7 +46,8 @@ async def plain(job, history):
         count = 0
         for _ in range(8):
             r = await agent.completion(
-                [{"role": "system", "content": agent.SYSTEM}, *history], schemas
+                [{"role": "system", "content": agent.system_context(job)}, *history],
+                schemas,
             )
             msg = {k: r[k] for k in ("role", "content", "tool_calls") if k in r}
             history.append(msg)
@@ -132,7 +133,12 @@ async def execute_task(task, variant, seen):
 
     async def turn(text):
         job = dict(
-            owner=f["owner"], shop="mall", chat=f["chat"], id=uuid4(), input=text
+            owner=f["owner"],
+            shop="mall",
+            chat=f["chat"],
+            id=uuid4(),
+            input=text,
+            as_of=json.loads((ROOT / "data/scenarios/demo.json").read_text())["clock"],
         )
         reply = await asyncio.wait_for(
             agent.run(job) if variant == "full" else plain(job, history), 180

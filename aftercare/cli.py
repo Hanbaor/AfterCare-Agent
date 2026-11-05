@@ -67,6 +67,9 @@ def main():
 
         if active() == "mall":
             print(json.dumps(seed_mall(), indent=2))
+            from .catalog_attributes import backfill
+
+            print(json.dumps(backfill(), ensure_ascii=False))
     elif args.cmd == "eval":
         import asyncio
 

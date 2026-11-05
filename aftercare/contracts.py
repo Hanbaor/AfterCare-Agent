@@ -33,6 +33,7 @@ class Intent(StrictModel):
 
 
 class Quote(StrictModel):
+    variant_label: str | None = None
     order_ref: str
     order_item_ref: str
     title: str

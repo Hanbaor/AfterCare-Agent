@@ -232,7 +232,14 @@ def get_after_sales_application(application_ref: Ref) -> Result:
     if row:
         receipt["request_summary"] = {
             key: row["proposal"].get(key)
-            for key in ("quantity", "sku", "reason", "reason_code", "rule_version")
+            for key in (
+                "quantity",
+                "sku",
+                "variant_label",
+                "reason",
+                "reason_code",
+                "rule_version",
+            )
         }
         receipt["confirmed_at"] = (
             row["approved_at"].isoformat() if row["approved_at"] else None

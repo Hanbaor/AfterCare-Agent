@@ -1,18 +1,19 @@
 """Customer shopping endpoints for the local mall storefront."""
 
 from uuid import UUID, uuid4
-from typing import Literal
+from typing import Literal, Annotated
 import os
 import secrets
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from . import auth
 from .config import required
 from .contracts import StrictModel
 from .db import db, scope
+from .time_format import utc_text
 
 router = APIRouter(prefix="/api/shopping")
 
@@ -55,6 +56,39 @@ class Change(StrictModel):
 class Checkout(StrictModel):
     operation: UUID
     version: UUID
+    skus: list[Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{1,64}$")]] | None = Field(
+        default=None, min_length=1, max_length=100
+    )
+
+    @field_validator("skus")
+    @classmethod
+    def unique_skus(cls, value):
+        if value is not None and len(value) != len(set(value)):
+            raise ValueError("商品规格不能重复选择")
+        return value
+
+
+class BuyNow(StrictModel):
+    operation: UUID
+    version: UUID
+    sku: str = Field(pattern=r"^[A-Za-z0-9-]{1,64}$")
+    quantity: int = Field(ge=1, le=99)
+
+
+@router.get("/preview")
+def preview(
+    sku: str = Query(pattern=r"^[A-Za-z0-9-]{1,64}$"),
+    quantity: int = Query(ge=1, le=99),
+    s=Depends(shopper),
+):
+    return merchant(
+        "preview", member=s.member, params={"sku": sku, "quantity": quantity}
+    )
+
+
+@router.post("/buy-now")
+def buy_now(intent: BuyNow, s=Depends(shopper)):
+    return merchant("buy-now", member=s.member, body=intent.model_dump(mode="json"))
 
 
 @router.get("/cart")
@@ -70,6 +104,11 @@ def change_cart(change: Change, s=Depends(shopper)):
 @router.post("/checkout")
 def checkout(intent: Checkout, s=Depends(shopper)):
     return merchant("checkout", member=s.member, body=intent.model_dump(mode="json"))
+
+
+@router.get("/operations/{operation}")
+def shopping_operation(operation: UUID, s=Depends(shopper)):
+    return merchant("operations/" + str(operation), member=s.member)
 
 
 @router.post("/pickup/{order}")
@@ -132,6 +171,7 @@ def orders(
     )
     states = ["待付款", "待发货", "已发货", "已完成", "已关闭", "无效"]
     for row in result["items"]:
+        row["create_time"] = utc_text(row.get("create_time"))
         status = row["raw_status"]
         row["status"] = (
             "待自提"

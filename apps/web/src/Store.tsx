@@ -16,7 +16,12 @@ type Product = {
   name: string;
   category: string;
   price_cents: number | null;
-  variants?: { sku: string; price_cents: number | null; stock: number }[];
+  variants?: {
+    sku: string;
+    label?: string;
+    price_cents: number | null;
+    stock: number;
+  }[];
 };
 function useCatalog<T>(path: string) {
   const [data, setData] = useState<T>(),
@@ -318,7 +323,11 @@ export function ProductPage({
     [choice, choose] = useState<"" | "add" | "buy">("");
   const v = p?.variants?.[selected];
   useEffect(() => {
-    onSelection(p ? { name: p.name, sku: v?.sku, productId: p.id } : undefined);
+    onSelection(
+      p
+        ? { name: p.name, sku: v?.sku, variantLabel: v?.label, productId: p.id }
+        : undefined,
+    );
     return () => onSelection(undefined);
   }, [p, v, onSelection]);
   async function add(mode: "add" | "buy") {
@@ -328,6 +337,13 @@ export function ProductPage({
       return;
     }
     if (!v || !p) return;
+    if (mode === "buy") {
+      location.assign(
+        "/checkout?" +
+          new URLSearchParams({ sku: v.sku, quantity: String(qty) }),
+      );
+      return;
+    }
     B(true);
     N("");
     try {
@@ -339,8 +355,7 @@ export function ProductPage({
         quantity: prior + qty,
       });
       window.dispatchEvent(new Event("bag-change"));
-      if (mode === "buy") location.assign("/bag");
-      else N("已加入购物车");
+      N("已加入购物车");
     } catch (e) {
       N((e as Error).message);
     } finally {
@@ -426,7 +441,7 @@ export function ProductPage({
                 ? "材质近景"
                 : picture === 1
                   ? "场景图"
-                  : "商品主图"}
+                  : "系列示意图，具体以所选规格为准"}
             </small>
           </div>
         </div>
@@ -442,15 +457,14 @@ export function ProductPage({
               <button
                 aria-pressed={selected === i}
                 key={variant.sku}
-                aria-label={variant.sku}
+                aria-label={variant.label || variant.sku}
                 onClick={() => {
                   S(i);
                   setQty(1);
                   N("");
                 }}
               >
-                规格 {i + 1}
-                <small>{variant.sku}</small>
+                {variant.label || variant.sku}
               </button>
             ))}
           </div>
@@ -483,7 +497,12 @@ export function ProductPage({
             <button
               className="mobile-action-link"
               onClick={() =>
-                contact({ name: p.name, sku: v?.sku, productId: p.id })
+                contact({
+                  name: p.name,
+                  sku: v?.sku,
+                  variantLabel: v?.label,
+                  productId: p.id,
+                })
               }
             >
               <ShopIcon name="help" />
@@ -504,7 +523,12 @@ export function ProductPage({
           <div className="product-actions">
             <button
               onClick={() =>
-                contact({ name: p.name, sku: v?.sku, productId: p.id })
+                contact({
+                  name: p.name,
+                  sku: v?.sku,
+                  variantLabel: v?.label,
+                  productId: p.id,
+                })
               }
             >
               联系客服
@@ -674,7 +698,11 @@ export function Orders({
           <article className="purchase" key={o.order_ref}>
             <div className="purchase-top">
               <div>
-                <small>{String(o.create_time || "").slice(0, 10)}</small>
+                <small>
+                  {o.create_time
+                    ? new Date(o.create_time).toLocaleDateString("zh-CN")
+                    : "时间待核实"}
+                </small>
                 <b title={o.order_sn}>订单 {o.order_sn}</b>
               </div>
               <span>{o.status}</span>
@@ -684,7 +712,7 @@ export function Orders({
                 <Art name={line.title} />
                 <div className="purchase-description">
                   <b>{line.title}</b>
-                  <small>规格 {line.sku}</small>
+                  <small>规格 {line.variant_label || line.sku}</small>
                   <span>数量 {line.quantity}</span>
                 </div>
                 <div className="purchase-line-end">
@@ -706,6 +734,7 @@ export function Orders({
                       contact({
                         name: line.title,
                         sku: line.sku,
+                        variantLabel: line.variant_label,
                         order: o.order_sn,
                         item: line.order_item_ref,
                       })

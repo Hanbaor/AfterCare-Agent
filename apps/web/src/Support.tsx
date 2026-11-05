@@ -403,8 +403,8 @@ export function Support({
                   <div>
                     <b>{product.title}</b>
                     <p>
-                      {product.sku} · 购买 {product.quantity} 件 ·{" "}
-                      {money(product.amount_cents)}
+                      {product.variant_label || product.sku} · 购买{" "}
+                      {product.quantity} 件 · {money(product.amount_cents)}
                     </p>
                   </div>
                 </div>
@@ -472,7 +472,8 @@ export function Support({
                   <div>
                     <b>{detail.product.title}</b>
                     <p>
-                      {detail.product.sku} · {detail.product.quantity} 件
+                      {detail.product.variant_label || detail.product.sku} ·{" "}
+                      {detail.product.quantity} 件
                     </p>
                   </div>
                 </div>

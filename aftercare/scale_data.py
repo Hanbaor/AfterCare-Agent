@@ -168,6 +168,9 @@ def run():
                 for i in range(COUNTS["members"])
             ],
         )
+        from .catalog_attributes import backfill
+
+        backfill()
         print("catalog and members committed", flush=True)
         item_offset = 0
         for start in range(0, COUNTS["orders"], 500):

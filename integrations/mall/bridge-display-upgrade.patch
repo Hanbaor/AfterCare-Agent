@@ -1,0 +1,56 @@
+--- a/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
++++ b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
+@@ -53,6 +53,19 @@
+         return rows.get(0);
+     }
+ 
++    private String variantLabel(Object raw) {
++        if(raw==null) return null;
++        try {
++            var labels=new ArrayList<String>();
++            for(var entry:json.readTree(raw.toString())) if(entry.hasNonNull("value")) labels.add(entry.get("value").asText());
++            return labels.isEmpty()?null:String.join(" / ",labels);
++        } catch(Exception invalid) { return null; }
++    }
++    private Map<String,Object> withLabel(Map<String,Object> row) {
++        row.put("variant_label",variantLabel(row.get("variant_label")));
++        return row;
++    }
++
+     @GetMapping("/capabilities")
+     public Map<String,Object> capabilities() {
+         owner(); return Map.of("grain","whole_order_item","actions",List.of("return_application","track"));
+@@ -75,7 +88,7 @@
+     @GetMapping("/orders/{id}")
+     public Map<String,Object> order(@PathVariable long id) {
+         var row=one(SUMMARY+"WHERE o.id=? AND o.member_id=? AND o.delete_status=0",id,owner());
+-        row.put("items",db.queryForList("SELECT id order_item_ref,product_name title,product_sku_code sku,product_quantity quantity FROM oms_order_item WHERE order_id=? ORDER BY id",id));
++        row.put("items",db.queryForList("SELECT id order_item_ref,product_name title,product_sku_code sku,product_quantity quantity,product_attr variant_label FROM oms_order_item WHERE order_id=? ORDER BY id",id).stream().map(this::withLabel).toList());
+         return row;
+     }
+ 
+@@ -84,13 +97,14 @@
+                       long amount_cents,int quantity,String rule_version,Instant deadline,String sku,String title) {}
+ 
+     private Map<String,Object> quote(long member,long item) {
+-        var r=one("SELECT o.id order_ref,i.id order_item_ref,i.product_name title,i.product_sku_code sku,i.product_quantity quantity,"+
++        var r=one("SELECT o.id order_ref,o.order_sn clock_order_sn,i.id order_item_ref,i.product_name title,i.product_sku_code sku,i.product_quantity quantity,i.product_attr variant_label,"+
+             "i.real_amount*i.product_quantity*100 amount_cents,o.status,o.confirm_status,o.receive_time FROM oms_order_item i "+
+             "JOIN oms_order o ON o.id=i.order_id WHERE i.id=? AND o.member_id=? AND o.delete_status=0",item,member);
+         var rules=db.queryForList("SELECT rule_version,window_days FROM ai_return_rule WHERE sku_code=?",r.get("sku"));
+         String activeVersion=rules.isEmpty()?version:(String)rules.get(0).get("rule_version");
+         int activeWindow=rules.isEmpty()?window:((Number)rules.get(0).get("window_days")).intValue();
+-        Instant clock=businessClock.isBlank()?Instant.now():Instant.parse(businessClock);
++        String clockOrder=Objects.toString(r.remove("clock_order_sn"),"");
++        Instant clock=clockOrder.startsWith("SW") || businessClock.isBlank()?Instant.now():Instant.parse(businessClock);
+         var received=(java.sql.Timestamp)null;
+         Object raw=r.remove("receive_time");
+         if(raw instanceof java.time.LocalDateTime dt) received=java.sql.Timestamp.valueOf(dt);
+@@ -101,6 +115,7 @@
+         else if(received.toInstant().isAfter(clock)||received.toInstant().plusSeconds(activeWindow*86400L).isBefore(clock)) reason="OUTSIDE_WINDOW";
+         if(db.queryForObject("SELECT count(*) FROM ai_return_item_link WHERE order_item_id=?",Long.class,item)>0) reason="ALREADY_EXISTS";
+         if(db.queryForObject("SELECT count(*) FROM oms_order_return_apply a LEFT JOIN ai_return_item_link l ON l.application_id=a.id WHERE a.order_id=? AND l.application_id IS NULL",Long.class,r.get("order_ref"))>0) reason="LEGACY_REVIEW";
++        r.put("variant_label",variantLabel(r.get("variant_label")));
+         r.put("rule_version",activeVersion);r.put("eligible",reason.equals("ELIGIBLE"));r.put("decision",reason);
+         r.put("order_ref",r.get("order_ref").toString());r.put("order_item_ref",Long.toString(item));
+         return r;

@@ -121,7 +121,7 @@ export function ItemSummary({ p }: { p: Row }) {
       <Art name={p.title || p.name || "商品"} />
       <div>
         <strong>{p.title || p.name || "订单商品"}</strong>
-        {p.sku && <p>商品规格：{p.sku}</p>}
+        {p.sku && <p>商品规格：{p.variant_label || p.sku}</p>}
         {p.quantity != null && <span>整项数量：{p.quantity} 件</span>}
       </div>
       {typeof p.amount_cents === "number" && <b>{money(p.amount_cents)}</b>}

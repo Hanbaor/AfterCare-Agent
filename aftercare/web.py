@@ -395,6 +395,7 @@ app.mount(
 @app.get("/account")
 @app.get("/categories")
 @app.get("/bag")
+@app.get("/checkout")
 @app.get("/returns")
 @app.get("/service")
 @app.get("/support")

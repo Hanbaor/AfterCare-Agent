@@ -190,7 +190,7 @@ export function Chat({
     ? [
         ctx.order ? "订单 " + ctx.order : "商品咨询",
         ctx.item || !ctx.order ? ctx.name : "",
-        ctx.sku,
+        ctx.variantLabel || ctx.sku,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -287,7 +287,7 @@ export function Chat({
           <small>正在咨询的商品</small>
           <b title={label}>
             {ctx?.order?.startsWith("SW")
-              ? ctx.name + " · " + (ctx.sku || "订单咨询")
+              ? ctx.name + " · " + (ctx.variantLabel || ctx.sku || "订单咨询")
               : label}
           </b>
           {ctx?.order?.startsWith("SW") && (
@@ -406,7 +406,7 @@ export function Chat({
               <div className="quote-card" key={e.id}>
                 <small>商城核验 · 本次查询</small>
                 <strong>
-                  {d.title} · {d.sku}
+                  {d.title} · {d.variant_label || d.sku}
                 </strong>
                 <span>
                   购买 {d.quantity} 件 · 整项参考金额 {money(d.amount_cents)}

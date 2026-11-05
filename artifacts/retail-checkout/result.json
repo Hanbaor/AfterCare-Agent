@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "real_backend": "mall / Java / MySQL",
+  "model_calls": 0,
+  "first_order": {
+    "order_sn": "SW9a50e2d314f845acbba0c74d3157aa5f",
+    "order_ref": "109639720185922"
+  },
+  "order_count": 2,
+  "remaining_cart": [
+    {
+      "sku": "AC-SKU-01",
+      "quantity": 2
+    }
+  ],
+  "checks": [
+    "buy-now leaves existing cart untouched",
+    "buy-now only purchases requested quantity",
+    "lost Java response recovered by original operation",
+    "exactly one first order",
+    "real-time order timestamp",
+    "immutable variant snapshot",
+    "selected cart checkout preserves unselected line",
+    "desktop/mobile across storefront and service pages",
+    "zero browser errors"
+  ]
+}

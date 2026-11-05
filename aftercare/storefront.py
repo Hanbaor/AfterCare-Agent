@@ -1,6 +1,7 @@
 """Published catalog with bounded, server-side searches against mall."""
 
 import asyncio
+import json
 from decimal import Decimal
 from typing import Literal
 import httpx
@@ -87,6 +88,21 @@ async def browse(
     }
 
 
+def variant_label(raw, fallback):
+    try:
+        values = json.loads(raw or "[]")
+        return (
+            " / ".join(
+                str(v["value"])
+                for v in values
+                if isinstance(v, dict) and v.get("value")
+            )
+            or fallback
+        )
+    except (ValueError, TypeError):
+        return fallback
+
+
 @router.get("/{product_id}")
 async def detail(product_id: int):
     data = await fetch(f"/product/detail/{product_id}")
@@ -98,6 +114,7 @@ async def detail(product_id: int):
         "variants": [
             {
                 "sku": s["skuCode"],
+                "label": variant_label(s.get("spData"), s["skuCode"]),
                 "price_cents": cents(s["price"]),
                 "stock": max(0, (s["stock"] or 0) - (s.get("lockStock") or 0)),
             }
