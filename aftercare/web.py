@@ -377,23 +377,8 @@ class TicketUpdate(StrictModel):
 @app.post("/api/ops/tickets/{ref}")
 def update_ticket(ref: UUID, d: TicketUpdate, u=Depends(operator)):
     with db() as c:
-        row = service_cases.detail(c, ref, lock=True)
-        if (
-            row["category"] != "GENERAL"
-            or c.execute(
-                "SELECT 1 FROM ticket_message WHERE ticket=%s LIMIT 1", (ref,)
-            ).fetchone()
-        ):
-            raise BusinessError(
-                "VERSION_REQUIRED", "请使用带工单版本和公开回复的处理入口"
-            )
-        r = c.execute(
-            "UPDATE ticket SET status=%s,note=%s,version=version+1,updated=now() WHERE id=%s RETURNING id,status,note",
-            (d.status, d.note, ref),
-        ).fetchone()
-        if not r:
-            raise HTTPException(404)
-        return r
+        service_cases.detail(c, ref)
+    raise BusinessError("VERSION_REQUIRED", "请使用带工单版本和公开回复的处理入口")
 
 
 dist = ROOT / "apps/web/dist"

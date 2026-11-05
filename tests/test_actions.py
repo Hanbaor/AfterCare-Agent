@@ -142,9 +142,23 @@ def test_role_scoped_handoff_and_store():
         )
         assert mall.get("/api/tickets/" + t["ticket_ref"]).status_code == 404
         assert ref.get("/api/tickets/" + t["ticket_ref"]).json()["status"] == "OPEN"
+        assert (
+            op.post(
+                "/api/ops/tickets/" + t["ticket_ref"],
+                json={"status": "RESOLVED", "note": "无版本的旧入口"},
+            ).status_code
+            == 409
+        )
+        detail = op.get("/api/ops/ticket/" + t["ticket_ref"]).json()
         assert op.post(
-            "/api/ops/tickets/" + t["ticket_ref"],
-            json={"status": "RESOLVED", "note": "已核验，顾客仍须确认"},
+            "/api/ops/ticket/" + t["ticket_ref"],
+            json={
+                "version": detail["version"],
+                "status": "RESOLVED",
+                "note": "已核验",
+                "response": "信息已经核验，请顾客仍在可信确认页核对后批准。",
+                "message_id": str(uuid4()),
+            },
         ).is_success
         assert (
             ref.get("/api/confirm/" + p["action_ref"]).json()["state"]

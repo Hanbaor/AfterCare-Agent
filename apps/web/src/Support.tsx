@@ -478,15 +478,15 @@ export function Support({
               )}
               {detail.category === "RETURN_REVIEW" && (
                 <p className="support-review-note">
-                  退货原因需要人工核实。
+                  {detail.review_message}
                   {detail.review_decision === "ALLOW"
-                    ? "人工已允许重新准备申请，仍需核对资格并由本人确认。"
+                    ? " 人工已允许重新核验，能否准备申请仍以订单事实与本人确认为准。"
                     : detail.review_decision === "DECLINE"
-                      ? "人工核查暂未允许自动申请，可在下方补充说明继续沟通。"
-                      : "自动申请已暂停，请补充商品情况。"}
-                  此记录不是退款批准或到账凭证。
+                      ? " 人工暂未允许自动申请，可以补充说明继续沟通。"
+                      : ""}
                 </p>
               )}
+
               <div className="support-thread" aria-label="服务沟通记录">
                 {!detail.messages.length && (
                   <div className="support-message customer">
