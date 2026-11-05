@@ -180,6 +180,9 @@ def check_return_eligibility(order_item_ref: Ref) -> Result:
 def list_after_sales(order_ref: Ref | None = None) -> Result:
     """返回我的真实申请以及尚未结束的行动。"""
     s = current.get()
+    if order_ref and s.shop == "mall" and not order_ref.isdecimal():
+        order_ref = Shop(s).order(order_ref)["order_ref"]
+
     with db() as c:
         pending = c.execute(
             "SELECT * FROM action WHERE owner=%s AND shop=%s AND member=%s AND state IN ('WAITING_APPROVAL','APPROVED','SUBMITTING','UNKNOWN','NEEDS_REVIEW') AND (%s::text IS NULL OR proposal->>'order_ref'=%s) ORDER BY created DESC LIMIT 50",

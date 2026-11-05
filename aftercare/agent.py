@@ -194,6 +194,18 @@ def grounded_reply(text, evidence, item_question=""):
     if action and action.get("state") == "WAITING_APPROVAL":
         p = action["proposal"]
         return f"已为 {p['title']}（{p['sku']}）准备整项退货方案，共 {p['quantity']} 件，参考金额 {p['amount_cents'] // 100}.{p['amount_cents'] % 100:02d} 元。请在本人确认页核对：{action['confirmation_url']}"
+    application = data("get_after_sales_application")
+    if application:
+        return f"申请 {application['application_ref']}，{application['title']}，当前状态是{application['status']}。"
+    sales = data("list_after_sales")
+    if sales and sales.get("applications"):
+        return (
+            "\n".join(
+                f"申请 {row['application_ref']} · {row['title']} · {row['status']}"
+                for row in sales["applications"]
+            )
+            + "\n已有申请可以继续查询进度。"
+        )
     quote = data("check_return_eligibility")
     if (
         item_question

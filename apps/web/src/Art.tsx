@@ -34,7 +34,9 @@ export function Art({
   name: string;
   large?: boolean;
 }) {
-  const i = name.includes("耳机") ? 0 : range.findIndex(family=>name.includes(family));
+  const i = name.includes("耳机")
+    ? 0
+    : range.findIndex((family) => name.includes(family));
   if (i < 0)
     return (
       <div className="product-art unknown-art" aria-hidden="true">

@@ -60,15 +60,38 @@ function CatalogState({ error, retry }: { error: string; retry: () => void }) {
 const filters = ["全部", "数码配件", "日常随行", "居家用品"];
 const initialParams = new URLSearchParams(location.search);
 export function Store({ contact }: { contact: Contact }) {
-
   const [category, C] = useState(initialParams.get("category") || "全部"),
     [query, Q] = useState(initialParams.get("q") || ""),
     [sort, S] = useState("featured");
-  const [page,setPage]=useState(1),[search,setSearch]=useState(query);
-  useEffect(()=>{const timer=setTimeout(()=>{setSearch(query);setPage(1)},250);return()=>clearTimeout(timer)},[query]);
-  const {data:result,error,retry}=useCatalog<{items:Product[];total:number;page:number;page_size:number}>("/browse?"+new URLSearchParams({keyword:search,category,sort,page:String(page)}));
-  const products=result?.items;
-  const visible=products||[];
+  const [page, setPage] = useState(1),
+    [search, setSearch] = useState(query);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(query);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const {
+    data: result,
+    error,
+    retry,
+  } = useCatalog<{
+    items: Product[];
+    total: number;
+    page: number;
+    page_size: number;
+  }>(
+    "/browse?" +
+      new URLSearchParams({
+        keyword: search,
+        category,
+        sort,
+        page: String(page),
+      }),
+  );
+  const products = result?.items;
+  const visible = products || [];
   return (
     <main className="store magazine">
       <div className="shop-channel">
@@ -171,7 +194,10 @@ export function Store({ contact }: { contact: Contact }) {
           <select
             aria-label="排序"
             value={sort}
-            onChange={(e) => {S(e.target.value);setPage(1)}}
+            onChange={(e) => {
+              S(e.target.value);
+              setPage(1);
+            }}
           >
             <option value="featured">精选排序</option>
             <option value="low">价格从低到高</option>
@@ -182,12 +208,21 @@ export function Store({ contact }: { contact: Contact }) {
       <div className="catalog-bar">
         <div className="category-bar">
           {filters.map((c) => (
-            <button key={c} aria-pressed={category === c} onClick={() => {C(c);setPage(1)}}>
+            <button
+              key={c}
+              aria-pressed={category === c}
+              onClick={() => {
+                C(c);
+                setPage(1);
+              }}
+            >
               {c}
             </button>
           ))}
         </div>
-        <small>{result?result.total.toLocaleString()+" 件商品":"正在查询…"}</small>
+        <small>
+          {result ? result.total.toLocaleString() + " 件商品" : "正在查询…"}
+        </small>
       </div>
       {!products ? (
         <CatalogState error={error} retry={retry} />
@@ -228,7 +263,32 @@ export function Store({ contact }: { contact: Contact }) {
           ))}
         </div>
       )}
-      {result && result.total>24 && <div className="pagination"><button disabled={page===1} onClick={()=>{setPage(page-1);document.getElementById("collection")?.scrollIntoView()}}>上一页</button><span>{page} / {Math.ceil(result.total/24)} 页 · 共 {result.total.toLocaleString()} 件</span><button disabled={page*24>=result.total} onClick={()=>{setPage(page+1);document.getElementById("collection")?.scrollIntoView()}}>下一页</button></div>}
+      {result && result.total > 24 && (
+        <div className="pagination">
+          <button
+            disabled={page === 1}
+            onClick={() => {
+              setPage(page - 1);
+              document.getElementById("collection")?.scrollIntoView();
+            }}
+          >
+            上一页
+          </button>
+          <span>
+            {page} / {Math.ceil(result.total / 24)} 页 · 共{" "}
+            {result.total.toLocaleString()} 件
+          </span>
+          <button
+            disabled={page * 24 >= result.total}
+            onClick={() => {
+              setPage(page + 1);
+              document.getElementById("collection")?.scrollIntoView();
+            }}
+          >
+            下一页
+          </button>
+        </div>
+      )}
     </main>
   );
 }
