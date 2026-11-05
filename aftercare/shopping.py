@@ -1,11 +1,12 @@
 """Customer shopping endpoints for the local mall storefront."""
 
 from uuid import UUID, uuid4
+from typing import Literal
 import os
 import secrets
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
 from pydantic import Field
 
 from . import auth
@@ -22,7 +23,7 @@ def shopper(user=Depends(auth.session)):
     return scope(user["owner"], user["shop"])
 
 
-def merchant(path, *, member=None, body=None):
+def merchant(path, *, member=None, body=None, params=None):
     headers = {"X-Shop-Key": required("SHOPPING_KEY")}
     if member:
         headers["X-Member"] = member
@@ -33,6 +34,7 @@ def merchant(path, *, member=None, body=None):
                 "http://127.0.0.1:18785/agent-bridge/v1/shop/" + path,
                 headers=headers,
                 json=body,
+                params=params,
             )
         if response.status_code == 409:
             raise HTTPException(409, "商品、库存或购物袋已变化，请刷新后重新核对。")
@@ -114,3 +116,30 @@ def start_experience(request: Request, response: Response):
         max_age=28800,
     )
     return {"ok": True}
+
+
+@router.get("/orders")
+def orders(
+    keyword: str = Query(default="", max_length=80),
+    page: int = Query(default=1, ge=1, le=1000),
+    state: Literal["all", "pickup", "completed"] = "all",
+    s=Depends(shopper),
+):
+    result = merchant(
+        "orders",
+        member=s.member,
+        params={"keyword": keyword, "page": page, "state": state},
+    )
+    states = ["待付款", "待发货", "已发货", "已完成", "已关闭", "无效"]
+    for row in result["items"]:
+        status = row["raw_status"]
+        row["status"] = (
+            "待自提"
+            if status == 2 and row["order_sn"].startswith("SW")
+            else (
+                states[status]
+                if isinstance(status, int) and 0 <= status < len(states)
+                else "待核实"
+            )
+        )
+    return result

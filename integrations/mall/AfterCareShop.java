@@ -139,6 +139,30 @@ public class AfterCareShop {
         return new Receipt(sn,String.valueOf(order));
     }
 
+    @GetMapping("/orders")
+    public Map<String,Object> orders(@RequestParam(defaultValue="") String keyword,
+            @RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="all") String state) {
+        long owner=member(false);
+        if(page<1 || page>1000 || keyword.length()>80 || !List.of("all","pickup","completed").contains(state))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String condition="o.member_id=? AND o.delete_status=0 AND (o.order_sn LIKE ? OR EXISTS "+
+            "(SELECT 1 FROM oms_order_item i WHERE i.order_id=o.id AND i.product_name LIKE ?))";
+        if(state.equals("pickup")) condition+=" AND o.status=2 AND o.order_sn LIKE 'SW%'";
+        if(state.equals("completed")) condition+=" AND o.status=3";
+        String search="%"+keyword+"%";
+        Long total=db.queryForObject("SELECT COUNT(*) FROM oms_order o WHERE "+condition,Long.class,owner,search,search);
+        var orders=db.queryForList("SELECT CAST(o.id AS CHAR) order_ref,o.order_sn,o.status raw_status,o.create_time FROM oms_order o WHERE "+
+            condition+" ORDER BY o.create_time DESC,o.id DESC LIMIT 10 OFFSET ?",owner,search,search,(page-1)*10);
+        for(var order:orders) {
+            var lines=db.queryForList("SELECT CAST(id AS CHAR) order_item_ref,product_id,product_name title,product_sku_code sku,"+
+                "product_quantity quantity,CAST(ROUND(real_amount*product_quantity*100) AS SIGNED) amount_cents "+
+                "FROM oms_order_item WHERE order_id=? ORDER BY id",order.get("order_ref"));
+            order.put("items",lines);
+            order.put("amount_cents",lines.stream().mapToLong(l->l.get("amount_cents")==null?0:((Number)l.get("amount_cents")).longValue()).sum());
+        }
+        return Map.of("items",orders,"total",total,"page",page);
+    }
+
     @Transactional
     @PostMapping("/pickup/{order}")
     public Map<String,String> pickup(@PathVariable long order) {

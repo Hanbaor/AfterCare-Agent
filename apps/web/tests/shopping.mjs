@@ -3,10 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../../..");
 const manual = process.argv.includes("--form");
-const dir = path.join(
-  root,
-  manual ? ".runtime/studio-form-screens" : "artifacts/screens/shopping",
-);
+const dir = process.env.SHOP_SCREEN_DIR || path.join(root,manual ? ".runtime/studio-form-screens" : "artifacts/screens/shopping");
 mkdirSync(dir, { recursive: true });
 const base = "http://localhost:8780";
 const browser = await chromium.launch();
@@ -29,12 +26,12 @@ try {
   await expect(page.getByRole("heading", { name: "¥51.00" })).toBeVisible();
   await page.screenshot({ path: path.join(dir, "product.png") });
   await page.getByRole("button", { name: "增加数量" }).click();
-  await page.getByRole("button", { name: "加入购物袋", exact: true }).click();
+  await page.getByRole("button", { name: "加入购物车", exact: true }).click();
   await page.getByRole("button", { name: "一键体验商城" }).click();
   await expect(
-    page.getByText("已加入购物袋", { exact: false }).first(),
+    page.getByText("已加入购物车", { exact: false }).first(),
   ).toBeVisible();
-  await page.getByRole("link", { name: "查看购物袋", exact: false }).click();
+  await page.getByRole("link", { name: "查看购物车", exact: false }).click();
   await page.reload();
   await expect(page.locator(".bag-total")).toContainText("¥102.00");
   await page.getByRole("button", { name: "去结算" }).click();
@@ -127,7 +124,7 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + "/products/83000");
-  await expect(page.getByRole("button", { name: "加入购物袋" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "加入购物车" })).toBeVisible();
   if (
     await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
   )

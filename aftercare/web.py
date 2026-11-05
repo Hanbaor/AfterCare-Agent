@@ -330,6 +330,8 @@ app.mount(
 @app.get("/")
 @app.get("/products/{ref}")
 @app.get("/orders")
+@app.get("/account")
+@app.get("/categories")
 @app.get("/bag")
 @app.get("/returns")
 @app.get("/service")

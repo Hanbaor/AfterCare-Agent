@@ -1,4 +1,4 @@
-import { Stage } from "./Stage";
+import { ShopIcon } from "./ShopNav";
 import { useState, useEffect } from "react";
 import { type Basket } from "./Bag";
 import { Art, range, captions } from "./Art";
@@ -78,18 +78,93 @@ export function Store({ contact }: { contact: Contact }) {
     );
   return (
     <main className="store magazine">
-      {!initialParams.has("q") &&
-        !initialParams.has("category") &&
-        products?.some((p) => p.id === 83000) && (
-          <Stage
-            price={products.find((p) => p.id === 83000)?.price_cents ?? null}
-          />
-        )}
+      <div className="shop-channel">
+        <a href="/categories">全部商品分类</a>
+        <a href="/">商城首页</a>
+        {filters.slice(1).map((c) => (
+          <a key={c} href={"/categories?category=" + encodeURIComponent(c)}>
+            {c}
+          </a>
+        ))}
+        <a href="/orders">我的订单</a>
+      </div>
+      {!initialParams.has("q") && location.pathname !== "/categories" && (
+        <div className="market-hero">
+          <aside className="category-menu">
+            <h2>选购分类</h2>
+            {filters.slice(1).map((c, i) => (
+              <a key={c} href={"/categories?category=" + encodeURIComponent(c)}>
+                <ShopIcon name={["category", "cart", "home"][i]} />
+                <span>
+                  {c}
+                  <small>
+                    {
+                      [
+                        "耳机 / 键盘 / 音箱",
+                        "通勤 / 文具 / 出行",
+                        "照明 / 收纳 / 织物",
+                      ][i]
+                    }
+                  </small>
+                </span>
+                <b>›</b>
+              </a>
+            ))}
+          </aside>
+          <a href="/products/83000" className="market-banner">
+            <div>
+              <small>拾物数码 · 音频系列</small>
+              <h1>无线耳机</h1>
+              <p>选好规格，轻松下单</p>
+              <span className="banner-buy">去选购　›</span>
+            </div>
+          </a>
+          <aside className="shop-services">
+            <ShopIcon name="user" />
+            <b>欢迎来到拾物商城</b>
+            <a href="/account" className="button">
+              进入我的商城
+            </a>
+            <div>
+              <a href="/orders">
+                <ShopIcon name="orders" />
+                查订单
+              </a>
+              <a href="/returns">
+                <ShopIcon name="return" />
+                查售后
+              </a>
+            </div>
+          </aside>
+        </div>
+      )}
+      <nav className="category-shortcuts" aria-label="快捷分类">
+        {[
+          ["数码配件", "无线耳机"],
+          ["日常随行", "书包"],
+          ["居家用品", "台灯"],
+        ].map(([c, n]) => (
+          <a key={c} href={"/categories?category=" + encodeURIComponent(c)}>
+            <Art name={n} />
+            <span>{c}</span>
+          </a>
+        ))}
+        <a href="/orders">
+          <ShopIcon name="orders" />
+          <span>我的订单</span>
+        </a>
+        <button onClick={() => contact()}>
+          <ShopIcon name="help" />
+          <span>在线客服</span>
+        </button>
+      </nav>
       <div id="collection" className="collection-head">
         <div>
-          <small>SHOP　/　COLLECTION</small>
+          <small>
+            {location.pathname === "/categories" ? "商品分类" : "为你推荐"}
+          </small>
           <h2>
-            {query ? "搜索结果" : category === "全部" ? "探索产品" : category}
+            {query ? "搜索结果" : category === "全部" ? "精选好物" : category}
           </h2>
         </div>
         <div className="browse-tools">
@@ -142,10 +217,7 @@ export function Store({ contact }: { contact: Contact }) {
               <a href={"/products/" + p.id} aria-label={"查看" + p.name}>
                 <Art name={p.name} />
                 <div className="product-info">
-                  <small>
-                    {p.category}　/　NO.{" "}
-                    {String(range.indexOf(p.name) + 1).padStart(2, "0")}
-                  </small>
+                  <small>{p.category}</small>
                   <h3>{p.name}</h3>
                   <strong>
                     {money(p.price_cents)} <small>起</small>
@@ -157,7 +229,7 @@ export function Store({ contact }: { contact: Contact }) {
                 aria-label={"咨询" + p.name}
                 onClick={() => contact({ name: p.name, productId: p.id })}
               >
-                咨询 ↗
+                问客服
               </button>
             </article>
           ))}
@@ -214,7 +286,7 @@ export function ProductPage({
       });
       window.dispatchEvent(new Event("bag-change"));
       if (mode === "buy") location.assign("/bag");
-      else N("已加入购物袋");
+      else N("已加入购物车");
     } catch (e) {
       N((e as Error).message);
     } finally {
@@ -267,7 +339,9 @@ export function ProductPage({
             }
           >
             {!picture && <Art name={p.name} large />}
-            <span>SHIWU　/　OBJECT {String(idx + 1).padStart(2, "0")}</span>
+            <span>
+              {picture + 1} / {idx === 0 ? 3 : 1}
+            </span>
           </div>
           <div className="thumbs">
             <button
@@ -303,7 +377,7 @@ export function ProductPage({
           </div>
         </div>
         <div className="pdp-copy">
-          <small className="eyebrow">SHIWU SELECT　/　{p.category}</small>
+          <small className="eyebrow">拾物自营 · {p.category}</small>
           <h1>{p.name}</h1>
           <p className="pdp-caption">{captions[idx] || p.category}</p>
           <h2>{money(v?.price_cents ?? p.price_cents)}</h2>
@@ -314,13 +388,15 @@ export function ProductPage({
               <button
                 aria-pressed={selected === i}
                 key={variant.sku}
+                aria-label={variant.sku}
                 onClick={() => {
                   S(i);
                   setQty(1);
                   N("");
                 }}
               >
-                {variant.sku}
+                规格 {i + 1}
+                <small>{variant.sku}</small>
               </button>
             ))}
           </div>
@@ -346,8 +422,21 @@ export function ProductPage({
             <small>当前规格库存 {v?.stock ?? 0} 件</small>
           </div>
           <div className="purchase-cta">
+            <a className="mobile-action-link" href="/bag">
+              <ShopIcon name="cart" />
+              购物车
+            </a>
+            <button
+              className="mobile-action-link"
+              onClick={() =>
+                contact({ name: p.name, sku: v?.sku, productId: p.id })
+              }
+            >
+              <ShopIcon name="help" />
+              客服
+            </button>
             <button disabled={pending || !v?.stock} onClick={() => add("add")}>
-              加入购物袋
+              加入购物车
             </button>
             <button disabled={pending || !v?.stock} onClick={() => add("buy")}>
               立即购买 →
@@ -355,7 +444,7 @@ export function ProductPage({
           </div>
           {notice && (
             <p className="bag-notice" role="status">
-              {notice}　<a href="/bag">查看购物袋 →</a>
+              {notice}　<a href="/bag">查看购物车 →</a>
             </p>
           )}
           <div className="product-actions">
@@ -405,180 +494,217 @@ export function ProductPage({
   );
 }
 
-export function Orders({ api, contact }: { api: Api; contact: Contact }) {
-  const [rows, rowsTo] = useState<Row[]>(),
-    [expanded, X] = useState(""),
-    [details, D] = useState<Record<string, Row>>({}),
-    [query, Q] = useState(initialParams.get("number") || ""),
-    [keyword, K] = useState(initialParams.get("number") || ""),
-    [page, P] = useState(1),
-    [retry, R] = useState(0),
-    [error, E] = useState(""),
-    [detailError, F] = useState("");
+export function Orders({
+  api,
+  contact,
+  shop,
+}: {
+  api: Api;
+  contact: Contact;
+  shop: string;
+}) {
+  const [orders, setOrders] = useState<Row[]>(),
+    [total, setTotal] = useState(0),
+    [page, setPage] = useState(1);
+  const [query, setQuery] = useState(initialParams.get("number") || ""),
+    [keyword, setKeyword] = useState(query);
+  const [status, setStatus] = useState(
+    ["pickup", "completed"].includes(initialParams.get("status") || "")
+      ? initialParams.get("status")!
+      : "all",
+  );
+  const [error, setError] = useState(""),
+    [revision, refresh] = useState(0),
+    [working, setWorking] = useState("");
   useEffect(() => {
     let active = true;
-    rowsTo(undefined);
-    E("");
-    X("");
-    D({});
-    api("tools/search_orders", { keyword, page })
-      .then((rs) => {
-        if (active) {
-          rowsTo(rs);
-          X(rs[0]?.order_ref ?? "");
+    setError("");
+    setOrders(undefined);
+    async function read() {
+      try {
+        if (shop === "mall") {
+          const result = await api(
+            "shopping/orders?" +
+              new URLSearchParams({
+                keyword,
+                page: String(page),
+                state: status,
+              }),
+          );
+          if (active) {
+            setOrders(result.items);
+            setTotal(result.total);
+          }
+        } else {
+          const rows = await api("tools/search_orders", { keyword, page });
+          const details = await Promise.all(
+            rows.map((o: Row) =>
+              api("tools/get_order", { order_ref: o.order_ref }),
+            ),
+          );
+          if (active) {
+            setOrders(details);
+            setTotal(
+              rows.length === 10
+                ? page * 10 + 1
+                : (page - 1) * 10 + rows.length,
+            );
+          }
         }
-      })
-      .catch((e) => {
-        if (active) E(String(e.message));
-      });
+      } catch (e) {
+        if (active) setError((e as Error).message);
+      }
+    }
+    void read();
     return () => {
       active = false;
     };
-  }, [keyword, page, retry]);
-  useEffect(() => {
-    let active = true;
-    F("");
-    if (expanded && !details[expanded])
-      api("tools/get_order", { order_ref: expanded })
-        .then((r) => {
-          if (active) D((prev) => ({ ...prev, [expanded]: r }));
-        })
-        .catch((e) => {
-          if (active) F(String(e.message));
-        });
-    return () => {
-      active = false;
-    };
-  }, [expanded, details]);
+  }, [keyword, page, status, revision, shop]);
   return (
     <main className="store order-list">
       <div className="collection-head">
-        <div>
-          <small>会员中心</small>
-          <h1>我的订单</h1>
-        </div>
-        <a href="/returns">售后记录 →</a>
+        <h1>我的订单</h1>
+        <a href="/returns">退货 / 售后 ›</a>
       </div>
+      {shop === "mall" && (
+        <nav className="order-tabs" aria-label="订单状态">
+          {[
+            ["all", "全部订单"],
+            ["pickup", "待自提"],
+            ["completed", "已完成"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              aria-pressed={status === value}
+              onClick={() => {
+                setStatus(value);
+                setPage(1);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       <form
-        className="inline"
+        className="order-search"
         onSubmit={(e) => {
           e.preventDefault();
-          P(1);
-          K(query.trim());
-          R((n) => n + 1);
+          setPage(1);
+          setKeyword(query.trim());
+          refresh((n) => n + 1);
         }}
       >
         <input
           aria-label="查找订单"
-          placeholder="输入商品名称或订单号"
+          maxLength={80}
+          placeholder="商品名称 / 订单号"
           value={query}
-          onChange={(e) => Q(e.target.value)}
+          onChange={(e) => setQuery(e.target.value)}
         />
         <button>查询</button>
       </form>
       {error ? (
-        <CatalogState error={error} retry={() => R((n) => n + 1)} />
-      ) : !rows ? (
+        <CatalogState error={error} retry={() => refresh((n) => n + 1)} />
+      ) : !orders ? (
         <p role="status">正在查询本人订单…</p>
-      ) : !rows.length ? (
+      ) : !orders.length ? (
         <div className="empty-bag">
-          <h2>{keyword ? "没有匹配的订单" : "还没有订单"}</h2>
-          <p>购买的商品会出现在这里，你可以从每件商品直接联系售后。</p>
+          <h2>这里还没有订单</h2>
           <a className="button" href="/">
             去逛商城
           </a>
         </div>
       ) : (
-        rows.map((o) => {
-          const detail = details[o.order_ref];
-          return (
-            <article className="purchase" key={o.order_ref}>
-              <div className="purchase-top">
-                <div>
-                  <small>{String(o.create_time).slice(0, 10)}</small>
-                  <b>订单 {o.order_sn}</b>
+        orders.map((o) => (
+          <article className="purchase" key={o.order_ref}>
+            <div className="purchase-top">
+              <div>
+                <small>{String(o.create_time || "").slice(0, 10)}</small>
+                <b title={o.order_sn}>订单 {o.order_sn}</b>
+              </div>
+              <span>{o.status}</span>
+            </div>
+            {(o.items || []).map((line: Row) => (
+              <div className="purchase-line" key={line.order_item_ref}>
+                <Art name={line.title} />
+                <div className="purchase-description">
+                  <b>{line.title}</b>
+                  <small>规格 {line.sku}</small>
+                  <span>数量 {line.quantity}</span>
                 </div>
-                <span>
-                  {o.order_sn.startsWith("SW") && o.status === "已发货"
-                    ? "待自提"
-                    : o.status}
-                </span>
-              </div>
-              {expanded === o.order_ref &&
-                (detail ? (
-                  detail.items.map((l: Row) => (
-                    <div className="purchase-line" key={l.order_item_ref}>
-                      <Art name={l.title} />
-                      <div>
-                        <b>{l.title}</b>
-                        <small>
-                          规格 {l.sku} · 数量 {l.quantity}
-                        </small>
-                      </div>
-                      <button
-                        className="quiet"
-                        onClick={() =>
-                          contact({
-                            name: l.title,
-                            sku: l.sku,
-                            order: o.order_sn,
-                            item: l.order_item_ref,
-                          })
-                        }
-                      >
-                        问这件商品
-                      </button>
-                    </div>
-                  ))
-                ) : (
-                  <p role="status">{detailError || "正在读取订单商品…"}</p>
-                ))}
-              <div className="purchase-bottom">
-                {o.order_sn.startsWith("SW") && o.status === "已发货" && (
+                <div className="purchase-line-end">
+                  {typeof line.amount_cents === "number" && (
+                    <b>{money(line.amount_cents)}</b>
+                  )}
                   <button
-                    onClick={async () => {
-                      try {
-                        await api("shopping/pickup/" + o.order_ref, {});
-                        R((n) => n + 1);
-                      } catch (e) {
-                        E((e as Error).message);
-                      }
-                    }}
+                    className="quiet"
+                    onClick={() =>
+                      contact({
+                        name: line.title,
+                        sku: line.sku,
+                        order: o.order_sn,
+                        item: line.order_item_ref,
+                      })
+                    }
                   >
-                    确认提货
+                    问这件商品
                   </button>
-                )}
-                <button
-                  className="plain"
-                  aria-expanded={expanded === o.order_ref}
-                  onClick={() => X(expanded === o.order_ref ? "" : o.order_ref)}
-                >
-                  {expanded === o.order_ref ? "收起商品" : "查看商品"}
-                </button>
-                <button
-                  className="quiet"
-                  onClick={() =>
-                    contact({ name: "订单咨询", order: o.order_sn })
-                  }
-                >
-                  联系订单客服
-                </button>
+                </div>
               </div>
-            </article>
-          );
-        })
+            ))}
+            <div className="purchase-total">
+              共{" "}
+              {(o.items || []).reduce(
+                (n: number, line: Row) => n + line.quantity,
+                0,
+              )}{" "}
+              件商品{" "}
+              {typeof o.amount_cents === "number" && (
+                <>
+                  　合计 <strong>{money(o.amount_cents)}</strong>
+                </>
+              )}
+            </div>
+            <div className="purchase-bottom">
+              <button
+                className="quiet"
+                onClick={() => contact({ name: "订单咨询", order: o.order_sn })}
+              >
+                联系订单客服
+              </button>
+              {o.order_sn.startsWith("SW") && o.status === "待自提" && (
+                <button
+                  disabled={!!working}
+                  onClick={async () => {
+                    setWorking(o.order_ref);
+                    try {
+                      await api("shopping/pickup/" + o.order_ref, {});
+                      refresh((n) => n + 1);
+                    } catch (e) {
+                      setError((e as Error).message);
+                    } finally {
+                      setWorking("");
+                    }
+                  }}
+                >
+                  {working === o.order_ref ? "正在确认…" : "确认提货"}
+                </button>
+              )}
+            </div>
+          </article>
+        ))
       )}
-      <div className="actions">
-        {page > 1 && (
-          <button className="quiet" onClick={() => P(page - 1)}>
-            上一页
-          </button>
-        )}
-        {rows?.length === 10 && (
-          <button className="quiet" onClick={() => P(page + 1)}>
-            下一页
-          </button>
-        )}
+      <div className="pagination">
+        <button disabled={page === 1} onClick={() => setPage(page - 1)}>
+          上一页
+        </button>
+        <span>
+          第 {page} 页 · 共 {total} 笔
+        </span>
+        <button disabled={page * 10 >= total} onClick={() => setPage(page + 1)}>
+          下一页
+        </button>
       </div>
     </main>
   );

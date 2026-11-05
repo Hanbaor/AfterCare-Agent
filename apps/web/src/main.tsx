@@ -5,8 +5,8 @@ import "./style.css";
 import { Orders, Store, ProductPage } from "./Store";
 import { ProductHelp } from "./ProductHelp";
 import { Bag, type Basket } from "./Bag";
-import "./retail.css";
-import "./studio.css";
+import "./mall.css";
+import { Account, BottomNav, ShopIcon } from "./ShopNav";
 import { SignalMark } from "./Stage";
 import { Chat, Modal } from "./Chat";
 import {
@@ -188,7 +188,7 @@ function App() {
           >
             一键体验商城 →
           </button>
-          <small>创建独立体验会员，购物袋与订单只属于本次账号。</small>
+          <small>创建独立体验会员，购物车与订单只属于本次账号。</small>
         </div>
       )}
       <label>
@@ -217,6 +217,14 @@ function App() {
   );
   return (
     <>
+      <div className="utility-bar">
+        <span>拾物商城 · 数码与生活好物</span>
+        <div>
+          <a href="/orders">我的订单</a>
+          <a href="/returns">售后服务</a>
+          <span>本机体验店</span>
+        </div>
+      </div>
       <header className="mast">
         <a href="/" className="brand" aria-label="拾物商城首页">
           <SignalMark />
@@ -264,12 +272,12 @@ function App() {
             <a
               href="/bag"
               className="bag-link"
-              aria-label={"购物袋 " + bagCount + " 件"}
+              aria-label={"购物车 " + bagCount + " 件"}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 8h14l1 13H4L5 8zm3 0V6a4 4 0 0 1 8 0v2" />
               </svg>
-              <span>购物袋</span>
+              <span>购物车</span>
               <b>{bagCount}</b>
             </a>
           )}
@@ -287,7 +295,7 @@ function App() {
                 : path === "/console"
                   ? "客服控制台"
                   : path === "/bag"
-                    ? "我的购物袋"
+                    ? "我的购物车"
                     : "我的订单与服务"}
             </h1>
             <p>请使用购买时的账号登录。</p>
@@ -311,13 +319,20 @@ function App() {
           <Bag api={api} owner={me.owner} />
         ) : (
           <main>
-            本商店未提供购物袋。<a href="/orders">前往订单</a>
+            本商店未提供购物车。<a href="/orders">前往订单</a>
           </main>
         )
+      ) : path === "/account" ? (
+        <Account
+          me={me}
+          openLogin={openLogin}
+          contact={() => contact()}
+          logout={logout}
+        />
       ) : path === "/returns" ? (
         <Desk api={api} me={me!} returnsOnly />
       ) : path === "/orders" ? (
-        <Orders api={api} contact={contact} />
+        <Orders api={api} contact={contact} shop={me!.shop} />
       ) : (me?.shop ?? defaultShop) === "reference" ? (
         <main>
           <small>参考商店</small>
@@ -346,7 +361,8 @@ function App() {
         !legacy &&
         me?.role !== "operator" &&
         !confirmId &&
-        !support && (
+        !support &&
+        !productId && (
           <button className="floating-help" onClick={() => contact()}>
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M4 13v-2a8 8 0 0 1 16 0v4q0 5-5 5h-2M4 11h3v6H5q-2 0-2-2v-2q0-2 1-2zm16 0h-3v6h2q2 0 2-2v-2q0-2-1-2z" />
@@ -399,6 +415,11 @@ function App() {
           {loginForm}
         </Modal>
       )}
+      {!loading &&
+        !productId &&
+        !confirmId &&
+        !support &&
+        me?.role !== "operator" && <BottomNav path={path} count={bagCount} />}
       {!loading && !protectedPage && (
         <footer className="shop-footer">
           拾物商城 <span>SHIWU STORE　 /　 本机体验店</span>

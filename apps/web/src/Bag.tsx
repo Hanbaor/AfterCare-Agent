@@ -49,6 +49,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           previous: line.quantity,
         }),
       );
+      window.dispatchEvent(new Event("bag-change"));
       reviewing(false);
     } catch (e) {
       fail((e as Error).message);
@@ -86,8 +87,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   const count = bag?.lines.reduce((n, l) => n + l.quantity, 0) || 0;
   return (
     <main className="retail-page">
-      <div className="eyebrow">SHIWU / SHOPPING BAG</div>
-      <h1>{review ? "核对订单" : "我的购物袋"}</h1>
+      <div className="eyebrow">拾物商城 / 购物车</div>
+      <h1>{review ? "核对订单" : "我的购物车"}</h1>
       <div className="bag-columns">
         <div>
           {error && (
@@ -98,11 +99,11 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
               </button>
             </p>
           )}
-          {!bag && !error && <p>正在打开购物袋…</p>}
+          {!bag && !error && <p>正在打开购物车…</p>}
           {bag && !count && (
             <div className="empty-bag">
               <span>◌</span>
-              <h2>购物袋还是空的</h2>
+              <h2>购物车还是空的</h2>
               <a className="button" href="/">
                 去逛逛商品
               </a>
@@ -159,7 +160,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           ))}
         </div>
         <aside className="bag-summary">
-          <small>ORDER SUMMARY</small>
+          <small>结算信息</small>
           <h2>订单明细</h2>
           <div>
             <span>商品数量</span>
@@ -191,7 +192,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
               </button>
               {!pending && (
                 <button className="plain" onClick={() => reviewing(false)}>
-                  返回购物袋
+                  返回购物车
                 </button>
               )}
             </>

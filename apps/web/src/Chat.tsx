@@ -24,7 +24,27 @@ export function Modal({
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
-    return () => el.close();
+    const viewport = window.visualViewport;
+    const fit = () => {
+      if (drawer) {
+        el.style.setProperty(
+          "--viewport-height",
+          (viewport?.height || window.innerHeight) + "px",
+        );
+        el.style.setProperty(
+          "--viewport-top",
+          (viewport?.offsetTop || 0) + "px",
+        );
+      }
+    };
+    fit();
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    return () => {
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      el.close();
+    };
   }, []);
   return (
     <dialog
