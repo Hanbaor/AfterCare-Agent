@@ -1,0 +1,1 @@
+passed: 360/390/430/768/1366 widths, categories, cart, native member session, real order pickup, full-screen item chat, reduced viewport input, account center

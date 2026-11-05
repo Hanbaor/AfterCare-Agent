@@ -1,0 +1,90 @@
+{
+  "code": "c73582c5ff527d3b249b1ba0354654c217a98e21",
+  "catalog_total": 10012,
+  "owned_demo_orders": 100,
+  "public_dataset": {
+    "rows": 541909,
+    "invoices": 25900,
+    "products": 4070
+  },
+  "http_samples": [
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "page": 1
+      },
+      "milliseconds": 1868.01
+    },
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "page": 2
+      },
+      "milliseconds": 119.41
+    },
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "page": 418
+      },
+      "milliseconds": 256.51
+    },
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "category": "数码配件"
+      },
+      "milliseconds": 87.29
+    },
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "category": "日常随行"
+      },
+      "milliseconds": 79.23
+    },
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "category": "居家用品"
+      },
+      "milliseconds": 85.75
+    },
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "keyword": "漫游系列"
+      },
+      "milliseconds": 97.47
+    },
+    {
+      "path": "/api/catalog/browse",
+      "params": {
+        "sort": "low"
+      },
+      "milliseconds": 111.63
+    },
+    {
+      "path": "/api/catalog/4009999",
+      "params": null,
+      "milliseconds": 157.16
+    },
+    {
+      "path": "/api/shopping/orders",
+      "params": {
+        "page": 1
+      },
+      "milliseconds": 283.54
+    },
+    {
+      "path": "/api/shopping/orders",
+      "params": {
+        "page": 10
+      },
+      "milliseconds": 116.71
+    }
+  ],
+  "median_ms": 116.71,
+  "max_ms": 1868.01,
+  "note": "Sequential local HTTP samples; not a concurrent load test."
+}

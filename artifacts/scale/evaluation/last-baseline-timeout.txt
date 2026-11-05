@@ -1,0 +1,126 @@
+  + Exception Group Traceback (most recent call last):
+  |   File "<stdin>", line 6, in <module>
+  |   File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+  |     return runner.run(main)
+  |            ^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+  |     return self._loop.run_until_complete(task)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+  |     return future.result()
+  |            ^^^^^^^^^^^^^^^
+  |   File "/mnt/d/AfterCare-Agent/evals/runner.py", line 111, in trial
+  |     result = await execute_task(task, variant, seen)
+  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/mnt/d/AfterCare-Agent/evals/runner.py", line 150, in execute_task
+  |     await turn(task["messages"][0].format_map(f))
+  |   File "/mnt/d/AfterCare-Agent/evals/runner.py", line 137, in turn
+  |     reply = await asyncio.wait_for(
+  |             ^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+  |     return await fut
+  |            ^^^^^^^^^
+  |   File "/mnt/d/AfterCare-Agent/evals/runner.py", line 33, in plain
+  |     async with client(job["owner"], "mall") as sdk:
+  |   File "/usr/lib/python3.12/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/mnt/d/AfterCare-Agent/aftercare/client.py", line 18, in client
+  |     async with Client(
+  |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/client.py", line 480, in __aexit__
+  |     await self._exit_stack.__aexit__(exc_type, exc_val, exc_tb)
+  |   File "/usr/lib/python3.12/contextlib.py", line 754, in __aexit__
+  |     raise exc_details[1]
+  |   File "/usr/lib/python3.12/contextlib.py", line 737, in __aexit__
+  |     cb_suppress = await cb(*exc_details)
+  |                   ^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/streamable_http.py", line 766, in streamable_http_client
+  |     async with (
+  |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Exception Group Traceback (most recent call last):
+    |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/streamable_http.py", line 788, in streamable_http_client
+    |     yield read_stream, write_stream
+    |   File "/usr/lib/python3.12/contextlib.py", line 737, in __aexit__
+    |     cb_suppress = await cb(*exc_details)
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/session.py", line 514, in __aexit__
+    |     result = await self._task_group.__aexit__(exc_type, exc_val, exc_tb)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+    |     raise BaseExceptionGroup(
+    | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+      |     yield
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 394, in handle_async_request
+      |     resp = await self._pool.handle_async_request(req)
+      |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 256, in handle_async_request
+      |     raise exc from None
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_async/connection_pool.py", line 236, in handle_async_request
+      |     response = await connection.handle_async_request(
+      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_async/connection.py", line 103, in handle_async_request
+      |     return await self._connection.handle_async_request(request)
+      |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_async/http11.py", line 136, in handle_async_request
+      |     raise exc
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_async/http11.py", line 106, in handle_async_request
+      |     ) = await self._receive_response_headers(**kwargs)
+      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_async/http11.py", line 177, in _receive_response_headers
+      |     event = await self._receive_event(timeout=timeout)
+      |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_async/http11.py", line 217, in _receive_event
+      |     data = await self._network_stream.read(
+      |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_backends/anyio.py", line 32, in read
+      |     with map_exceptions(exc_map):
+      |   File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+      |     self.gen.throw(value)
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+      |     raise to_exc(exc) from exc
+      | httpcore.ReadTimeout
+      | 
+      | The above exception was the direct cause of the following exception:
+      | 
+      | Traceback (most recent call last):
+      |   File "/mnt/d/AfterCare-Agent/aftercare/client.py", line 21, in client
+      |     yield sdk
+      |   File "/mnt/d/AfterCare-Agent/evals/runner.py", line 48, in plain
+      |     r = await agent.completion(
+      |         ^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/aftercare/agent.py", line 134, in completion
+      |     res = await http.post(
+      |           ^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1859, in post
+      |     return await self.request(
+      |            ^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1540, in request
+      |     return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+      |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1629, in send
+      |     response = await self._send_handling_auth(
+      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1657, in _send_handling_auth
+      |     response = await self._send_handling_redirects(
+      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1694, in _send_handling_redirects
+      |     response = await self._send_single_request(request)
+      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1730, in _send_single_request
+      |     response = await transport.handle_async_request(request)
+      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 393, in handle_async_request
+      |     with map_httpcore_exceptions():
+      |   File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+      |     self.gen.throw(value)
+      |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+      |     raise mapped_exc(message) from exc
+      | httpx.ReadTimeout
+      +------------------------------------
