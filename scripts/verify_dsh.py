@@ -49,7 +49,12 @@ def dsh():
 
     try:
         names = receive()["names"]
-        assert len(names) == 11
+        assert len(names) == 14
+        assert {
+            "create_service_request",
+            "list_service_requests",
+            "get_service_request",
+        } <= set(names)
         TRACE.append({"host_pid": p.pid, "tools": names})
 
         def invoke(name, **args):
@@ -141,6 +146,16 @@ def main():
             == "待商家审核"
         )
     with dsh() as use:
+        t = use(
+            "create_service_request",
+            category="COMPLAINT",
+            description="请人工核查售后处理说明",
+            order_item_ref=item,
+        )["data"]
+        assert (
+            use("get_service_request", ticket_ref=t["ticket_ref"])["data"]["status"]
+            == "OPEN"
+        )
         assert use("get_action", action_ref=ref)["data"]["application"] == receipt
         assert (
             use("list_after_sales", order_ref=order)["data"]["applications"][0][

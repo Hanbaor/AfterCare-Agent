@@ -196,7 +196,9 @@ with signed("demo6", "mall") as c:
     check("explicit_risk_review", risk)
 
     def empty():
-        chat, state, events = send(c, "我买的不存在的验收鼠标想退货，先帮我查找订单。")
+        chat, state, events = send(
+            c, "请先按完整商品关键词“无此商品ZXQA8317”查询我的订单，不要缩短关键词。"
+        )
         save("empty-search-trace", events)
         searches = [
             e

@@ -352,12 +352,19 @@ def grounded_reply(text, evidence, item_question=""):
         if quote["eligible"]:
             reply += "\n\n如需办理，请回复“帮我申请退货”。你可以在确认页核对商品、原因和金额。"
         return reply
-    if (
-        set(evidence) == {"search_orders"}
-        and evidence["search_orders"].get("ok")
-        and evidence["search_orders"].get("data") == []
-    ):
-        return "按本次搜索条件，没有找到匹配的本人订单。你可以换个商品关键词，或在「我的订单」选择商品后点联系客服；这不表示你没有买过。"
+    if set(evidence) == {"search_orders"} and evidence["search_orders"].get("ok"):
+        rows = evidence["search_orders"].get("data") or []
+        if not rows:
+            return "按本次搜索条件，没有找到匹配的本人订单。你可以换个商品关键词，或在「我的订单」选择商品后点联系客服；这不表示你没有买过。"
+        return (
+            "本页找到 "
+            + str(len(rows))
+            + " 笔匹配的本人订单：\n"
+            + "\n".join(
+                "订单 " + row["order_sn"] + " · " + row["status"] for row in rows
+            )
+            + "\n请从下方订单卡片选择要咨询的商品。还需要核对具体商品项及售后条件，才能办理申请。"
+        )
     if re.search(r"https?://", text):
         candidates = data("search_orders") or []
         return (
@@ -400,6 +407,23 @@ async def run(job, variant="full"):
                     "tool",
                     {
                         "name": name,
+                        "arguments": {
+                            k: v
+                            for k, v in args.items()
+                            if k
+                            in {
+                                "keyword",
+                                "page",
+                                "since",
+                                "until",
+                                "order_ref",
+                                "order_item_ref",
+                                "action_ref",
+                                "application_ref",
+                                "category",
+                                "ticket_ref",
+                            }
+                        },
                         "ms": round((time.monotonic() - started) * 1000),
                         "result": result,
                     },

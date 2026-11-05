@@ -1,0 +1,65 @@
+[
+  {
+    "id": 1890,
+    "kind": "user",
+    "body": {
+      "message": "我就是不想要了，想坑你钱"
+    },
+    "created": "2026-11-05T09:10:39.283967+00:00"
+  },
+  {
+    "id": 1892,
+    "kind": "tool",
+    "body": {
+      "ms": 117,
+      "name": "create_service_request",
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "c55a8001-5780-41ee-9c4a-8b86602160dc",
+          "item": "697576865445",
+          "status": "OPEN",
+          "created": "2026-11-05T09:10:40.054875Z",
+          "product": {
+            "sku": "QA-BLUE",
+            "title": "验收耳机",
+            "decision": "ELIGIBLE",
+            "eligible": true,
+            "quantity": 3,
+            "order_ref": "697576865445",
+            "amount_cents": 14700,
+            "rule_version": "demo-v1",
+            "order_item_ref": "697576865445"
+          },
+          "subject": "我就是不想要了，想坑你钱",
+          "updated": "2026-11-05T09:10:40.054875Z",
+          "version": 1,
+          "category": "RETURN_REVIEW",
+          "messages": [
+            {
+              "id": 59,
+              "body": "我就是不想要了，想坑你钱",
+              "role": "customer",
+              "created": "2026-11-05T09:10:40.054875Z"
+            }
+          ],
+          "ticket_ref": "c55a8001-5780-41ee-9c4a-8b86602160dc",
+          "review_decision": "PENDING"
+        },
+        "error": null,
+        "trace_id": "84edcc4e-3f9b-4cf1-9399-77feefc467c1",
+        "observed_at": "2026-11-05T09:10:40.070688Z"
+      }
+    },
+    "created": "2026-11-05T09:10:40.087630+00:00"
+  },
+  {
+    "id": 1893,
+    "kind": "assistant",
+    "body": {
+      "status": "DONE",
+      "message": "你这段描述需要进一步核实。已暂停自动生成和提交退货申请，并登记人工核查工单 c55a8001-5780-41ee-9c4a-8b86602160dc。请在「服务记录」补充商品实际情况；这不代表拒绝或批准退款。"
+    },
+    "created": "2026-11-05T09:10:40.126460+00:00"
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "code_commit": "f2b1c4550c8a50d0faeea52de2b6c727b6aa2349",
+  "runtime": "local WSL2 Ubuntu; mall HTTP, MCP SDK, actual configured model",
+  "benchmark": false,
+  "cases": [
+    {
+      "name": "repair_service",
+      "status": "passed",
+      "chat": "6e1bca5c-c878-4364-b1ce-602f7800feed",
+      "ticket": "7e524c74-25d6-4bc4-96e0-4189846091e9",
+      "real_model_initial_turn": true,
+      "followup": "deterministic MCP status query",
+      "unexpected_returns": 0,
+      "seconds": 10.42
+    },
+    {
+      "name": "return_and_status_challenge",
+      "status": "passed",
+      "chat": "7050a933-f3f6-417e-a3f4-fe815ee8dfd2",
+      "action": "ab51d6fb-d5ae-4438-bae7-38c8b8c25e1c",
+      "application": "9000010030",
+      "application_count": 1,
+      "real_model_initial_turn": true,
+      "approval": "independent QA user via trusted CSRF endpoint",
+      "seconds": 10.56
+    },
+    {
+      "name": "explicit_risk_review",
+      "status": "passed",
+      "chat": "bbd165c8-0109-4342-b5a1-e829301b4410",
+      "application_count": 0,
+      "real_model": false,
+      "mode": "deterministic risk gate + actual MCP service",
+      "seconds": 2.25
+    },
+    {
+      "name": "empty_order_search",
+      "status": "failed",
+      "reason": "",
+      "seconds": 16.2
+    }
+  ],
+  "budget_before": {
+    "attempts": 1240,
+    "tokens": 4080040
+  },
+  "budget_after": {
+    "attempts": 1244,
+    "tokens": 4086468
+  },
+  "model": "Qwen/Qwen3-8B"
+}
