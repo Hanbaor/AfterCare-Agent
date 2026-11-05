@@ -41,9 +41,7 @@ try {
   for (const page of [p, o])
     page.on("pageerror", (e) => errors.push(e.message));
   await p.goto("http://localhost:8780/support?category=REPAIR");
-  await expect(
-    p.getByRole("heading", { name: "每一个问题，都有后续。" }),
-  ).toBeVisible();
+  await expect(p.getByRole("heading", { name: "我的客服" })).toBeVisible();
   const subject =
     "耳机左侧偶发无声，更换手机后依然出现。请安排人工检测咨询。" + Date.now();
   await p.getByLabel("维修咨询", { exact: true }).fill(subject);

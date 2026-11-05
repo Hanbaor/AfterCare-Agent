@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ShopIcon } from "./ShopNav";
+import { Attachments } from "./Attachments";
 import { money, type Api, type Row } from "./retail-types";
 import "./support.css";
 
@@ -237,8 +238,8 @@ export function Support({
           <header className="support-hero">
             <div>
               <span className="support-eyebrow">拾物 · 客户服务</span>
-              <h1>每一个问题，都有后续。</h1>
-              <p>咨询、补充说明、查看回复，都留在同一条服务记录里。</p>
+              <h1>我的客服</h1>
+              <p>咨询订单问题，补充商品情况，查看客服回复。</p>
             </div>
             <div className="support-hero-icon">
               <ShopIcon name="help" />
@@ -512,6 +513,13 @@ export function Support({
                   </div>
                 ))}
               </div>
+              <Attachments
+                api={api}
+                ticket={selected}
+                rows={detail.attachments || []}
+                operator={operator}
+                onChanged={() => refreshDetail()}
+              />
               <form className="support-reply" onSubmit={submit}>
                 {operator && (
                   <div className="support-ops-fields">

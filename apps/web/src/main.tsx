@@ -10,6 +10,8 @@ import { Account, BottomNav, ShopIcon } from "./ShopNav";
 import { SignalMark } from "./Stage";
 import { Chat, Modal } from "./Chat";
 import { Support } from "./Support";
+import { AfterSales, ReturnConfirmation } from "./AfterSales";
+import "./commerce-ui.css";
 import {
   money,
   type Me,
@@ -313,7 +315,7 @@ function App() {
       ) : me && !me.bound.includes(me.shop) ? (
         <main>账号尚未绑定该商城，请联系操作员。</main>
       ) : confirmId ? (
-        <Confirm api={api} />
+        <ReturnConfirmation api={api} refId={confirmId} />
       ) : legacy ? (
         <Desk api={api} me={me!} />
       ) : path === "/bag" ? (
@@ -334,7 +336,7 @@ function App() {
       ) : path === "/support" ? (
         <Support api={api} />
       ) : path === "/returns" ? (
-        <Desk api={api} me={me!} returnsOnly />
+        <AfterSales api={api} me={me!} contact={contact} />
       ) : path === "/orders" ? (
         <Orders api={api} contact={contact} shop={me!.shop} />
       ) : (me?.shop ?? defaultShop) === "reference" ? (
@@ -365,6 +367,7 @@ function App() {
         !legacy &&
         me?.role !== "operator" &&
         !confirmId &&
+        !(path === "/returns" && params.has("apply")) &&
         !support &&
         !productId && (
           <button className="floating-help" onClick={() => contact()}>
@@ -476,89 +479,6 @@ function Proposal({ a }: { a: Row }) {
       </dl>
       <Sources rows={p.sources} />
     </article>
-  );
-}
-function Confirm({ api }: { api: Api }) {
-  const [a, set] = useState<Row>(),
-    [error, err] = useState(""),
-    [busy, b] = useState(false);
-  const path = "confirm/" + confirmId;
-  async function reload() {
-    try {
-      set(await api(path));
-      err("");
-    } catch (e) {
-      err(String(e));
-    }
-  }
-  useEffect(() => {
-    reload();
-  }, []);
-  async function act(approve: boolean) {
-    b(true);
-    try {
-      set(await api(path, { version: a!.version, hash: a!.hash, approve }));
-      err("");
-    } catch (e) {
-      err(String(e));
-    } finally {
-      b(false);
-    }
-  }
-  return (
-    <main className="narrow">
-      <a
-        href={
-          new URLSearchParams(location.search).get("chat")
-            ? "/orders?chat=" +
-              encodeURIComponent(
-                new URLSearchParams(location.search).get("chat")!,
-              )
-            : "/returns"
-        }
-      >
-        {new URLSearchParams(location.search).get("chat")
-          ? "← 返回客服对话"
-          : "← 返回售后记录"}
-      </a>
-      <small>本人确认</small>
-      <h1>核对退货申请</h1>
-      {error && <p role="alert">{error}</p>}
-      {!a ? (
-        !error && "正在读取方案…"
-      ) : (
-        <>
-          <Proposal a={a} />
-          <p className="hint">
-            确认后提交的是退货申请，需等待商家审核。是否接收退回商品、最终处理金额与实际退款到账，均以商家后续处理为准。
-          </p>
-          {a.state === "WAITING_APPROVAL" && (
-            <div className="actions">
-              <button disabled={busy} onClick={() => act(true)}>
-                确认提交退货申请
-              </button>
-              <button
-                className="quiet"
-                disabled={busy}
-                onClick={() => act(false)}
-              >
-                拒绝方案
-              </button>
-            </div>
-          )}
-          {a.state === "APPROVED" && (
-            <p>
-              {new URLSearchParams(location.search).get("chat")
-                ? "批准已保存。返回客服对话查看提交结果。"
-                : "批准已保存。请在售后记录中提交已批准的申请。"}
-            </p>
-          )}
-        </>
-      )}
-      <button className="quiet" onClick={reload}>
-        重新读取状态
-      </button>
-    </main>
   );
 }
 function Desk({

@@ -165,7 +165,11 @@ export function Chat({
       if (live) Z(false);
     };
     es.onerror = () => {
-      if (live) Z(true);
+      if (live) {
+        Z(true);
+        // An expired session must return to login, not loop forever as a network outage.
+        void api("me").catch(() => {});
+      }
     };
     es.onmessage = (e) => {
       if (!live) return;

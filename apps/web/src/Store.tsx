@@ -691,6 +691,15 @@ export function Orders({
                   {typeof line.amount_cents === "number" && (
                     <b>{money(line.amount_cents)}</b>
                   )}
+                  <a
+                    className="care-outline"
+                    href={
+                      "/returns?apply=" +
+                      encodeURIComponent(line.order_item_ref)
+                    }
+                  >
+                    申请售后
+                  </a>
                   <button
                     className="quiet"
                     onClick={() =>

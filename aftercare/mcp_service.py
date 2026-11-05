@@ -222,7 +222,23 @@ def commit_return_application(action_ref: UUID) -> Result:
 @tool()
 def get_after_sales_application(application_ref: Ref) -> Result:
     """查询真实申请当前商家处理状态。"""
-    return Shop(current.get()).application(application_ref)
+    s = current.get()
+    receipt = Shop(s).application(application_ref)
+    with db() as c:
+        row = c.execute(
+            "SELECT id,proposal,created,approved_at FROM action WHERE owner=%s AND shop=%s AND member=%s AND application=%s AND state='SUCCEEDED' ORDER BY created DESC LIMIT 1",
+            (s.owner, s.shop, s.member, str(receipt["application_ref"])),
+        ).fetchone()
+    if row:
+        receipt["request_summary"] = {
+            key: row["proposal"].get(key)
+            for key in ("quantity", "sku", "reason", "reason_code", "rule_version")
+        }
+        receipt["confirmed_at"] = (
+            row["approved_at"].isoformat() if row["approved_at"] else None
+        )
+        receipt["action_ref"] = str(row["id"])
+    return receipt
 
 
 @tool(False, False)

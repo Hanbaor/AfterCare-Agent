@@ -20,6 +20,8 @@ UNRESOLVED = {"SUBMITTING", "UNKNOWN", "NEEDS_REVIEW"}
 def public(r):
     return {
         **{k: r[k] for k in ("version", "hash", "proposal", "state", "application")},
+        "created": r["created"].isoformat() if r.get("created") else None,
+        "confirmed_at": r["approved_at"].isoformat() if r.get("approved_at") else None,
         "action_ref": str(r["id"]),
         "expires": r["expires"].isoformat(),
         "confirmation_url": os.getenv("PUBLIC_ORIGIN", "http://localhost:8780")

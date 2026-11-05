@@ -1,6 +1,7 @@
 import type { Me } from "./retail-types";
 export function ShopIcon({ name }: { name: string }) {
   const paths: Record<string, string> = {
+    image: "M3 3h18v18H3zM3 16l5-5 5 5 3-3 5 5M16 7h.01",
     home: "M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9",
     category: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
     cart: "M2 3h3l3 13h11l3-10H6M9 21h.01M18 21h.01",
