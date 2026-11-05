@@ -3,8 +3,8 @@
   --paper: #f4f5f7;
   --ink: #222630;
   --line: #e5e8ed;
-  --forest: #205bd6;
-  --pine: #205bd6;
+  --forest: var(--shop-accent, #df4024);
+  --pine: var(--shop-accent, #df4024);
   font:
     14px/1.55 "Segoe UI",
     "Microsoft Yahei",
@@ -20,11 +20,11 @@ a {
   color: #3b4e69;
 }
 a:hover {
-  color: #205bd6;
+  color: var(--shop-accent, #df4024);
 }
 button,
 .button {
-  background: #205bd6;
+  background: var(--shop-accent, #df4024);
   color: white;
   border-radius: 6px;
 }
@@ -35,7 +35,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid #367cf0;
+  outline: 2px solid var(--shop-accent, #df4024);
   outline-offset: 3px;
 }
 small,
@@ -793,6 +793,14 @@ h3 {
   color: #205bd6;
   border-bottom-color: #205bd6;
 }
+.order-search input {
+  min-width: 0;
+}
+.order-search button {
+  flex: none;
+  white-space: nowrap;
+  min-width: 72px;
+}
 .order-search {
   display: flex;
   gap: 8px;
@@ -996,23 +1004,23 @@ button.quiet {
   margin-left: auto;
 }
 .chat-drawer {
-  width: min(450px, calc(100vw - 28px));
+  width: min(480px, calc(100vw - 28px));
   height: min(740px, calc(100dvh - 28px));
-  box-shadow: 0 15px 60px #233b5b38;
-  border: 1px solid #d8e0ec;
+  box-shadow: 0 15px 60px #28201c26;
+  border: 1px solid #e7e7e7;
   border-radius: 12px;
 }
 .modal-bar {
-  background: #f7faff;
-  color: #304668;
-  border-bottom: 1px solid #e4ebf5;
+  background: #fff;
+  color: #292929;
+  border-bottom: 1px solid #eee;
   gap: 12px;
 }
 .modal-bar > div {
   margin-right: auto;
 }
 .modal-bar small {
-  color: #8496b0;
+  color: #888;
   font-size: 9px;
   letter-spacing: 0.13em;
 }
@@ -1020,11 +1028,11 @@ button.quiet {
   font-size: 18px;
 }
 .dismiss {
-  background: #e8eef7;
-  color: #59708f;
+  background: #f4f4f4;
+  color: #777;
 }
 .care-mark {
-  background: #205bd6;
+  background: var(--shop-accent);
   color: white;
   padding: 8px;
   border-radius: 10px;
@@ -1037,10 +1045,10 @@ button.quiet {
   background: white;
 }
 .chat-controls span {
-  color: #566f91;
+  color: #777;
 }
 .chat-controls button {
-  color: #6f87a8;
+  color: #777;
 }
 .presence:before {
   content: "";
@@ -1054,7 +1062,7 @@ button.quiet {
 .context-chip {
   display: flow-root;
   background: white;
-  border-bottom: 1px solid #e6ebf2;
+  border-bottom: 1px solid #eee;
 }
 .context-chip .product-art {
   float: left;
@@ -1065,10 +1073,10 @@ button.quiet {
 }
 .context-chip b {
   font-size: 12px;
-  color: #405777;
+  color: #444;
 }
 .chat-feed {
-  background: #f5f7fb;
+  background: #f5f5f5;
 }
 .welcome-care {
   padding: 12px 2px;
@@ -1076,7 +1084,7 @@ button.quiet {
 .welcome-care > small {
   font-size: 9px;
   letter-spacing: 0.13em;
-  color: #8c9ab0;
+  color: #888;
 }
 .welcome-care h3 {
   font-size: 20px;
@@ -1084,28 +1092,37 @@ button.quiet {
 }
 .welcome-care p {
   font-size: 13px;
-  color: #8090a8;
+  color: #888;
 }
 .service-shortcuts {
   display: flex;
   gap: 8px;
 }
-.service-shortcuts button {
+.service-shortcuts button,
+.service-shortcuts > a {
   background: white;
-  color: #597395;
-  border: 1px solid #e0e7f1;
+  color: #444;
+  border: 1px solid #eee;
   flex: 1;
-  font-size: 12px;
+  font-size: 13px;
+  text-align: center;
+  text-decoration: none;
+  padding: 13px 5px;
+  border-radius: 6px;
+  display: flex;
+  gap: 7px;
+  flex-direction: column;
+  align-items: center;
 }
 .service-shortcuts span {
   float: right;
 }
 .bubble {
-  border-color: #e3e8f1;
+  border-color: #eee;
 }
 .bubble.mine {
-  background: #e4edff;
-  border-color: #d5e1f7;
+  background: #ffede4;
+  border-color: #f1d8ca;
 }
 .byline {
   display: flex;
@@ -1114,21 +1131,21 @@ button.quiet {
 }
 .byline time {
   font-size: 10px;
-  color: #98a4b6;
+  color: #999;
 }
 .byline small {
   font-size: 11px;
-  color: #8b99ad;
+  color: #999;
 }
 .quote-card {
   padding: 10px;
-  border: 1px solid #d7e4f5;
-  border-left: 3px solid #7397cc;
-  background: #ecf3ff;
+  border: 1px solid #e5e5e5;
+  border-left: 3px solid #d7966a;
+  background: #fff;
   display: grid;
   gap: 3px;
   font-size: 12px;
-  color: #4e709c;
+  color: #555;
   margin: 8px 0;
 }
 .action-bubble {
@@ -1138,7 +1155,7 @@ button.quiet {
 }
 .action-bubble a {
   display: block;
-  background: #205bd6;
+  background: var(--shop-accent);
   color: white;
   text-align: center;
   padding: 7px;
@@ -1148,20 +1165,20 @@ button.quiet {
 }
 .card-amount {
   font-size: 12px;
-  color: #7e8b9e;
+  color: #888;
 }
 .card-amount strong {
   color: #e0523b;
 }
 .evidence {
-  color: #718bad;
+  color: #777;
 }
 .compose {
   background: white;
 }
 .compose textarea {
-  border-color: #e0e5ed;
-  background: #fafbfd;
+  border-color: #eee;
+  background: #fff;
   resize: none;
 }
 .send-row {
@@ -1170,16 +1187,304 @@ button.quiet {
   align-items: center;
 }
 .send-row > button:last-child {
-  background: #205bd6;
+  background: var(--shop-accent);
   min-width: 65px;
 }
 .suggestions button {
   background: white;
-  color: #607da5;
-  border: 1px solid #d9e3f1;
+  color: #777;
+  border: 1px solid #e6e6e6;
   border-radius: 15px;
   font-size: 11px;
   padding: 4px 9px;
+}
+.chat-feed[hidden],
+.compose[hidden] {
+  display: none;
+}
+.welcome-care {
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 9px;
+}
+.welcome-care h3 {
+  font-size: 18px;
+  color: #292929;
+  margin-top: 12px;
+}
+.care-greeting-icon {
+  display: grid;
+  place-items: center;
+  background: var(--shop-soft);
+  color: var(--shop-accent);
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+.care-greeting-icon svg {
+  width: 26px;
+  height: 26px;
+}
+.service-shortcuts {
+  margin: 18px 0;
+}
+.service-shortcuts svg {
+  width: 23px;
+  height: 23px;
+  color: var(--shop-accent);
+}
+.care-common {
+  border-top: 1px solid #f1f1f1;
+  padding-top: 13px;
+}
+.care-common b {
+  font-size: 13px;
+  color: #444;
+}
+.care-common button {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  color: #666;
+  font-size: 13px;
+  font-weight: 400;
+  background: transparent;
+  padding: 10px 0;
+}
+.care-common span {
+  color: #aaa;
+  font-size: 18px;
+  line-height: 20px;
+}
+.chat-order-picker {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  background: #f5f5f5;
+}
+.picker-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.picker-heading > div {
+  flex: 1;
+}
+.picker-heading h3 {
+  font-size: 16px;
+  color: #333;
+  margin: 0;
+}
+.picker-heading p {
+  color: #888;
+  font-size: 12px;
+  margin: 5px 0 12px;
+}
+.picker-heading button {
+  color: #777;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.picker-search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  padding: 5px 7px;
+  border-radius: 5px;
+}
+.picker-search svg {
+  width: 18px;
+  height: 18px;
+  color: #999;
+  flex: none;
+}
+.picker-search input {
+  min-width: 0;
+  border: 0;
+  font-size: 13px;
+  padding: 6px 2px;
+}
+.picker-search button {
+  background: var(--shop-accent);
+  color: #fff;
+  padding: 6px 13px;
+  font-size: 12px;
+  flex: none;
+}
+.picker-order {
+  border: 1px solid #eee;
+  border-radius: 7px;
+  background: #fff;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.picker-order-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  padding: 10px 12px;
+  background: #fcfcfc;
+  border-bottom: 1px solid #f1f1f1;
+  color: #888;
+}
+.picker-order-top b {
+  font-weight: 400;
+  color: #a16644;
+}
+.picker-product {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 14px 12px;
+  background: #fff;
+  border-radius: 0;
+  border-bottom: 1px solid #f3f3f3;
+}
+.picker-product:last-child {
+  border-bottom: 0;
+}
+.picker-product .product-art {
+  width: 58px;
+  height: 58px;
+  border-radius: 5px;
+  flex: none;
+}
+.picker-product > span {
+  flex: 1;
+  min-width: 0;
+}
+.picker-product strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.picker-product small {
+  font-size: 11px;
+  color: #888;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.picker-product em {
+  color: var(--shop-accent);
+  font-size: 11px;
+  font-style: normal;
+  flex: none;
+}
+.picker-expand {
+  color: #666;
+  background: #fff;
+  font-size: 13px;
+  width: 100%;
+  padding: 13px;
+}
+.picker-empty {
+  padding: 36px 12px;
+  text-align: center;
+  color: #888;
+}
+.picker-empty > svg {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 12px;
+  color: #bbb;
+}
+.picker-empty h3 {
+  color: #555;
+  font-size: 15px;
+}
+.picker-empty p {
+  font-size: 12px;
+}
+.picker-empty button {
+  margin-top: 10px;
+}
+.picker-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 16px 0;
+  font-size: 12px;
+  color: #888;
+}
+.picker-pages button {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  color: #666;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+.picker-all {
+  display: block;
+  text-align: center;
+  padding: 15px 0;
+  font-size: 12px;
+  color: #777;
+}
+
+.send-row .plain {
+  color: #777;
+  background: transparent;
+}
+.chat-answer {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  color: #333;
+}
+.chat-answer p {
+  margin: 8px 0;
+  white-space: normal;
+}
+.chat-answer ul,
+.chat-answer ol {
+  padding-left: 22px;
+  margin: 8px 0;
+}
+.chat-answer ul {
+  list-style-type: disc;
+}
+.chat-answer ol {
+  list-style-type: decimal;
+}
+.chat-answer li {
+  padding: 2px 0;
+}
+.chat-answer strong {
+  font-weight: 600;
+}
+.chat-answer h1,
+.chat-answer h2,
+.chat-answer h3,
+.chat-answer h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 12px 0 6px;
+}
+.chat-answer blockquote {
+  margin: 10px 0;
+  padding-left: 10px;
+  border-left: 3px solid #ddd;
+  color: #777;
+}
+.chat-answer pre {
+  white-space: pre-wrap;
+  max-width: 100%;
+  font-size: 12px;
+  background: #f7f7f7;
 }
 .draft-field label {
   display: flex;

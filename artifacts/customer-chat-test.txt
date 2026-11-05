@@ -1,0 +1,1 @@
+{"status":"passed","code_commit":"ed1fa5840ac17e4d68fe3264bd7d14438dc11c4b","live_model":false,"benchmark":false,"checks":["real owned orders and SKU labels","search empty results","select item into new conversation","compact viewport input remains visible","desktop/mobile screenshots","temporary read failure and explicit retry","zero browser errors"]}

@@ -1,6 +1,18 @@
 import { SignalMark } from "./Stage";
+import { ShopIcon } from "./ShopNav";
+import { OrderPicker } from "./OrderPicker";
+const SafeAnswer = lazy(() =>
+  import("./SafeAnswer").then((m) => ({ default: m.SafeAnswer })),
+);
 import { Art, range } from "./Art";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  lazy,
+  Suspense,
+  type ReactNode,
+} from "react";
 import {
   money,
   type Me,
@@ -75,7 +87,7 @@ export function Modal({
           </span>
         )}
         <div>
-          <small>{drawer ? "SHIWU　/　SUPPORT" : "SHIWU MEMBERS"}</small>
+          <small>{drawer ? "商品咨询 · 订单与售后" : "拾物会员"}</small>
           <b>{drawer && name === "在线客服" ? "拾物在线客服" : name}</b>
         </div>
         <button className="dismiss" aria-label="关闭" onClick={onClose}>
@@ -98,15 +110,19 @@ export function Chat({
   context?: Enquiry;
   initialChat?: string;
 }) {
+  const [selectedContext, selectContext] = useState<Enquiry | undefined>(
+    context,
+  );
+  const [picking, setPicking] = useState(false);
   const storeKey =
     "aftercare:conversation:" +
     JSON.stringify([
       me.owner,
       me.shop,
-      context?.order,
-      context?.item,
-      context?.name,
-      context?.sku,
+      selectedContext?.order,
+      selectedContext?.item,
+      selectedContext?.name,
+      selectedContext?.sku,
     ]);
   const [chat, G] = useState(
       initialChat || sessionStorage.getItem(storeKey) || "",
@@ -185,7 +201,7 @@ export function Chat({
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
   }, [events, notice]);
-  const ctx = context && attached ? context : undefined;
+  const ctx = selectedContext && attached ? selectedContext : undefined;
   const label = ctx
     ? [
         ctx.order ? "订单 " + ctx.order : "商品咨询",
@@ -246,6 +262,13 @@ export function Chat({
     <div className="messenger">
       <div className="chat-controls">
         <span className="presence">拾物智能客服</span>
+        <button
+          disabled={busy}
+          onClick={() => setPicking((v) => !v)}
+          aria-expanded={picking}
+        >
+          选择订单
+        </button>
         <button onClick={() => Y(!history)} aria-expanded={history}>
           历史会话
         </button>
@@ -295,7 +318,23 @@ export function Chat({
           )}
         </div>
       )}
+      {picking && (
+        <OrderPicker
+          api={api}
+          me={me}
+          onClose={() => setPicking(false)}
+          onChoose={(value) => {
+            choose("");
+            selectContext(value);
+            A(true);
+            M("");
+            requestId.current = "";
+            setPicking(false);
+          }}
+        />
+      )}
       <div
+        hidden={picking}
         className="chat-feed"
         ref={feed}
         role="log"
@@ -304,7 +343,9 @@ export function Chat({
       >
         {!events.length && (
           <div className="welcome-care">
-            <small>SHIWU　/　SUPPORT</small>
+            <span className="care-greeting-icon">
+              <ShopIcon name="help" />
+            </span>
             <h3>{ctx?.item ? "这件商品怎么了？" : "你好，有什么可以帮你？"}</h3>
             <p>
               {ctx?.item
@@ -314,30 +355,42 @@ export function Chat({
                   : "可以查看购买记录、咨询政策，或跟进之前的申请。"}
             </p>
             <div className="service-shortcuts">
-              <button
-                onClick={() => {
-                  M(ctx?.item ? "这件商品能退吗？" : "怎么查询我的订单？");
-                  input.current?.focus();
-                }}
-              >
-                订单咨询 <span>↗</span>
+              <button disabled={busy} onClick={() => setPicking(true)}>
+                <ShopIcon name="orders" />
+                订单咨询
               </button>
-              <button
-                onClick={() => {
-                  M("帮我查一下售后进度");
-                  input.current?.focus();
-                }}
-              >
-                进度查询 <span>↗</span>
-              </button>
+              <a href="/returns">
+                <ShopIcon name="return" />
+                售后进度
+              </a>
               <a
                 href={
                   "/support" +
                   (ctx?.item ? "?item=" + encodeURIComponent(ctx.item) : "")
                 }
               >
-                维修、换货与其他服务 →
+                <ShopIcon name="repair" />
+                人工服务
               </a>
+            </div>
+            <div className="care-common">
+              <b>猜你想问</b>
+              {[
+                "退货需要满足什么条件？",
+                "商品有质量问题怎么办？",
+                "可以换货或维修吗？",
+              ].map((text) => (
+                <button
+                  key={text}
+                  onClick={() => {
+                    M(text);
+                    input.current?.focus();
+                  }}
+                >
+                  {text}
+                  <span>›</span>
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -371,15 +424,20 @@ export function Chat({
                     </time>
                   )}
                 </div>
-                <p>
-                  {e.kind === "user" &&
-                  String(e.body.message).startsWith("正在咨询：") &&
-                  String(e.body.message).includes("\n")
-                    ? String(e.body.message).slice(
-                        String(e.body.message).indexOf("\n") + 1,
-                      )
-                    : content}
-                </p>
+                {e.kind === "assistant" ? (
+                  <Suspense fallback={<p>{content}</p>}>
+                    <SafeAnswer text={content} />
+                  </Suspense>
+                ) : (
+                  <p>
+                    {String(e.body.message).startsWith("正在咨询：") &&
+                    String(e.body.message).includes("\n")
+                      ? String(e.body.message).slice(
+                          String(e.body.message).indexOf("\n") + 1,
+                        )
+                      : content}
+                  </p>
+                )}
               </div>
             );
           }
@@ -497,7 +555,7 @@ export function Chat({
                       input.current?.focus();
                     }}
                   >
-                    {l.title} · {l.sku}
+                    {l.title} · {l.variant_label || l.sku}
                   </button>
                 ))}
               </details>
@@ -509,7 +567,7 @@ export function Chat({
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">{error}</p>}
       </div>
-      <div className="compose">
+      <div className="compose" hidden={picking}>
         {!me.model_ready && (
           <p className="hint">智能客服暂未配置，可转人工处理。</p>
         )}
