@@ -16,6 +16,8 @@ async def fetch(path, **params):
             base_url="http://127.0.0.1:18785", trust_env=False, timeout=8
         ) as client:
             response = await client.get(path, params=params)
+            if response.status_code == 404:
+                raise HTTPException(404, "商品不存在或已下架")
             response.raise_for_status()
             result = response.json(parse_float=Decimal)
             if result.get("code") != 200:

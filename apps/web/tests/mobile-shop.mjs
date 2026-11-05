@@ -48,7 +48,10 @@ try {
     .locator(".category-bar")
     .getByRole("button", { name: "居家用品", exact: true })
     .click();
-  await expect(page.locator(".product-grid article")).toHaveCount(3);
+  await expect(page.locator(".product-grid article")).toHaveCount(24);
+  await expect(page.locator(".product-grid article").first()).toContainText(
+    "居家用品",
+  );
   await page
     .locator(".category-bar")
     .getByRole("button", { name: "全部", exact: true })
