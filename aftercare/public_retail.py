@@ -33,6 +33,9 @@ def run():
             assert any(n.endswith(".xlsx") for n in archive.namelist())
         temporary.replace(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    expected = ROOT / "data/manifests/uci-online-retail.json"
+    if expected.exists() and json.loads(expected.read_text())["sha256"] != digest:
+        raise RuntimeError("公开数据下载指纹与已提交版本不同，请核对来源版本。")
     with ZipFile(path) as package:
         name = next(n for n in package.namelist() if n.endswith(".xlsx"))
         with ZipFile(io.BytesIO(package.read(name))) as workbook:
