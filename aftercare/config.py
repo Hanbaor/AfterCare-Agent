@@ -13,6 +13,7 @@ ROLE_KEYS = {
         "LLM_ENABLE_THINKING",
         "MODEL_ATTEMPTS",
         "MODEL_TOKENS",
+        "MODEL_MIN_INTERVAL",
     },
     "mcp_service": {
         "PGPASSWORD",

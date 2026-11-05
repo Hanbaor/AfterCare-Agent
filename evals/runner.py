@@ -358,6 +358,7 @@ async def campaign(split, variant, repeat):
         evaluated_code_commit=code,
         workspace="clean",
         parallelism=parallelism,
+        model_min_interval=float(os.getenv("MODEL_MIN_INTERVAL", "0")),
         model=required("LLM_MODEL"),
         split=split,
         variant=variant,

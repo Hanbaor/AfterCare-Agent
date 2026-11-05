@@ -92,10 +92,23 @@ async def completion(messages, tools):
     reserve = len(json.dumps(body, ensure_ascii=False).encode()) + 1024
     if reserve > 65000:
         raise ValueError("当前上下文超过预算")
+    interval = max(0, min(30, float(os.getenv("MODEL_MIN_INTERVAL", "0"))))
+    wait_seconds = 0.0
     with db() as c:
         c.execute(
             "INSERT INTO model_budget(campaign) VALUES('project-v1') ON CONFLICT DO NOTHING"
         )
+        if interval:
+            reservation = c.execute(
+                "SELECT greatest(0,extract(epoch FROM next_call_at-now())) delay FROM model_budget WHERE campaign='project-v1' FOR UPDATE"
+            ).fetchone()
+            wait_seconds = float(reservation["delay"])
+            if wait_seconds > 30:
+                raise ModelRateLimited("智能客服正在处理较多请求，请稍后再试。")
+            c.execute(
+                "UPDATE model_budget SET next_call_at=greatest(now(),next_call_at)+%s*interval '1 second' WHERE campaign='project-v1'",
+                (interval,),
+            )
         if not c.execute(
             "UPDATE model_budget SET attempts=attempts+1,tokens=tokens+%s WHERE campaign='project-v1' AND attempts<%s AND tokens+%s<=%s AND (retry_at IS NULL OR retry_at<=now()) RETURNING attempts",
             (
@@ -115,6 +128,8 @@ async def completion(messages, tools):
             "INSERT INTO usage_attempt(task,model,tokens) VALUES(%s,%s,%s) RETURNING id",
             (model_task.get(), model, reserve),
         ).fetchone()["id"]
+    if wait_seconds:
+        await asyncio.sleep(wait_seconds)
     async with httpx.AsyncClient(timeout=40) as http:
         res = await http.post(
             base + "/chat/completions",
