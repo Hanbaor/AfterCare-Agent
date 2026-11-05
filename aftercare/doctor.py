@@ -81,8 +81,26 @@ def run():
     async def discover():
         async with client("demo1", shop) as sdk:
             tools = (await sdk.list_tools()).tools
-            assert len(tools) == 11
-            return len(tools)
+            required = {
+                "get_shop_capabilities",
+                "search_orders",
+                "get_order",
+                "search_after_sales_policy",
+                "check_return_eligibility",
+                "list_after_sales",
+                "prepare_return_application",
+                "get_action",
+                "commit_return_application",
+                "get_after_sales_application",
+                "create_handoff",
+                "create_service_request",
+                "list_service_requests",
+                "get_service_request",
+            }
+            missing = required - {tool.name for tool in tools}
+            if missing:
+                raise ValueError("缺少业务工具：" + ", ".join(sorted(missing)))
+            return {"count": len(tools), "required_present": True}
 
     check("MCP 工具发现", lambda: asyncio.run(discover()))
     if not all(os.getenv(k) for k in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")):
