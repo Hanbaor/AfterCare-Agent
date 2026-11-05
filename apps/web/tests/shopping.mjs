@@ -3,7 +3,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../../..");
 const manual = process.argv.includes("--form");
-const dir = process.env.SHOP_SCREEN_DIR || path.join(root,manual ? ".runtime/studio-form-screens" : "artifacts/screens/shopping");
+const dir =
+  process.env.SHOP_SCREEN_DIR ||
+  path.join(
+    root,
+    manual ? ".runtime/studio-form-screens" : "artifacts/screens/shopping",
+  );
 mkdirSync(dir, { recursive: true });
 const base = "http://localhost:8780";
 const browser = await chromium.launch();

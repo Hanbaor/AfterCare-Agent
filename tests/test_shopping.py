@@ -55,7 +55,23 @@ def test_stock_price_cart_conflict_and_double_checkout():
         assert receipts[0] == receipts[1] and a.get(url).json()["lines"] == []
         order = receipts[0]["order_ref"]
         assert b.post(f"/api/shopping/pickup/{order}", json={}).status_code == 404
+        assert b.get("/api/shopping/orders").json()["total"] == 0
+        waiting = a.get("/api/shopping/orders", params={"state": "pickup"}).json()
+        assert waiting["total"] == 1 and waiting["items"][0]["amount_cents"] == 10600
+        assert len(waiting["items"][0]["items"]) == 1
+        assert (
+            a.get("/api/shopping/orders", params={"state": "completed"}).json()["total"]
+            == 0
+        )
         assert a.post(f"/api/shopping/pickup/{order}", json={}).is_success
+        assert (
+            a.get("/api/shopping/orders", params={"state": "completed"}).json()["total"]
+            == 1
+        )
+        assert (
+            a.get("/api/shopping/orders", params={"state": "pickup"}).json()["total"]
+            == 0
+        )
         detail = a.post("/api/tools/get_order", json={"order_ref": order}).json()
         assert detail["status"] == "已完成" and len(detail["items"]) == 1
         quote = a.post(
