@@ -54,7 +54,7 @@ def dsh():
             "create_service_request",
             "list_service_requests",
             "get_service_request",
-        } <= set(names)
+        } <= {name.removeprefix("mcp__aftercare__") for name in names}
         TRACE.append({"host_pid": p.pid, "tools": names})
 
         def invoke(name, **args):
