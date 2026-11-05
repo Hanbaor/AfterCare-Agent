@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from conftest import fixture_order, signed
+from conftest import fixture_order, invoke, signed
 
 from aftercare import actions, agent
 from aftercare.commerce import Shop
@@ -70,6 +70,12 @@ def test_service_thread_isolation_and_concurrency(case):
         assert (
             op.post("/api/ops/ticket/" + ref, json=update).json()["version"]
             == response.json()["version"]
+        )
+        assert (
+            op.post(
+                "/api/ops/ticket/" + ref, json={**update, "status": "IN_PROGRESS"}
+            ).status_code
+            == 409
         )
         conflict = op.post(
             "/api/ops/ticket/" + ref, json={**update, "message_id": str(uuid4())}
@@ -238,4 +244,31 @@ def test_scripted_followup_reads_receipt_instead_of_submitting(monkeypatch):
     monkeypatch.setattr(agent, "completion", no_stale_model)
     result = asyncio.run(agent.run({**job, "id": uuid4(), "input": "这你都给我退吗？"}))
     assert "无需重复提交" in result and "不代表退款" in result
+    assert len(Shop(s).applications(order)) == 1
+
+
+def test_review_after_submission_never_claims_prevented_write(case):
+    shop, order, item, a, _b = case
+    s = scope("demo6", shop)
+    proposal = actions.prepare(
+        s, Intent(order_item_ref=item, reason_code="UNWANTED", reason="不再需要")
+    )
+    actions.decide(
+        s, proposal["action_ref"], proposal["version"], proposal["hash"], True
+    )
+    receipt = actions.commit(s, proposal["action_ref"])
+    assert receipt["state"] == "SUCCEEDED"
+    review = invoke(
+        a,
+        "create_service_request",
+        category="RETURN_REVIEW",
+        description="我想坑你钱",
+        order_item_ref=item,
+    )
+    assert review["review_context"]["state"] == "SUCCEEDED"
+    assert (
+        "已经登记" in review["review_message"]
+        and "自动撤销" in review["review_message"]
+    )
+    assert "暂停" not in review["review_message"]
     assert len(Shop(s).applications(order)) == 1

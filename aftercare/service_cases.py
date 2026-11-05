@@ -63,6 +63,16 @@ def public(c, row, internal=False):
     result.update(ticket_ref=str(row["id"]), messages=messages, item=row["item"])
     # Only the verified product summary is customer-facing, not operator notes or raw snapshots.
     result["product"] = row["facts"].get("product")
+    if row["category"] == "RETURN_REVIEW":
+        context = (
+            c.execute(
+                "SELECT state,application FROM action WHERE owner=%s AND shop=%s AND item=%s ORDER BY version DESC LIMIT 1",
+                (row["owner"], row["shop"], row["item"]),
+            ).fetchone()
+            or {}
+        )
+        result["review_context"] = context
+        result["review_message"] = review_message(context)
     if internal:
         result.update(
             facts=row["facts"], owner=row["owner"], shop=row["shop"], note=row["note"]
@@ -166,11 +176,21 @@ def review_hold(c, s, item):
     ).fetchone()
 
 
-def review_result(row):
+def review_message(context):
+    if context.get("state") == "SUCCEEDED":
+        return "原退货申请已经登记，不会在这里自动撤销。新增原因已交人工核查，请在服务记录补充商品情况；申请登记不代表退款获批或到账。"
+    if context.get("state") in ("SUBMITTING", "UNKNOWN", "NEEDS_REVIEW"):
+        return "原行动的提交结果仍需核对，不能断言尚未提交。已登记人工核查，请勿重复申请，并在服务记录补充情况。"
+    return "这段原因需要人工核实，已暂停自动生成和提交新的退货申请。请在服务记录补充商品实际情况；人工核查不代表拒绝或批准退款。"
+
+
+def review_result(row, c):
+    if "review_message" not in row:
+        row = public(c, row)
     return {
         "state": "HUMAN_REVIEW",
         "ticket_ref": str(row["id"]),
-        "message": "这段原因需要人工核实，已暂停自动生成和提交退货申请。请在服务记录补充商品实际情况；人工核查不代表退款已获批准。",
+        "message": row["review_message"],
     }
 
 

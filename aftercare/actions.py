@@ -75,10 +75,10 @@ def prepare(s, intent):
                 facts={"product": q.model_dump()},
                 c=c,
             )
-            return service_cases.review_result(review)
+            return service_cases.review_result(review, c)
         hold = service_cases.review_hold(c, s, item)
         if hold:
-            return service_cases.review_result(hold)
+            return service_cases.review_result(hold, c)
         if not q.eligible:
             raise BusinessError(
                 q.decision, "当前明细无法申请：" + q.decision, "查询已有售后或联系人工"

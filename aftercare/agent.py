@@ -243,9 +243,10 @@ def grounded_reply(text, evidence, item_question=""):
     if service:
         if service.get("category") == "RETURN_REVIEW":
             return (
-                "你这段描述需要进一步核实。已暂停自动生成和提交退货申请，并登记人工核查工单 "
+                service["review_message"]
+                + " 人工核查工单 "
                 + str(service["ticket_ref"])
-                + "。请在「服务记录」补充商品实际情况；这不代表拒绝或批准退款。"
+                + "。"
             )
         return (
             "服务诉求已登记，工单号 "

@@ -70,9 +70,9 @@ def main():
                         pass
                     time.sleep(0.5)
 
-                def run(prompt):
+                def run(prompt, resume=None):
                     out = subprocess.run(
-                        cmd + [prompt],
+                        cmd + (["--session-id", resume] if resume else []) + [prompt],
                         cwd=work,
                         env=env,
                         capture_output=True,
@@ -104,13 +104,32 @@ def main():
                 run(
                     f"请通过工具查询订单号 QA{order} 并获取明细，蓝色耳机右侧无声，请准备这条明细的整项退货方案。暂时不要提交。"
                 )
+                clarification_used = False
                 with db() as c:
                     row = c.execute(
                         "SELECT * FROM action WHERE owner='demo6' AND shop='mall' AND item=%s ORDER BY created DESC LIMIT 1",
                         (item,),
                     ).fetchone()
+                if not row:
+                    # One bounded user clarification in the same persisted DSH session.
+                    # No tool is selected by this driver and no expected item reference is provided.
+                    session_id = next(
+                        e["sessionId"]
+                        for e in reversed(events)
+                        if e.get("type") == "session"
+                    )
+                    clarification_used = True
+                    run(
+                        "退货原因是质量问题，详细说明就是蓝色耳机右侧无声。请按刚才查到的那一项准备整项退货申请方案，先不要提交。",
+                        resume=session_id,
+                    )
+                    with db() as c:
+                        row = c.execute(
+                            "SELECT * FROM action WHERE owner='demo6' AND shop='mall' AND item=%s ORDER BY created DESC LIMIT 1",
+                            (item,),
+                        ).fetchone()
                 assert row and row["state"] == "WAITING_APPROVAL", (
-                    "DSH did not prepare a proposal"
+                    "DSH did not prepare a proposal after one user clarification"
                 )
                 ref = str(row["id"])
                 p = user.get("/api/confirm/" + ref).json()
@@ -145,6 +164,7 @@ def main():
                         {
                             "code_commit": code_commit,
                             "status": "passed",
+                            "user_clarifications": int(clarification_used),
                             "model": "Qwen/Qwen3-8B",
                             "host": "DSH headless",
                             "order": order,
