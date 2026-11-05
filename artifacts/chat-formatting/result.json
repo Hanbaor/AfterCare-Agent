@@ -6,6 +6,9 @@
     "bold and lists rendered",
     "no raw HTML execution",
     "no model-generated image fetch",
-    "model-generated navigation rendered as text"
+    "model-generated navigation rendered as text",
+    "async content scrolls to latest",
+    "new reply preserves customer reading position",
+    "explicit return-to-latest works"
   ]
 }

@@ -139,10 +139,20 @@ export function Chat({
     [attached, A] = useState(true);
   const [drafting, setDrafting] = useState(false),
     [reasonCode, reasonTo] = useState("QUALITY");
+  const contentFeed = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const [showLatest, setShowLatest] = useState(false);
+  function latest() {
+    following.current = true;
+    setShowLatest(false);
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }
   const feed = useRef<HTMLDivElement>(null),
     input = useRef<HTMLTextAreaElement>(null),
     requestId = useRef("");
   function choose(id: string, remember = true) {
+    following.current = true;
+    setShowLatest(false);
     setDrafting(false);
     G(id);
     V([]);
@@ -199,8 +209,19 @@ export function Chat({
     };
   }, [chat]);
   useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+    if (following.current) latest();
+    else if (events.length) setShowLatest(true);
   }, [events, notice]);
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      // Markdown/chip expansion and virtual-keyboard changes can resize after React's effect.
+      if (following.current && feed.current)
+        feed.current.scrollTop = feed.current.scrollHeight;
+    });
+    if (contentFeed.current) observer.observe(contentFeed.current);
+    if (feed.current) observer.observe(feed.current);
+    return () => observer.disconnect();
+  }, []);
   const ctx = selectedContext && attached ? selectedContext : undefined;
   const label = ctx
     ? [
@@ -213,6 +234,7 @@ export function Chat({
     : "";
   async function send() {
     if (!msg.trim() || busy || (!drafting && !me.model_ready)) return;
+    following.current = true;
     B(true);
     E("");
     N("");
@@ -258,6 +280,7 @@ export function Chat({
       B(false);
     }
   }
+  const shownPolicies = new Set<string>();
   return (
     <div className="messenger">
       <div className="chat-controls">
@@ -340,233 +363,261 @@ export function Chat({
         role="log"
         aria-label="客服消息"
         aria-live="polite"
+        onScroll={() => {
+          const el = feed.current;
+          if (!el) return;
+          const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
+          following.current = nearEnd;
+          if (nearEnd) setShowLatest(false);
+        }}
       >
-        {!events.length && (
-          <div className="welcome-care">
-            <span className="care-greeting-icon">
-              <ShopIcon name="help" />
-            </span>
-            <h3>{ctx?.item ? "这件商品怎么了？" : "你好，有什么可以帮你？"}</h3>
-            <p>
-              {ctx?.item
-                ? "已经带上你的订单和规格，直接描述问题就好。"
-                : ctx
-                  ? "可以问我这件商品的售后政策，也可以到订单里选已购商品。"
-                  : "可以查看购买记录、咨询政策，或跟进之前的申请。"}
-            </p>
-            <div className="service-shortcuts">
-              <button disabled={busy} onClick={() => setPicking(true)}>
-                <ShopIcon name="orders" />
-                订单咨询
-              </button>
-              <a href="/returns">
-                <ShopIcon name="return" />
-                售后进度
-              </a>
-              <a
-                href={
-                  "/support" +
-                  (ctx?.item ? "?item=" + encodeURIComponent(ctx.item) : "")
-                }
-              >
-                <ShopIcon name="repair" />
-                人工服务
-              </a>
-            </div>
-            <div className="care-common">
-              <b>猜你想问</b>
-              {[
-                "退货需要满足什么条件？",
-                "商品有质量问题怎么办？",
-                "可以换货或维修吗？",
-              ].map((text) => (
-                <button
-                  key={text}
-                  onClick={() => {
-                    M(text);
-                    input.current?.focus();
-                  }}
-                >
-                  {text}
-                  <span>›</span>
+        <div ref={contentFeed}>
+          {!events.length && (
+            <div className="welcome-care">
+              <span className="care-greeting-icon">
+                <ShopIcon name="help" />
+              </span>
+              <h3>
+                {ctx?.item ? "这件商品怎么了？" : "你好，有什么可以帮你？"}
+              </h3>
+              <p>
+                {ctx?.item
+                  ? "已经带上你的订单和规格，直接描述问题就好。"
+                  : ctx
+                    ? "可以问我这件商品的售后政策，也可以到订单里选已购商品。"
+                    : "可以查看购买记录、咨询政策，或跟进之前的申请。"}
+              </p>
+              <div className="service-shortcuts">
+                <button disabled={busy} onClick={() => setPicking(true)}>
+                  <ShopIcon name="orders" />
+                  订单咨询
                 </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {events.map((e) => {
-          const d = e.body.result?.data;
-          if (!["user", "assistant", "tool"].includes(e.kind)) return null;
-          if (e.kind !== "tool") {
-            let content = String(e.body.message || "");
-            if (e.kind === "assistant") {
-              for (const event of events) {
-                const url = event.body.result?.data?.confirmation_url;
-                if (url && content.includes(url))
-                  content = content
-                    .replace(url, "上方方案卡")
-                    .replace("核对：上方方案卡", "核对上方方案卡");
-              }
-            }
-            return (
-              <div
-                key={e.id}
-                className={"bubble " + (e.kind === "user" ? "mine" : "")}
-              >
-                <div className="byline">
-                  <small>{e.kind === "user" ? "我" : "售后助手"}</small>
-                  {e.created && (
-                    <time>
-                      {new Date(e.created).toLocaleTimeString("zh-CN", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </time>
-                  )}
-                </div>
-                {e.kind === "assistant" ? (
-                  <Suspense fallback={<p>{content}</p>}>
-                    <SafeAnswer text={content} />
-                  </Suspense>
-                ) : (
-                  <p>
-                    {String(e.body.message).startsWith("正在咨询：") &&
-                    String(e.body.message).includes("\n")
-                      ? String(e.body.message).slice(
-                          String(e.body.message).indexOf("\n") + 1,
-                        )
-                      : content}
-                  </p>
-                )}
-              </div>
-            );
-          }
-          if (
-            [
-              "create_handoff",
-              "create_service_request",
-              "prepare_return_application",
-            ].includes(e.body.name) &&
-            d?.ticket_ref
-          )
-            return (
-              <div className="action-bubble" key={e.id}>
-                <small>人工服务工单</small>
-                <b>已进入客服队列</b>
-                <span>工单号 {d.ticket_ref}</span>
-                <a href={"/support?ticket=" + encodeURIComponent(d.ticket_ref)}>
-                  查看回复 / 补充说明 →
+                <a href="/returns">
+                  <ShopIcon name="return" />
+                  售后进度
                 </a>
-              </div>
-            );
-          if (e.body.name === "check_return_eligibility" && d)
-            return (
-              <div className="quote-card" key={e.id}>
-                <small>商城核验 · 本次查询</small>
-                <strong>
-                  {d.title} · {d.variant_label || d.sku}
-                </strong>
-                <span>
-                  购买 {d.quantity} 件 · 整项参考金额 {money(d.amount_cents)}
-                </span>
-                <b>
-                  {d.eligible ? "符合整项退货条件" : "当前不符合整项退货条件"}
-                </b>
-              </div>
-            );
-          if (e.body.name === "search_after_sales_policy" && Array.isArray(d))
-            return (
-              <details key={e.id} className="evidence">
-                <summary>查看引用的商家条款（{d.length}）</summary>
-                {d.map((p: Row) => (
-                  <p key={p.clause}>
-                    <b>{p.title}</b> · {p.version} / {p.clause}
-                    <br />
-                    {p.body}
-                  </p>
-                ))}
-              </details>
-            );
-          if (
-            d?.confirmation_url &&
-            e.body.name === "prepare_return_application"
-          )
-            return (
-              <div key={e.id} className="action-bubble">
-                <small>退货申请方案　/　v{d.version}</small>
-                <b>
-                  {d.proposal?.title} · {d.proposal?.quantity} 件
-                </b>
-                <span className="card-amount">
-                  整项参考金额{" "}
-                  <strong>{money(d.proposal?.amount_cents)}</strong>
-                </span>
                 <a
                   href={
-                    "/confirm/" +
-                    d.action_ref +
-                    "?chat=" +
-                    encodeURIComponent(chat)
+                    "/support" +
+                    (ctx?.item ? "?item=" + encodeURIComponent(ctx.item) : "")
                   }
                 >
-                  打开确认页 →
+                  <ShopIcon name="repair" />
+                  人工服务
                 </a>
               </div>
-            );
-          if (
-            e.body.name === "search_orders" &&
-            Array.isArray(d) &&
-            d.length > 0
-          )
-            return (
-              <details key={e.id} className="evidence">
-                <summary>相关订单（{d.length}）</summary>
-                {d.map((o: Row) => (
+              <div className="care-common">
+                <b>猜你想问</b>
+                {[
+                  "退货需要满足什么条件？",
+                  "商品有质量问题怎么办？",
+                  "可以换货或维修吗？",
+                ].map((text) => (
                   <button
-                    key={o.order_ref}
-                    className="quiet"
+                    key={text}
                     onClick={() => {
-                      M("我选择订单 " + o.order_sn);
+                      M(text);
                       input.current?.focus();
                     }}
                   >
-                    {o.order_sn} · {o.status}
+                    {text}
+                    <span>›</span>
                   </button>
                 ))}
-              </details>
-            );
-          if (e.body.name === "get_order" && d?.items)
-            return (
-              <details key={e.id} className="evidence">
-                <summary>订单中的商品</summary>
-                {d.items.map((l: Row) => (
-                  <button
-                    className="quiet"
-                    key={l.order_item_ref}
-                    onClick={() => {
-                      M(
-                        "我选择 " +
-                          l.title +
-                          "，规格 " +
-                          l.sku +
-                          "，商品项 " +
-                          l.order_item_ref,
-                      );
-                      input.current?.focus();
-                    }}
+              </div>
+            </div>
+          )}
+          {events.map((e) => {
+            if (e.kind === "user") shownPolicies.clear();
+            const d = e.body.result?.data;
+            if (!["user", "assistant", "tool"].includes(e.kind)) return null;
+            if (e.kind !== "tool") {
+              let content = String(e.body.message || "");
+              if (e.kind === "assistant") {
+                for (const event of events) {
+                  const url = event.body.result?.data?.confirmation_url;
+                  if (url && content.includes(url))
+                    content = content
+                      .replace(url, "上方方案卡")
+                      .replace("核对：上方方案卡", "核对上方方案卡");
+                }
+              }
+              return (
+                <div
+                  key={e.id}
+                  className={"bubble " + (e.kind === "user" ? "mine" : "")}
+                >
+                  <div className="byline">
+                    <small>{e.kind === "user" ? "我" : "售后助手"}</small>
+                    {e.created && (
+                      <time>
+                        {new Date(e.created).toLocaleTimeString("zh-CN", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </time>
+                    )}
+                  </div>
+                  {e.kind === "assistant" ? (
+                    <Suspense fallback={<p>{content}</p>}>
+                      <SafeAnswer text={content} />
+                    </Suspense>
+                  ) : (
+                    <p>
+                      {String(e.body.message).startsWith("正在咨询：") &&
+                      String(e.body.message).includes("\n")
+                        ? String(e.body.message).slice(
+                            String(e.body.message).indexOf("\n") + 1,
+                          )
+                        : content}
+                    </p>
+                  )}
+                </div>
+              );
+            }
+            if (
+              [
+                "create_handoff",
+                "create_service_request",
+                "prepare_return_application",
+              ].includes(e.body.name) &&
+              d?.ticket_ref
+            )
+              return (
+                <div className="action-bubble" key={e.id}>
+                  <small>人工服务工单</small>
+                  <b>已进入客服队列</b>
+                  <span>工单号 {d.ticket_ref}</span>
+                  <a
+                    href={"/support?ticket=" + encodeURIComponent(d.ticket_ref)}
                   >
-                    {l.title} · {l.variant_label || l.sku}
-                  </button>
-                ))}
-              </details>
-            );
-          return null;
-        })}
-        {waiting && <small role="status">客服正在核对，请稍候…</small>}
-        {reconnecting && <small role="status">正在重新连接会话…</small>}
-        {notice && <p role="status">{notice}</p>}
-        {error && <p role="alert">{error}</p>}
+                    查看回复 / 补充说明 →
+                  </a>
+                </div>
+              );
+            if (e.body.name === "check_return_eligibility" && d)
+              return (
+                <div className="quote-card" key={e.id}>
+                  <small>商城核验 · 本次查询</small>
+                  <strong>
+                    {d.title} · {d.variant_label || d.sku}
+                  </strong>
+                  <span>
+                    购买 {d.quantity} 件 · 整项参考金额 {money(d.amount_cents)}
+                  </span>
+                  <b>
+                    {d.eligible ? "符合整项退货条件" : "当前不符合整项退货条件"}
+                  </b>
+                </div>
+              );
+            if (
+              e.body.name === "search_after_sales_policy" &&
+              Array.isArray(d)
+            ) {
+              const signature = JSON.stringify(
+                d.map((p) => [p.clause, p.version, p.body]),
+              );
+              if (shownPolicies.has(signature)) return null;
+              shownPolicies.add(signature);
+              return (
+                <details key={e.id} className="evidence">
+                  <summary>查看引用的商家条款（{d.length}）</summary>
+                  {d.map((p: Row) => (
+                    <p key={p.clause}>
+                      <b>{p.title}</b> · {p.version} / {p.clause}
+                      <br />
+                      {p.body}
+                    </p>
+                  ))}
+                </details>
+              );
+            }
+            if (
+              d?.confirmation_url &&
+              e.body.name === "prepare_return_application"
+            )
+              return (
+                <div key={e.id} className="action-bubble">
+                  <small>退货申请方案　/　v{d.version}</small>
+                  <b>
+                    {d.proposal?.title} · {d.proposal?.quantity} 件
+                  </b>
+                  <span className="card-amount">
+                    整项参考金额{" "}
+                    <strong>{money(d.proposal?.amount_cents)}</strong>
+                  </span>
+                  <a
+                    href={
+                      "/confirm/" +
+                      d.action_ref +
+                      "?chat=" +
+                      encodeURIComponent(chat)
+                    }
+                  >
+                    打开确认页 →
+                  </a>
+                </div>
+              );
+            if (
+              e.body.name === "search_orders" &&
+              Array.isArray(d) &&
+              d.length > 0
+            )
+              return (
+                <details key={e.id} className="evidence">
+                  <summary>相关订单（{d.length}）</summary>
+                  {d.map((o: Row) => (
+                    <button
+                      key={o.order_ref}
+                      className="quiet"
+                      onClick={() => {
+                        M("我选择订单 " + o.order_sn);
+                        input.current?.focus();
+                      }}
+                    >
+                      {o.order_sn} · {o.status}
+                    </button>
+                  ))}
+                </details>
+              );
+            if (e.body.name === "get_order" && d?.items)
+              return (
+                <details key={e.id} className="evidence">
+                  <summary>订单中的商品</summary>
+                  {d.items.map((l: Row) => (
+                    <button
+                      className="quiet"
+                      key={l.order_item_ref}
+                      onClick={() => {
+                        M(
+                          "我选择 " +
+                            l.title +
+                            "，规格 " +
+                            l.sku +
+                            "，商品项 " +
+                            l.order_item_ref,
+                        );
+                        input.current?.focus();
+                      }}
+                    >
+                      {l.title} · {l.variant_label || l.sku}
+                    </button>
+                  ))}
+                </details>
+              );
+            return null;
+          })}
+          {waiting && <small role="status">客服正在核对，请稍候…</small>}
+          {reconnecting && <small role="status">正在重新连接会话…</small>}
+          {notice && <p role="status">{notice}</p>}
+          {error && <p role="alert">{error}</p>}
+        </div>
       </div>
+      {showLatest && !picking && (
+        <button className="chat-latest" onClick={latest}>
+          回到最新消息 ↓
+        </button>
+      )}
       <div className="compose" hidden={picking}>
         {!me.model_ready && (
           <p className="hint">智能客服暂未配置，可转人工处理。</p>

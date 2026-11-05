@@ -1198,6 +1198,20 @@ button.quiet {
   font-size: 11px;
   padding: 4px 9px;
 }
+.chat-latest {
+  align-self: center;
+  flex: none;
+  border-radius: 16px;
+  padding: 5px 13px;
+  margin: 5px 0;
+  background: #fff;
+  border: 1px solid #edd8cf;
+  color: var(--shop-accent);
+  font-size: 12px;
+}
+.chat-feed {
+  overflow-anchor: none;
+}
 .chat-feed[hidden],
 .compose[hidden] {
   display: none;

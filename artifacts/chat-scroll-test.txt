@@ -1,0 +1,1 @@
+{"status":"passed","model_calls":0,"fixture":"scripted persisted assistant message","checks":["bold and lists rendered","no raw HTML execution","no model-generated image fetch","model-generated navigation rendered as text","async content scrolls to latest","new reply preserves customer reading position","explicit return-to-latest works"]}

@@ -1,0 +1,143 @@
+[
+  {
+    "id": 2213,
+    "kind": "user",
+    "body": {
+      "message": "这件耳机想退货，可以吗？先帮我查一下退货条件，暂时不要替我提交申请。"
+    },
+    "created": "2026-11-05T12:54:41.289968+00:00"
+  },
+  {
+    "id": 2214,
+    "kind": "tool",
+    "body": {
+      "ms": 1379,
+      "name": "check_return_eligibility",
+      "result": {
+        "ok": true,
+        "data": {
+          "sku": "AC-SKU-01",
+          "title": "无线耳机",
+          "decision": "ELIGIBLE",
+          "eligible": true,
+          "quantity": 1,
+          "order_ref": "109639720185929",
+          "amount_cents": 5100,
+          "rule_version": "demo-v1",
+          "variant_label": "雾银灰",
+          "order_item_ref": "1096397201859029"
+        },
+        "error": null,
+        "trace_id": "553562d8-c143-43bd-b7cf-82b52ffa58f4",
+        "observed_at": "2026-11-05T12:54:43.539930Z"
+      },
+      "arguments": {
+        "order_item_ref": "1096397201859029"
+      }
+    },
+    "created": "2026-11-05T12:54:44.360106+00:00"
+  },
+  {
+    "id": 2215,
+    "kind": "tool",
+    "body": {
+      "ms": 1998,
+      "name": "search_after_sales_policy",
+      "result": {
+        "ok": true,
+        "data": [
+          {
+            "doc": "P01",
+            "body": "顾客确认收货后 7 天内可以申请退货。按收货时间核算，订单创建日期仅用于查找。",
+            "shop": "mall",
+            "title": "申请窗口",
+            "clause": "P01-1",
+            "version": "demo-v1",
+            "category": "*"
+          },
+          {
+            "doc": "P06",
+            "body": "说明商品问题或退货原因，例如耳机一侧无声。缺少描述时先补充，原因应与实际商品项一致。",
+            "shop": "mall",
+            "title": "商品问题与原因",
+            "clause": "P06-1",
+            "version": "demo-v1",
+            "category": "*"
+          },
+          {
+            "doc": "P02",
+            "body": "演示商店允许对有订单明细的实物商品提出退货申请。未付款、未收货和关闭的订单不能办理。",
+            "shop": "mall",
+            "title": "商品与办理范围",
+            "clause": "P02-1",
+            "version": "demo-v1",
+            "category": "*"
+          }
+        ],
+        "error": null,
+        "trace_id": "b3b92682-c40d-4914-bb62-2bcce36891c1",
+        "observed_at": "2026-11-05T12:54:46.349884Z"
+      },
+      "arguments": {
+        "order_item_ref": "1096397201859029"
+      }
+    },
+    "created": "2026-11-05T12:54:46.367247+00:00"
+  },
+  {
+    "id": 2216,
+    "kind": "tool",
+    "body": {
+      "ms": 101,
+      "name": "search_after_sales_policy",
+      "result": {
+        "ok": true,
+        "data": [
+          {
+            "doc": "P01",
+            "body": "顾客确认收货后 7 天内可以申请退货。按收货时间核算，订单创建日期仅用于查找。",
+            "shop": "mall",
+            "title": "申请窗口",
+            "clause": "P01-1",
+            "version": "demo-v1",
+            "category": "*"
+          },
+          {
+            "doc": "P03",
+            "body": "一次选择一条订单明细，退回该明细的全部购买数量。不同规格的同名商品按 SKU 分开办理。",
+            "shop": "mall",
+            "title": "整项退货数量",
+            "clause": "P03-1",
+            "version": "demo-v1",
+            "category": "*"
+          },
+          {
+            "doc": "P02",
+            "body": "演示商店允许对有订单明细的实物商品提出退货申请。未付款、未收货和关闭的订单不能办理。",
+            "shop": "mall",
+            "title": "商品与办理范围",
+            "clause": "P02-1",
+            "version": "demo-v1",
+            "category": "*"
+          }
+        ],
+        "error": null,
+        "trace_id": "788929db-2e9e-4f40-a362-367f0c0bf0f5",
+        "observed_at": "2026-11-05T12:54:55.865449Z"
+      },
+      "arguments": {
+        "order_item_ref": "1096397201859029"
+      }
+    },
+    "created": "2026-11-05T12:54:55.877341+00:00"
+  },
+  {
+    "id": 2217,
+    "kind": "assistant",
+    "body": {
+      "status": "DONE",
+      "message": "你买的无线耳机（雾银灰）共 1 件，这一项合计的参考金额是 51.00 元。这件商品目前可以申请整项退货。\n\n《申请窗口》P01-1（demo-v1）规定：“顾客确认收货后 7 天内可以申请退货。按收货时间核算，订单创建日期仅用于查找。”\n\n如需办理，请回复“帮我申请退货”。你可以在确认页核对商品、原因和金额。"
+    },
+    "created": "2026-11-05T12:55:09.146422+00:00"
+  }
+]
