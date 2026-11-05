@@ -18,6 +18,7 @@ if ! git -C "$src" apply --reverse --check "$patch" 2>/dev/null; then
   git -C "$src" apply "$patch"
 fi
 cp integrations/mall/AfterCareShop.java "$src/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareShop.java"
+uv run --locked python scripts/catalog-order.py
 for file in tokenizer.json onnx/model_quantized.onnx; do
   target=".cache/bge/$(basename "$file")"
   if [[ ! -s "$target" ]]; then

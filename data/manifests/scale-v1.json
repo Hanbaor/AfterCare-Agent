@@ -1,0 +1,24 @@
+{
+  "version": "scale-v1",
+  "synthetic": true,
+  "clock": "2026-11-04T04:00:00",
+  "counts": {
+    "products": 10000,
+    "skus": 30000,
+    "members": 10000,
+    "orders": 100000,
+    "items": 250000,
+    "applications": 10000
+  },
+  "namespaces": {
+    "products": 4000000,
+    "skus": 5000000,
+    "members": 4000000,
+    "orders": 6000000000,
+    "items": 7000000000,
+    "applications": 9000000000
+  },
+  "relation_errors": 0,
+  "generator_sha256": "437c844f37aa299c1040e1e10fc9ccde4de1b54487bde54973ae1b3b9c28a75a",
+  "seed_seconds": 61.423
+}

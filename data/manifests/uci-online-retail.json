@@ -1,0 +1,23 @@
+{
+  "source": "UCI Online Retail",
+  "source_url": "https://archive.ics.uci.edu/static/public/352/online%2Bretail.zip",
+  "doi": "10.24432/C5BW33",
+  "author": "Daqing Chen",
+  "license": "CC BY 4.0",
+  "synthetic": false,
+  "currency": "GBP",
+  "sha256": "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b",
+  "download_bytes": 23715478,
+  "stats": {
+    "rows": 541909,
+    "invoices": 25900,
+    "products": 4070,
+    "customers": 4372,
+    "missing_customer_rows": 135080,
+    "cancellation_rows": 9288,
+    "negative_quantity_rows": 10624,
+    "nonpositive_price_rows": 2517,
+    "earliest": "2010-12-01 08:26:00",
+    "latest": "2011-12-09 12:50:00"
+  }
+}

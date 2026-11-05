@@ -1,9 +1,10 @@
-"""Public shopping pages read published product facts from mall-portal."""
+"""Published catalog with bounded, server-side searches against mall."""
 
+import asyncio
 from decimal import Decimal
-
+from typing import Literal
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter(prefix="/api/catalog")
 BRAND = 83099
@@ -12,7 +13,7 @@ BRAND = 83099
 async def fetch(path, **params):
     try:
         async with httpx.AsyncClient(
-            base_url="http://127.0.0.1:18785", trust_env=False, timeout=5
+            base_url="http://127.0.0.1:18785", trust_env=False, timeout=8
         ) as client:
             response = await client.get(path, params=params)
             response.raise_for_status()
@@ -28,42 +29,76 @@ def cents(amount):
     return int(Decimal(amount) * 100) if amount is not None else None
 
 
-def card(p):
+def card(product):
     return {
-        "id": p["id"],
-        "name": p["name"],
-        "category": p["productCategoryName"],
-        "price_cents": cents(p["price"]),
+        "id": product["id"],
+        "name": product["name"],
+        "category": product["productCategoryName"],
+        "price_cents": cents(product["price"]),
     }
+
+
+def published(product):
+    return (
+        product
+        and product.get("brandId") == BRAND
+        and product.get("deleteStatus") == 0
+        and product.get("publishStatus") == 1
+    )
 
 
 @router.get("")
 async def products():
-    data = await fetch(
-        "/product/search", brandId=BRAND, pageNum=1, pageSize=100, sort=1
+    # Compatibility endpoint for the original demonstration collection.
+    rows = await asyncio.gather(
+        *(fetch(f"/product/detail/{i}") for i in range(83000, 83012))
     )
-    return sorted((card(p) for p in data["list"]), key=lambda p: p["id"])
+    return [card(row["product"]) for row in rows if published(row.get("product"))]
+
+
+@router.get("/browse")
+async def browse(
+    keyword: str = Query(default="", max_length=80),
+    category: Literal["全部", "数码配件", "日常随行", "居家用品"] = "全部",
+    sort: Literal["featured", "low", "high"] = "featured",
+    page: int = Query(default=1, ge=1, le=1000),
+):
+    params = {
+        "brandId": BRAND,
+        "pageNum": page,
+        "pageSize": 24,
+        "sort": {"featured": 0, "low": 3, "high": 4}[sort],
+        "keyword": keyword,
+    }
+    if category != "全部":
+        params["productCategoryId"] = 83100 + [
+            "数码配件",
+            "日常随行",
+            "居家用品",
+        ].index(category)
+    result = await fetch("/product/search", **params)
+    return {
+        "items": [card(p) for p in result["list"]],
+        "total": result["total"],
+        "page": page,
+        "page_size": 24,
+    }
 
 
 @router.get("/{product_id}")
 async def detail(product_id: int):
-    # Validate publication before calling mall's unscoped primary-key detail endpoint.
-    published = await products()
-    item = next((p for p in published if p["id"] == product_id), None)
-    if not item:
-        raise HTTPException(404, "商品不存在或已下架")
     data = await fetch(f"/product/detail/{product_id}")
     p = data.get("product") or {}
-    if (
-        p.get("brandId") != BRAND
-        or p.get("deleteStatus") != 0
-        or p.get("publishStatus") != 1
-    ):
-        raise HTTPException(404, "商品已下架")
+    if not published(p):
+        raise HTTPException(404, "商品不存在或已下架")
     return {
         **card(p),
         "variants": [
-            {"sku": s["skuCode"], "price_cents": cents(s["price"]), "stock": max(0,(s["stock"] or 0) - (s.get("lockStock") or 0))}
+            {
+                "sku": s["skuCode"],
+                "price_cents": cents(s["price"]),
+                "stock": max(0, (s["stock"] or 0) - (s.get("lockStock") or 0)),
+            }
             for s in data["skuStockList"]
         ],
     }
