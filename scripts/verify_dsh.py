@@ -6,8 +6,10 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 
 from aftercare.config import ROOT
+from aftercare.dsh_runtime import runtime
 from aftercare.dataset import connect
 
 sys.path.insert(0, str(ROOT / "tests"))
@@ -25,8 +27,9 @@ def dsh():
         issued = signed_in.post("/api/tool-token", json={})
         issued.raise_for_status()
         bearer = issued.json()["token"]
+    started = time.monotonic()
     p = subprocess.Popen(
-        [node, "integrations/dsh/host.mjs"],
+        [node, str(runtime() / "host.mjs")],
         cwd=ROOT,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -38,6 +41,7 @@ def dsh():
                 if k in os.environ
             },
             "MCP_TOKEN": bearer,
+            "AFTERCARE_ROOT": str(ROOT),
         },
     )
 
@@ -55,7 +59,13 @@ def dsh():
             "list_service_requests",
             "get_service_request",
         } <= {name.removeprefix("mcp__aftercare__") for name in names}
-        TRACE.append({"host_pid": p.pid, "tools": names})
+        TRACE.append(
+            {
+                "host_pid": p.pid,
+                "tools": names,
+                "startup_ms": round((time.monotonic() - started) * 1000),
+            }
+        )
 
         def invoke(name, **args):
             p.stdin.write(

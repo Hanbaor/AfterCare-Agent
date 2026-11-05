@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 
 if (!process.env.MCP_TOKEN) throw new Error("Missing scoped MCP_TOKEN");
 const directory = fileURLToPath(new URL(".", import.meta.url));
-process.env.DSH_HOME = path.resolve(directory, "../../.runtime/dsh-home");
+process.env.DSH_HOME = path.join(process.env.AFTERCARE_ROOT || path.resolve(directory,"../.."), ".runtime/dsh-home");
 const profile = path.join(process.env.DSH_HOME, "profiles", "aftercare");
 mkdirSync(profile, { recursive: true });
 writeFileSync(

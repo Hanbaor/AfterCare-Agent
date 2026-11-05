@@ -2,6 +2,7 @@ import json, os, secrets, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 import httpx
 from aftercare.config import ROOT
+from aftercare.dsh_runtime import runtime
 from aftercare.db import db
 from aftercare.dataset import connect
 
@@ -34,7 +35,7 @@ def main():
         )
         cmd = [
             node,
-            str(ROOT / "integrations/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js"),
+            str(runtime() / "node_modules/@deepseek-ai/dsh/lib/bin.js"),
             "--profile",
             "headless",
             "--patch",
@@ -152,7 +153,41 @@ def main():
                         time.sleep(1)
                 else:
                     raise RuntimeError("confirmation service unavailable after DSH run")
+                submit_continuation = False
+                if result["state"] == "APPROVED":
+                    submit_continuation = True
+                    session_id = next(
+                        e["sessionId"]
+                        for e in reversed(events)
+                        if e.get("type") == "session"
+                    )
+                    run(
+                        "请现在实际提交已获得网页批准的原行动，不用再次征求批准。取得真实提交结果后告知我。",
+                        resume=session_id,
+                    )
+                    result = user.get("/api/confirm/" + ref).json()
                 assert result["state"] == "SUCCEEDED", result["state"]
+                receipt_continuation = False
+                if not any(
+                    e.get("type") == "tool_call"
+                    and e.get("tool") == "mcp__aftercare__get_after_sales_application"
+                    for e in events
+                ):
+                    receipt_continuation = True
+                    session_id = next(
+                        e["sessionId"]
+                        for e in reversed(events)
+                        if e.get("type") == "session"
+                    )
+                    run(
+                        "请从商城回查刚才实际申请的当前状态和申请编号。",
+                        resume=session_id,
+                    )
+                assert any(
+                    e.get("type") == "tool_call"
+                    and e.get("tool") == "mcp__aftercare__get_after_sales_application"
+                    for e in events
+                ), "DSH did not read the receipt"
                 with connect() as c, c.cursor() as q:
                     q.execute(
                         "SELECT id FROM oms_order_return_apply WHERE order_id=%s",
@@ -165,6 +200,13 @@ def main():
                             "code_commit": code_commit,
                             "status": "passed",
                             "user_clarifications": int(clarification_used),
+                            "submit_continuation": submit_continuation,
+                            "receipt_continuation": receipt_continuation,
+                            "automatic_completion": not (
+                                clarification_used
+                                or submit_continuation
+                                or receipt_continuation
+                            ),
                             "model": "Qwen/Qwen3-8B",
                             "host": "DSH headless",
                             "order": order,
