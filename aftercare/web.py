@@ -12,6 +12,7 @@ from pydantic import Field
 
 from . import actions, auth, service_cases
 from .shopping import router as shopping_router
+from .attachments import router as attachments_router
 from .storefront import router as catalog_router
 from .client import call
 from .config import ROOT
@@ -23,6 +24,7 @@ app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
 
 app.include_router(catalog_router)
 app.include_router(shopping_router)
+app.include_router(attachments_router)
 
 
 @app.exception_handler(BusinessError)

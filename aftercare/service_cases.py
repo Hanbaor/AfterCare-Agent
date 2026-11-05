@@ -43,6 +43,8 @@ def detail(c, ref, owner=None, shop=None, lock=False):
 
 
 def public(c, row, internal=False):
+    from .attachments import metadata
+
     messages = c.execute(
         "SELECT id,role,body,created FROM ticket_message WHERE ticket=%s ORDER BY id LIMIT 500",
         (row["id"],),
@@ -63,6 +65,7 @@ def public(c, row, internal=False):
     result.update(ticket_ref=str(row["id"]), messages=messages, item=row["item"])
     # Only the verified product summary is customer-facing, not operator notes or raw snapshots.
     result["product"] = row["facts"].get("product")
+    result["attachments"] = metadata(c, row["id"])
     if row["category"] == "RETURN_REVIEW":
         context = (
             c.execute(

@@ -23,6 +23,7 @@ dependencies = [
     "pymysql",
     "httpx2==2.16.0",
     "pyjwt==2.15.1",
+    "pillow>=13.0.0",
 ]
 [project.scripts]
 aftercare = "aftercare.cli:main"
