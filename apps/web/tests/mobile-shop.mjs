@@ -37,6 +37,11 @@ try {
     page.getByRole("link", { name: "查看无线耳机", exact: true }),
   ).toBeVisible();
   await fits();
+  const navLinks = await nav.getByRole("link").all();
+  const positions = await Promise.all(
+    navLinks.map((link) => link.boundingBox()),
+  );
+  expect(new Set(positions.map((box) => Math.round(box.y))).size).toBe(1);
   await page.screenshot({ path: path.join(out, "home.png") });
   await nav.getByRole("link", { name: "分类", exact: true }).click();
   await page
@@ -66,6 +71,12 @@ try {
   await expect(page.locator(".bag-total")).toContainText("¥51.00");
   const checkout = page.getByRole("button", { name: "去结算", exact: false });
   await onscreen(checkout);
+  await onscreen(page.locator(".bag-total"));
+  const navBounds = await nav.boundingBox();
+  const totalBounds = await page.locator(".bag-total").boundingBox();
+  expect(totalBounds.y + totalBounds.height).toBeLessThanOrEqual(
+    navBounds.y + 1,
+  );
   await page.screenshot({ path: path.join(out, "cart.png") });
   await checkout.click();
   await page.getByRole("button", { name: "确认模拟下单" }).click();

@@ -1864,3 +1864,25 @@ button.quiet {
     bottom: calc(75px + env(safe-area-inset-bottom));
   }
 }
+@media (max-width: 640px) {
+  .bottom-nav {
+    flex-wrap: nowrap;
+    gap: 0;
+    margin: 0;
+    box-sizing: border-box;
+    height: calc(65px + env(safe-area-inset-bottom));
+  }
+  .bottom-nav a {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+  }
+  .bag-summary .bag-total {
+    height: 60px;
+    align-items: center;
+  }
+  .bag-summary .bag-total span {
+    font-size: 13px;
+  }
+}
