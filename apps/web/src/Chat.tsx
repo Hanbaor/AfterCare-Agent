@@ -586,6 +586,15 @@ export function Chat({
           <button className="plain" disabled={busy} onClick={handoff}>
             转人工
           </button>
+          <a
+            href={
+              "/support" +
+              (ctx?.item ? "?item=" + encodeURIComponent(ctx.item) : "")
+            }
+            className="chat-service-link"
+          >
+            服务记录
+          </a>
           <button
             disabled={
               busy ||

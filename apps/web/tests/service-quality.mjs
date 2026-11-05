@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { chromium, expect } from "@playwright/test";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -114,6 +115,16 @@ try {
   await p.unrouteAll();
   await p.getByRole("button", { name: "发送补充", exact: true }).click();
   await expect(p.locator(".support-message")).toHaveCount(4);
+  const fixture = JSON.parse(execFileSync("uv",["run","--locked","python","-c","import sys,json;sys.path.insert(0,'tests');from conftest import fixture_order;print(json.dumps(fixture_order('mall')))"],{cwd:root,encoding:"utf8"}));
+  await p.goto("http://localhost:8780/service");
+  await p.getByPlaceholder("输入商品名称或订单号").fill("QA"+fixture[0]);
+  await p.getByRole("button",{name:"查询",exact:true}).click();
+  await p.locator("button.order").filter({hasText:"QA"+fixture[0]}).click();
+  await p.locator("button.order").filter({hasText:"验收耳机"}).click();
+  await p.getByLabel("退货原因",{exact:true}).fill("我就是不想要了，想坑你钱");
+  await p.getByRole("button",{name:"生成申请方案",exact:true}).click();
+  await expect(p.getByRole("heading",{name:"需要人工核查",exact:true})).toBeVisible();
+  await expect(p.getByRole("link",{name:"前往本人确认页",exact:true})).toHaveCount(0);
   expect(errors).toEqual([]);
   writeFileSync(
     path.join(out, "result.json"),
@@ -132,6 +143,7 @@ try {
           "retry",
           "responsive overflow",
           "zero page errors",
+      "legacy form risk review without confirmation link",
         ],
         runtime:
           "WSL Ubuntu Playwright Chromium (mobile emulation, not physical device)",

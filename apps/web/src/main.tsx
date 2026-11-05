@@ -223,7 +223,7 @@ function App() {
         <span>拾物商城 · 数码与生活好物</span>
         <div>
           <a href="/orders">我的订单</a>
-          <a href="/returns">售后服务</a>
+          <a href="/support">客户服务</a>
           <span>本机体验店</span>
         </div>
       </div>
@@ -759,10 +759,22 @@ function Desk({
             )}
             {p && (
               <>
-                <Proposal a={p} />
-                <a className="button" href={"/confirm/" + p.action_ref}>
-                  前往本人确认页
-                </a>
+                {p.state === "HUMAN_REVIEW" ? (
+                  <article>
+                    <h3>需要人工核查</h3>
+                    <p>{p.message}</p>
+                    <a href={"/support?ticket=" + p.ticket_ref}>
+                      查看工单 / 补充说明 →
+                    </a>
+                  </article>
+                ) : (
+                  <>
+                    <Proposal a={p} />
+                    <a className="button" href={"/confirm/" + p.action_ref}>
+                      前往本人确认页
+                    </a>
+                  </>
+                )}
               </>
             )}
           </div>

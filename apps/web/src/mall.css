@@ -1886,3 +1886,11 @@ button.quiet {
     font-size: 13px;
   }
 }
+
+.chat-service-link {
+  font-size: 12px;
+  color: #5c7892;
+  text-decoration: none;
+  margin-right: auto;
+  white-space: nowrap;
+}

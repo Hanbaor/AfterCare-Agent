@@ -12,6 +12,9 @@ HERE = Path(__file__).resolve().parent
 
 
 def main():
+    code_commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True
+    ).strip()
     order, item = fixture_order("mall")
     work = Path(tempfile.mkdtemp(prefix="aftercare-dsh-work-"))
     gate = secrets.token_urlsafe(32)
@@ -140,6 +143,8 @@ def main():
                 print(
                     json.dumps(
                         {
+                            "code_commit": code_commit,
+                            "status": "passed",
                             "model": "Qwen/Qwen3-8B",
                             "host": "DSH headless",
                             "order": order,
