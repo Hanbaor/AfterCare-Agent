@@ -138,11 +138,24 @@ async def completion(messages, tools):
     if wait_seconds:
         await asyncio.sleep(wait_seconds)
     async with httpx.AsyncClient(timeout=40) as http:
-        res = await http.post(
-            base + "/chat/completions",
-            headers={"Authorization": "Bearer " + key},
-            json=body,
-        )
+        try:
+            res = await http.post(
+                base + "/chat/completions",
+                headers={"Authorization": "Bearer " + key},
+                json=body,
+            )
+        except httpx.HTTPError as exc:
+            with db() as c:
+                c.execute(
+                    "UPDATE usage_attempt SET outcome=%s WHERE id=%s",
+                    (
+                        "TIMEOUT"
+                        if isinstance(exc, httpx.TimeoutException)
+                        else "TRANSPORT_ERROR",
+                        attempt,
+                    ),
+                )
+            raise
         if res.status_code == 429:
             delay = provider_delay(res.headers.get("Retry-After"))
             with db() as c:
@@ -155,6 +168,12 @@ async def completion(messages, tools):
                     (attempt,),
                 )
             raise ModelRateLimited("智能客服暂时限流，可稍后重试或点「转人工」。")
+        if not res.is_success:
+            with db() as c:
+                c.execute(
+                    "UPDATE usage_attempt SET outcome='HTTP_ERROR' WHERE id=%s",
+                    (attempt,),
+                )
         res.raise_for_status()
         data = res.json()
     usage = data.get("usage", {}).get("total_tokens")
@@ -176,6 +195,45 @@ async def completion(messages, tools):
     return data["choices"][0]["message"]
 
 
+def compact_evidence(evidence):
+    priorities = [
+        "get_action",
+        "get_after_sales_application",
+        "commit_return_application",
+        "prepare_return_application",
+        "create_service_request",
+        "get_service_request",
+        "check_return_eligibility",
+        "search_after_sales_policy",
+        "get_order",
+        "search_orders",
+    ]
+    result = {}
+    for key in dict.fromkeys([*priorities, *evidence]):
+        value = evidence.get(key)
+        if not value:
+            continue
+        encoded = json.dumps(value, ensure_ascii=False, default=str)
+        # Receipts and quote summaries fit. Large candidate sets are shortened structurally.
+        if len(encoded) > 1800:
+            data = value.get("data")
+            if isinstance(data, list):
+                value = {**value, "data": data[:3], "context_truncated": True}
+            elif isinstance(data, dict):
+                value = {
+                    **value,
+                    "data": {
+                        k: v
+                        for k, v in data.items()
+                        if k not in ("sources", "messages", "verified_steps")
+                    },
+                }
+        result[key] = value
+        if len(json.dumps(result, ensure_ascii=False, default=str)) > 7500:
+            result.pop(key)
+    return result
+
+
 def grounded_reply(text, evidence, item_question=""):
     def data(name):
         r = evidence.get(name, {})
@@ -193,6 +251,30 @@ def grounded_reply(text, evidence, item_question=""):
             "服务诉求已登记，工单号 "
             + str(service["ticket_ref"])
             + "，等待客服处理。可以在「服务记录」补充说明、查看回复；登记不代表换货、维修、开票或退款已经完成。"
+        )
+    service_detail = data("get_service_request")
+    if service_detail:
+        labels = {
+            "OPEN": "等待受理",
+            "IN_PROGRESS": "客服处理中",
+            "RESOLVED": "处理已结束",
+        }
+        replies = [
+            m["body"]
+            for m in service_detail.get("messages", [])
+            if m["role"] == "operator"
+        ]
+        return (
+            "工单 "
+            + service_detail["ticket_ref"]
+            + "："
+            + labels.get(service_detail["status"], "待核实")
+            + "。"
+            + (
+                "客服最近回复：" + replies[-1]
+                if replies
+                else "当前还没有客服回复，可以在服务记录补充问题。"
+            )
         )
     handoff = data("create_handoff")
     if handoff and handoff.get("ticket_ref"):
@@ -270,6 +352,12 @@ def grounded_reply(text, evidence, item_question=""):
         if quote["eligible"]:
             reply += "\n\n如需办理，请回复“帮我申请退货”。你可以在确认页核对商品、原因和金额。"
         return reply
+    if (
+        set(evidence) == {"search_orders"}
+        and evidence["search_orders"].get("ok")
+        and evidence["search_orders"].get("data") == []
+    ):
+        return "按本次搜索条件，没有找到匹配的本人订单。你可以换个商品关键词，或在「我的订单」选择商品后点联系客服；这不表示你没有买过。"
     if re.search(r"https?://", text):
         candidates = data("search_orders") or []
         return (
@@ -397,6 +485,18 @@ async def run(job, variant="full"):
                 return {"item_handled": False, "decisions": 1}
             if request.intent == "partial":
                 reply = f"这个规格一共 {quote['quantity']} 件，商城目前只支持按这一项的全部数量退货。如果只想退其中一部分，我可以帮你联系人工客服。"
+            elif request.intent == "service":
+                await use(
+                    "create_service_request",
+                    {
+                        "category": request.service_category,
+                        "description": st["goal"][:1500],
+                        "order_item_ref": selected,
+                    },
+                )
+                reply = grounded_reply(
+                    "暂时未取得服务单编号，请到服务记录重试。", facts
+                )
             elif request.intent == "human":
                 await use(
                     "create_handoff", {"case_ref": str(chat), "issue": st["goal"][:300]}
@@ -477,9 +577,8 @@ async def run(job, variant="full"):
             msgs = st["messages"]
             system = SYSTEM
             if variant == "full":
-                system += (
-                    "\n本案已核实的引用与最近工具结果："
-                    + json.dumps(st.get("evidence", {}), ensure_ascii=False)[:5000]
+                system += "\n本案已核实的引用与最近工具结果：" + json.dumps(
+                    compact_evidence(st.get("evidence", {})), ensure_ascii=False
                 )
             if selected:
                 system += "\n本会话固定在顾客选中的商品。直接使用本轮 check_return_eligibility 的名称、规格、数量、资格及金额回答，并结合检索条款。顾客可以直接描述问题，不用重复订单号。不要在回复中展示内部 ID。"
@@ -676,6 +775,29 @@ async def run(job, variant="full"):
                     "evidence": {**evidence, **observed},
                     "reply": grounded_reply(
                         "暂时无法登记核查，请重试或联系人工。", observed
+                    ),
+                    "item_handled": True,
+                    "tools_used": 1,
+                }
+            service = (
+                evidence.get("create_service_request", {}).get("data")
+                or evidence.get("create_handoff", {}).get("data")
+                or {}
+            )
+            if (
+                service.get("ticket_ref")
+                and re.search(r"工单|维修|换货|发票|投诉|客服.*回复", st["goal"])
+                and re.search(r"进度|状态|回复|处理|结果|查", st["goal"])
+            ):
+                value = await read_tool(
+                    "get_service_request", {"ticket_ref": service["ticket_ref"]}
+                )
+                fresh = {"get_service_request": value}
+                return {
+                    "observed": fresh,
+                    "evidence": {**evidence, **fresh},
+                    "reply": grounded_reply(
+                        "暂时无法读取工单进度，请在服务记录重试。", fresh
                     ),
                     "item_handled": True,
                     "tools_used": 1,

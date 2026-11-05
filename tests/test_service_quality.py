@@ -1,18 +1,18 @@
 """Real MCP, PostgreSQL, mall/reference HTTP; scripted LLM tests are explicitly labelled."""
 
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import httpx
 import pytest
+from conftest import fixture_order, signed
+
 from aftercare import actions, agent
 from aftercare.commerce import Shop
-from aftercare.contracts import Intent, BusinessError
+from aftercare.contracts import BusinessError, Intent
 from aftercare.db import db, scope
-from aftercare.review import needs_review
 from aftercare.failures import describe
-from conftest import fixture_order, invoke, signed
+from aftercare.review import needs_review
 
 
 @pytest.mark.parametrize(
@@ -92,7 +92,7 @@ def test_service_thread_isolation_and_concurrency(case):
 
 
 def test_risk_review_cannot_be_bypassed_by_new_reason(case):
-    shop, order, item, a, b = case
+    shop, order, item, _a, _b = case
     s = scope("demo6", shop)
     good = Intent(order_item_ref=item, reason_code="UNWANTED", reason="不想要了")
     old = actions.prepare(s, good)
@@ -195,3 +195,47 @@ def test_receipt_overrides_repeat_submission_text():
         },
     )
     assert "待商家审核" in reply and "无需重复" in reply and "不代表" in reply
+
+
+def test_scripted_followup_reads_receipt_instead_of_submitting(monkeypatch):
+    order, item = fixture_order("reference")
+    chat = uuid4()
+    with db() as c:
+        c.execute(
+            "INSERT INTO chat(id,owner,shop,title,order_item_ref,external_driver) VALUES(%s,'demo6','reference','QA receipt',%s,true)",
+            (chat, item),
+        )
+
+    async def decision(*args):
+        return {
+            "role": "assistant",
+            "content": '{"intent":"draft","reason":"不需要了","reason_code":"UNWANTED"}',
+        }
+
+    monkeypatch.setattr(agent, "completion", decision)
+    job = {
+        "id": uuid4(),
+        "chat": chat,
+        "owner": "demo6",
+        "shop": "reference",
+        "order_item_ref": item,
+        "input": "请申请退货，原因是不需要了",
+    }
+    assert "确认" in asyncio.run(agent.run(job))
+    with db() as c:
+        row = c.execute(
+            "SELECT id FROM action WHERE shop='reference' AND member='client-6' AND item=%s ORDER BY created DESC LIMIT 1",
+            (item,),
+        ).fetchone()
+    s = scope("demo6", "reference")
+    a = actions.get(s, row["id"])
+    actions.decide(s, a["action_ref"], a["version"], a["hash"], True)
+    actions.commit(s, a["action_ref"])
+
+    async def no_stale_model(*args):
+        raise AssertionError("already-submitted followup should read live receipt")
+
+    monkeypatch.setattr(agent, "completion", no_stale_model)
+    result = asyncio.run(agent.run({**job, "id": uuid4(), "input": "这你都给我退吗？"}))
+    assert "无需重复提交" in result and "不代表退款" in result
+    assert len(Shop(s).applications(order)) == 1

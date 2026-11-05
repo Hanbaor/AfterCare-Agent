@@ -5,6 +5,9 @@ export function ShopIcon({ name }: { name: string }) {
     category: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
     cart: "M2 3h3l3 13h11l3-10H6M9 21h.01M18 21h.01",
     user: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 8 0 0 1 16 0v2",
+    repair:
+      "M14 5a5 5 0 0 0-6 6l-5 5a2 2 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-3-3 3-3",
+    message: "M3 4h18v13H9l-6 4V4zM7 8h10M7 12h6",
     help: "M4 13v-2a8 8 0 0 1 16 0v4q0 5-5 5h-2M4 11h3v6H5q-2 0-2-2v-2q0-2 1-2zm16 0h-3v6h2q2 0 2-2v-2q0-2-1-2z",
     orders: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h4",
     pickup: "M3 7h18v14H3zM3 7l4-4h10l4 4M12 7v14M8 3l4 4 4-4",
@@ -116,7 +119,11 @@ export function Account({
         </button>
         <a href="/returns">
           <ShopIcon name="return" />
-          售后申请与人工工单<span>›</span>
+          退货申请与进度<span>›</span>
+        </a>
+        <a href="/support">
+          <ShopIcon name="message" />
+          维修 / 换货咨询与服务记录<span>›</span>
         </a>
       </section>
     </main>

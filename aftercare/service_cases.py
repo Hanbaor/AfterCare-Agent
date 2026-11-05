@@ -2,10 +2,12 @@
 
 from typing import Literal
 from uuid import uuid4
+
 from psycopg.types.json import Jsonb
+
+from .commerce import Shop
 from .contracts import BusinessError
 from .db import db, emit
-from .commerce import Shop
 
 Category = Literal[
     "GENERAL",
@@ -103,11 +105,21 @@ def create(s, category, description, item=None, case_ref=None, facts=None, c=Non
     prior = c.execute(
         """SELECT * FROM ticket WHERE owner=%s AND shop=%s AND category=%s
         AND item IS NOT DISTINCT FROM %s AND status IN ('OPEN','IN_PROGRESS')
-        AND (subject=%s OR (%s='RETURN_REVIEW' AND item IS NOT NULL))
+        AND (EXISTS (SELECT 1 FROM ticket_message m WHERE m.ticket=ticket.id AND m.role='customer' AND m.body=%s) OR (%s='RETURN_REVIEW' AND item IS NOT NULL))
         ORDER BY created DESC LIMIT 1 FOR UPDATE""",
-        (s.owner, s.shop, category, item, description[:300], category),
+        (s.owner, s.shop, category, item, description, category),
     ).fetchone()
     if prior:
+        if category == "RETURN_REVIEW" and prior["review_decision"] != "PENDING":
+            c.execute(
+                "UPDATE ticket SET review_decision='PENDING',status='OPEN',version=version+1,updated=now() WHERE id=%s",
+                (prior["id"],),
+            )
+            c.execute(
+                "INSERT INTO ticket_message(ticket,message_key,author,role,body) VALUES(%s,%s,%s,'customer',%s)",
+                (prior["id"], uuid4(), s.owner, description),
+            )
+            prior = detail(c, prior["id"])
         return public(c, prior)
     payload = {**(facts or {}), **({"case_ref": str(case_ref)} if case_ref else {})}
     row = c.execute(
@@ -197,13 +209,22 @@ def update(
 ):
     with db() as c:
         row = detail(c, ref, lock=True)
+        payload = {
+            "version": expected_version,
+            "status": status,
+            "note": note,
+            "response": response,
+            "review_decision": review_decision,
+        }
         prior = c.execute(
-            "SELECT body FROM ticket_message WHERE ticket=%s AND message_key=%s",
+            "SELECT actor,payload FROM ticket_command WHERE ticket=%s AND command_key=%s",
             (ref, message_key),
         ).fetchone()
         if prior:
-            if prior["body"] != response:
-                raise BusinessError("PAYLOAD_CONFLICT", "同一消息标识不能用于不同回复")
+            if prior["actor"] != operator or prior["payload"] != payload:
+                raise BusinessError(
+                    "PAYLOAD_CONFLICT", "同一操作标识不能用于不同的处理内容"
+                )
             return public(c, row, True)
         if row["version"] != expected_version:
             raise BusinessError(
@@ -221,6 +242,10 @@ def update(
             and (review_decision or row["review_decision"]) == "PENDING"
         ):
             raise BusinessError("REVIEW_REQUIRED", "请先记录人工核查结论")
+        c.execute(
+            "INSERT INTO ticket_command(ticket,command_key,actor,payload) VALUES(%s,%s,%s,%s)",
+            (ref, message_key, operator, Jsonb(payload)),
+        )
         c.execute(
             """UPDATE ticket SET status=%s,note=%s,review_decision=coalesce(%s,review_decision),
             version=version+1,updated=now() WHERE id=%s""",

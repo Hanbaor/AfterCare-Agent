@@ -1,6 +1,7 @@
 """Safe failure descriptions grounded in completed tool calls; never expose exception text."""
 
 import httpx
+
 from .db import db
 
 

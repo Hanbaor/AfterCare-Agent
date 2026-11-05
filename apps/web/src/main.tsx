@@ -9,6 +9,7 @@ import "./mall.css";
 import { Account, BottomNav, ShopIcon } from "./ShopNav";
 import { SignalMark } from "./Stage";
 import { Chat, Modal } from "./Chat";
+import { Support } from "./Support";
 import {
   money,
   type Me,
@@ -140,6 +141,7 @@ function App() {
     path === "/bag" ||
     path === "/orders" ||
     path === "/returns" ||
+    path === "/support" ||
     path === "/console" ||
     !!confirmId;
   const loginForm = (
@@ -329,6 +331,8 @@ function App() {
           contact={() => contact()}
           logout={logout}
         />
+      ) : path === "/support" ? (
+        <Support api={api} />
       ) : path === "/returns" ? (
         <Desk api={api} me={me!} returnsOnly />
       ) : path === "/orders" ? (
@@ -525,6 +529,9 @@ function Confirm({ api }: { api: Api }) {
       ) : (
         <>
           <Proposal a={a} />
+          <p className="hint">
+            确认后提交的是退货申请，需等待商家审核。是否接收退回商品、最终处理金额与实际退款到账，均以商家后续处理为准。
+          </p>
           {a.state === "WAITING_APPROVAL" && (
             <div className="actions">
               <button disabled={busy} onClick={() => act(true)}>
@@ -800,6 +807,11 @@ function Desk({
                     {t.subject} · {ticketStates[t.status]}
                   </summary>
                   <small>工单 {t.id}</small>
+                  <p>
+                    <a href={"/support?ticket=" + t.id}>
+                      查看回复 / 补充说明 →
+                    </a>
+                  </p>
                 </details>
               ))
             )}
@@ -881,7 +893,6 @@ function Console({ api }: { api: Api }) {
   const [tab, T] = useState("tickets"),
     [rows, R] = useState<Row[]>([]),
     [error, E] = useState(""),
-    [note, N] = useState(""),
     [pending, setPending] = useState(true);
   const generation = useRef(0);
   async function load(t: string) {
@@ -980,7 +991,8 @@ function Console({ api }: { api: Api }) {
             </details>
           </article>
         ))}
-      {tab !== "reports" &&
+      {tab === "tickets" && <Support api={api} operator />}
+      {tab === "events" &&
         rows.map((r, i) => (
           <article key={r.id ?? i}>
             <small>
@@ -988,33 +1000,6 @@ function Console({ api }: { api: Api }) {
             </small>
             <h3>{r.subject ?? r.kind ?? "评测结果"}</h3>
             <pre>{JSON.stringify(r.facts ?? r.body ?? r, null, 2)}</pre>
-            {tab === "tickets" && (
-              <>
-                <p>
-                  {r.status} · {r.note}
-                </p>
-                <input
-                  placeholder="处理备注"
-                  value={note}
-                  onChange={(e) => N(e.target.value)}
-                />
-                {["IN_PROGRESS", "RESOLVED"].map((s, i) => (
-                  <button
-                    key={s}
-                    onClick={async () => {
-                      try {
-                        await api("ops/tickets/" + r.id, { status: s, note });
-                        await load(tab);
-                      } catch (e) {
-                        E(String(e));
-                      }
-                    }}
-                  >
-                    {i ? "标记已解决" : "开始处理"}
-                  </button>
-                ))}
-              </>
-            )}
           </article>
         ))}
     </main>

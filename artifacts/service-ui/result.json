@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "ticket": "bf632bfe-b799-47ab-955f-4bf7209eac54",
+  "viewports": [
+    360,
+    390,
+    430,
+    768,
+    1366
+  ],
+  "checks": [
+    "UI create",
+    "customer follow-up",
+    "operator reply",
+    "refresh recovery",
+    "private note isolation",
+    "failed-send preserves text",
+    "retry",
+    "responsive overflow",
+    "zero page errors"
+  ],
+  "runtime": "WSL Ubuntu Playwright Chromium (mobile emulation, not physical device)"
+}

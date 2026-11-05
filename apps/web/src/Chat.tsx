@@ -326,11 +326,20 @@ export function Chat({
               >
                 进度查询 <span>↗</span>
               </button>
+              <a
+                href={
+                  "/support" +
+                  (ctx?.item ? "?item=" + encodeURIComponent(ctx.item) : "")
+                }
+              >
+                维修、换货与其他服务 →
+              </a>
             </div>
           </div>
         )}
         {events.map((e) => {
           const d = e.body.result?.data;
+          if (!["user", "assistant", "tool"].includes(e.kind)) return null;
           if (e.kind !== "tool") {
             let content = String(e.body.message || "");
             if (e.kind === "assistant") {
@@ -370,13 +379,22 @@ export function Chat({
               </div>
             );
           }
-          if (e.body.name === "create_handoff" && d?.ticket_ref)
+          if (
+            [
+              "create_handoff",
+              "create_service_request",
+              "prepare_return_application",
+            ].includes(e.body.name) &&
+            d?.ticket_ref
+          )
             return (
               <div className="action-bubble" key={e.id}>
                 <small>人工服务工单</small>
                 <b>已进入客服队列</b>
                 <span>工单号 {d.ticket_ref}</span>
-                <a href="/returns">查看工单进度 →</a>
+                <a href={"/support?ticket=" + encodeURIComponent(d.ticket_ref)}>
+                  查看回复 / 补充说明 →
+                </a>
               </div>
             );
           if (e.body.name === "check_return_eligibility" && d)
