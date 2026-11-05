@@ -1,8 +1,10 @@
 # 本地交付清单
 
+2026-11-05 当前入口：[最新体验、验收矩阵和接续点](CURRENT_STATUS.md)。下面保留各历史增量的说明，数据和测试成绩以其对应代码提交为准。
+
 最新购物、客服和限流复测记录见[深色商城交付](SHOPPING.md)。
 
-当前工作分支为 `feat/storefront-service`。[新版商城演示与证据](STOREFRONT.md) 涵盖商品浏览、页内咨询和订单办理。以下清单记录原标签版本。
+历史商城增量分支为 `feat/storefront-service`；当前分支为 `codex/service-quality`。[新版商城演示与证据](STOREFRONT.md) 涵盖商品浏览、页内咨询和订单办理。以下清单记录原标签版本。
 
 - 项目目录为 Windows 的 D:\AfterCare-Agent，对应 WSL2 Ubuntu 的 /mnt/d/AfterCare-Agent。
 - 交付分支为 feat/aftercare-v1。开发版标签为 v0.1.0-demo.1，可用 git rev-parse 'v0.1.0-demo.1^{commit}' 解析交付提交。main 保留项目初始化提交。

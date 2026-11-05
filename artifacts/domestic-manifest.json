@@ -1,0 +1,49 @@
+{
+  "code_commit": "e00154fd1eabfa7288c82a815868fbf9582f79ef",
+  "runtime": {
+    "distribution": "Ubuntu",
+    "kernel": "6.18.54.1-microsoft-standard-WSL2",
+    "project": "/mnt/d/AfterCare-Agent",
+    "python": "3.12.3"
+  },
+  "dependency_sha256": {
+    "pyproject.toml": "0190069c6b033a4467b3ac7955cbff3b0d06f30bab8fc30dbe898425cfb23916",
+    "uv.lock": "4148305219770e6e794c4dd6fff94ffb1df009af265dcabd7cc5533357b7751c",
+    ".python-version": "fa682ae9d943f5c8076e68335c9ba3ab4d063ad035c07ac6928653dd4ac50af7",
+    "apps/web/package-lock.json": "37ac6d4f803f0baa2c7c7e99271159dba8d106709aac894aad1f7503437996d7"
+  },
+  "spec_sha256": "34c9811580359cf34aa5d62747c53350f841fa7b01ee65672e2181e110cfd7d6",
+  "data_manifests": {
+    "data/manifests/demo.json": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b",
+    "data/manifests/catalog-attributes-v1.json": "11a83ce1d5230e93bfb06ec33dd405e2d420effb988812ffe5256009b80108ee"
+  },
+  "engineering": {
+    "status": "passed",
+    "tests": 57,
+    "seconds": 215.04,
+    "evidence": "artifacts/domestic-full-regression.txt",
+    "backend_source_commit": "4976331c45a0f6123b95e32e0a81f2f630f593a6"
+  },
+  "live_model": {
+    "status": "passed",
+    "cases": 1,
+    "code_commit": "4976331c45a0f6123b95e32e0a81f2f630f593a6",
+    "evidence": "artifacts/customer-chat-live/result.json",
+    "is_benchmark": false
+  },
+  "project_budget_snapshot": {
+    "attempts": 1282,
+    "tokens": 4185297
+  },
+  "budget_note": "Cumulative shared ledger, not the cost of this one scenario; caps unchanged.",
+  "current_full_model_benchmark": "not_run",
+  "current_dsh_live_retest": "not_run",
+  "new_visual_design_user_acceptance": "not_run",
+  "windows_access": "artifacts/domestic-windows-access.json",
+  "browser_evidence": [
+    "artifacts/domestic-ux/result.json",
+    "artifacts/retail-checkout/result.json",
+    "artifacts/session-isolation/result.json",
+    "artifacts/chat-formatting/result.json"
+  ]
+}

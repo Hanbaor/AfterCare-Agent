@@ -1,14 +1,12 @@
 # AfterCare Agent
 
-2026-11-05 服务流程升级：[体验与启动说明](docs/SERVICE_GUIDE.md) · [问题核查、设计与验证](docs/SERVICE_QUALITY.md)。新增维修/换货等人工咨询、双向工单和退货风险核查；历史评测成绩不自动代表当前版本。
-
-最新商城导航、手机适配、规模数据与验收结果见[大规模数据交付](docs/DATA_SCALE.md)。
+当前体验与验收入口：[国内商城流程改造与运行说明](docs/CURRENT_STATUS.md) · [官方页面调研](docs/DOMESTIC_COMMERCE_RESEARCH.md) · [持续改进记录](docs/CONTINUOUS_QUALITY.md)。当前工程分支为 codex/service-quality。历史报告按各自提交保存，不代表当前版本整体成绩。
 
 拾物商城提供分类导航、分页商品目录、购物袋、模拟下单、自提和页内售后。顾客在订单商品旁点「问这件商品」，可以直接用中文咨询或办理售后。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。硅基流动 Qwen/Qwen3-8B 的真实对话已跑通。此前发布版两轮配对评测中，完整 Agent 正确处理 25/48，基线 7/48，85% 效果目标未达到。[验收矩阵](docs/ACCEPTANCE.md) · [评测报告](docs/EVALUATION.md)
 
-![商城首页](artifacts/screens/mall/home-1366.png)
+![商城首页](artifacts/retail-checkout/desktop-home.png)
 
-[新版商城的购物与客服演示](docs/SHOPPING.md) · [商城首页](http://localhost:8780/) · [我的订单](http://localhost:8780/orders) · [退货记录](http://localhost:8780/returns) · [客户服务](http://localhost:8780/support) · [客服控制台](http://localhost:8780/console)
+[当前购物与客服演示](docs/CURRENT_STATUS.md) · [商城首页](http://localhost:8780/) · [我的订单](http://localhost:8780/orders) · [退货记录](http://localhost:8780/returns) · [客户服务](http://localhost:8780/support) · [客服控制台](http://localhost:8780/console)
 
 ## 在这台机器上启动
 
