@@ -32,3 +32,9 @@ uv run --locked python integrations/dsh/native/demo.py
 运行中请避免同时执行会重启服务的测试。已完成的一次跨会话操作可以在两个持久化 DSH 会话、批准行与 MySQL 中对应到申请 700095。后续一次单独重演在进程超时后停止。[真实模型与业务核对证据](../../artifacts/dsh-native.json)
 
 仅演示 DSH 时，在基础容器与数据已就绪的情况下，可以先运行 bash scripts/services.sh stop，再运行 bash scripts/services.sh start-tools。此模式启动可信网页、MCP 和参考商店。运行 bash scripts/services.sh start 可恢复所有服务。[worker 已停止时的验收结果](../../artifacts/dsh-without-agent.json)
+
+## 2026-11-05 补充
+
+工具现为 14 个，含服务单创建、列表和详情。驱动使用同一 package-lock.json 将 DSH 依赖安装到 WSL Linux 缓存，规范源码、配置与锁文件仍在原工程。首次 materialize 使用 WSL npm ci，后续复用哈希目录。
+
+真实模型驱动最多增加一次原因澄清、一次继续提交和一次回查提示，均恢复实际 DSH Session；不替模型直接选择或调用工具。当前成功样本需要后两次提示，因此是有人辅助的互操作，不是自主办结。局部 12 次请求上限及共享总预算保持不变。[本批次报告](../../docs/SERVICE_QUALITY.md)

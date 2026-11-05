@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "application_count": 1,
+  "receipt": {
+    "application_ref": "9000010045",
+    "order_ref": 957694664911,
+    "order_item_ref": 957694664911,
+    "title": "验收耳机",
+    "raw_status": 0,
+    "amount_cents": 14700,
+    "status": "待商家审核"
+  },
+  "native_code_commit": "e0dc59fd1164e9a2da7710549cdd4fdb2e42afc0",
+  "verification": "DSH queried the actual application reference, final text agrees with current mall response; MySQL count checked independently"
+}

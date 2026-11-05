@@ -1,0 +1,6 @@
+{
+  "url": "http://localhost:8780/support",
+  "status": 200,
+  "method": "Windows PowerShell Invoke-WebRequest",
+  "interactive_browser_validation": "WSL Playwright Chromium only"
+}

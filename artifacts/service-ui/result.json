@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "ticket": "bf632bfe-b799-47ab-955f-4bf7209eac54",
+  "ticket": "e3e047e9-b5c8-4a0b-a13a-376caef23f90",
   "viewports": [
     360,
     390,
@@ -17,7 +17,8 @@
     "failed-send preserves text",
     "retry",
     "responsive overflow",
-    "zero page errors"
+    "zero page errors",
+    "legacy form risk review without confirmation link"
   ],
   "runtime": "WSL Ubuntu Playwright Chromium (mobile emulation, not physical device)"
 }

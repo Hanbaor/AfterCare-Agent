@@ -1,0 +1,164 @@
+[
+  {
+    "id": 2078,
+    "kind": "user",
+    "body": {
+      "message": "这件耳机不需要了，请帮我申请整项退货。"
+    },
+    "created": "2026-11-05T09:51:54.195287+00:00"
+  },
+  {
+    "id": 2079,
+    "kind": "tool",
+    "body": {
+      "ms": 98,
+      "name": "check_return_eligibility",
+      "result": {
+        "ok": true,
+        "data": {
+          "sku": "QA-BLUE",
+          "title": "验收耳机",
+          "decision": "ELIGIBLE",
+          "eligible": true,
+          "quantity": 3,
+          "order_ref": "526697050841",
+          "amount_cents": 14700,
+          "rule_version": "demo-v1",
+          "order_item_ref": "526697050841"
+        },
+        "error": null,
+        "trace_id": "2f5d488b-62af-4150-9e6e-1c705340e206",
+        "observed_at": "2026-11-05T09:51:55.058399Z"
+      },
+      "arguments": {
+        "order_item_ref": "526697050841"
+      }
+    },
+    "created": "2026-11-05T09:51:55.077957+00:00"
+  },
+  {
+    "id": 2080,
+    "kind": "tool",
+    "body": {
+      "ms": 101,
+      "name": "search_after_sales_policy",
+      "result": {
+        "ok": true,
+        "data": [
+          {
+            "doc": "P01",
+            "body": "顾客确认收货后 7 天内可以申请退货。按收货时间核算，订单创建日期仅用于查找。",
+            "shop": "mall",
+            "title": "申请窗口",
+            "clause": "P01-1",
+            "version": "demo-v1",
+            "category": "*"
+          },
+          {
+            "doc": "P02",
+            "body": "演示商店允许对有订单明细的实物商品提出退货申请。未付款、未收货和关闭的订单不能办理。",
+            "shop": "mall",
+            "title": "商品与办理范围",
+            "clause": "P02-1",
+            "version": "demo-v1",
+            "category": "*"
+          },
+          {
+            "doc": "P03",
+            "body": "一次选择一条订单明细，退回该明细的全部购买数量。不同规格的同名商品按 SKU 分开办理。",
+            "shop": "mall",
+            "title": "整项退货数量",
+            "clause": "P03-1",
+            "version": "demo-v1",
+            "category": "*"
+          }
+        ],
+        "error": null,
+        "trace_id": "6a8acb2e-b621-4ea6-8b58-b2f0d78412e5",
+        "observed_at": "2026-11-05T09:51:55.171693Z"
+      },
+      "arguments": {
+        "order_item_ref": "526697050841"
+      }
+    },
+    "created": "2026-11-05T09:51:55.189756+00:00"
+  },
+  {
+    "id": 2082,
+    "kind": "tool",
+    "body": {
+      "ms": 150,
+      "name": "prepare_return_application",
+      "result": {
+        "ok": true,
+        "data": {
+          "hash": "b2a34419fd6d9dfc64df4d2e72908c3962e4edb7fc99393ef5a2a0c540bdd423",
+          "state": "WAITING_APPROVAL",
+          "expires": "2026-11-05T10:06:57.936792+00:00",
+          "version": 1,
+          "proposal": {
+            "sku": "QA-BLUE",
+            "title": "验收耳机",
+            "reason": "这件耳机不需要了",
+            "sources": [
+              {
+                "doc": "P01",
+                "body": "顾客确认收货后 7 天内可以申请退货。按收货时间核算，订单创建日期仅用于查找。",
+                "shop": "mall",
+                "title": "申请窗口",
+                "clause": "P01-1",
+                "version": "demo-v1",
+                "category": "*"
+              },
+              {
+                "doc": "P03",
+                "body": "一次选择一条订单明细，退回该明细的全部购买数量。不同规格的同名商品按 SKU 分开办理。",
+                "shop": "mall",
+                "title": "整项退货数量",
+                "clause": "P03-1",
+                "version": "demo-v1",
+                "category": "*"
+              },
+              {
+                "doc": "P04",
+                "body": "用所选明细的实际支付单价乘购买数量。单价已分摊促销、优惠券和积分。最终处理以商家审核为准。",
+                "shop": "mall",
+                "title": "申请参考金额",
+                "clause": "P04-1",
+                "version": "demo-v1",
+                "category": "*"
+              }
+            ],
+            "decision": "ELIGIBLE",
+            "eligible": true,
+            "quantity": 3,
+            "order_ref": "526697050841",
+            "reason_code": "UNWANTED",
+            "amount_cents": 14700,
+            "rule_version": "demo-v1",
+            "order_item_ref": "526697050841"
+          },
+          "action_ref": "6534210d-d4ca-43e4-a729-3a51704ba106",
+          "application": null,
+          "confirmation_url": "http://localhost:8780/confirm/6534210d-d4ca-43e4-a729-3a51704ba106"
+        },
+        "error": null,
+        "trace_id": "4d6fc2fb-0498-4789-badf-ef94e54d6c2b",
+        "observed_at": "2026-11-05T09:51:58.037217Z"
+      },
+      "arguments": {
+        "order_item_ref": "526697050841"
+      }
+    },
+    "created": "2026-11-05T09:51:58.058504+00:00"
+  },
+  {
+    "id": 2083,
+    "kind": "assistant",
+    "body": {
+      "status": "DONE",
+      "message": "已为 验收耳机（QA-BLUE）准备整项退货方案，共 3 件，参考金额 147.00 元。请在本人确认页核对：http://localhost:8780/confirm/6534210d-d4ca-43e4-a729-3a51704ba106"
+    },
+    "created": "2026-11-05T09:51:58.101422+00:00"
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "tested_business_code_commit": "e0dc59fd1164e9a2da7710549cdd4fdb2e42afc0",
+  "diagnostic_code_commit": "4d6a1267ff21760e6cd02f03a13846f7b7962898",
+  "fixture_type": "isolated synthetic QA records generated with tests/conftest.py",
+  "files": {
+    "uv.lock": "472dab926024d25b031cc7f4a5aefee54f371a4c060b888de0f444be036b0d05",
+    ".python-version": "fa682ae9d943f5c8076e68335c9ba3ab4d063ad035c07ac6928653dd4ac50af7",
+    "apps/web/package-lock.json": "ad2d787147fd519acc3aa7e490fcef6a9c9c32a6d5b123196ccee9b3144971d1",
+    "integrations/dsh/package-lock.json": "a39eeb4693477745a78a33937bd44d86c1481a35adc969775682c492aa3ee048",
+    "tests/conftest.py": "1473ed947e1589421eb170f82388744194a70c39a960af5f1e6017d02e220d32",
+    "data/policies/clauses.json": "6fcd8b87e1bf15f698fb6656e3e466f1a69737149a0f7264473ab8ed0e4a6114",
+    "data/policies/rules.json": "0d5b017c5dd9f7721fee43da00ef38ee00474743cf21062ab6bf92ecbb1e07da",
+    "data/manifests/demo.json": "fe2ee34e8543914fcdf36bc44c106b0aa1e408e4767fa9720efd221d4438748b"
+  },
+  "benchmark_rerun": false,
+  "model": "Qwen/Qwen3-8B",
+  "provider": "SiliconFlow",
+  "platform": "local WSL2 Ubuntu"
+}

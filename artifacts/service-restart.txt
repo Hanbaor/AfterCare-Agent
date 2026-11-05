@@ -1,0 +1,3 @@
+stopped web,worker,mcp_service,reference
+ready web,worker,mcp_service,reference
+passed: customer case messages and registered application survived service restart

@@ -1,0 +1,55 @@
+{
+  "code_commit": "e0dc59fd1164e9a2da7710549cdd4fdb2e42afc0",
+  "runtime": "local WSL2 Ubuntu; mall HTTP, MCP SDK, actual configured model",
+  "benchmark": false,
+  "cases": [
+    {
+      "name": "repair_service",
+      "status": "passed",
+      "chat": "7b4dbda0-72a2-4411-82fa-3c6cea86138c",
+      "ticket": "37ee1fde-9fd0-4a18-b0c7-c8274dde6f92",
+      "real_model_initial_turn": true,
+      "followup": "deterministic MCP status query",
+      "unexpected_returns": 0,
+      "seconds": 6.4
+    },
+    {
+      "name": "return_and_status_challenge",
+      "status": "passed",
+      "chat": "709e2fee-a6af-40c4-8ad2-257b481f900f",
+      "action": "6534210d-d4ca-43e4-a729-3a51704ba106",
+      "application": "9000010046",
+      "application_count": 1,
+      "real_model_initial_turn": true,
+      "approval": "independent QA user via trusted CSRF endpoint",
+      "seconds": 10.59
+    },
+    {
+      "name": "explicit_risk_review",
+      "status": "passed",
+      "chat": "ead98fa4-ab6d-457c-9831-172e0f1ebe5e",
+      "application_count": 0,
+      "real_model": false,
+      "mode": "deterministic risk gate + actual MCP service",
+      "seconds": 2.29
+    },
+    {
+      "name": "empty_order_search",
+      "status": "passed",
+      "chat": "8e78c037-376f-446a-9108-360c47a25b9a",
+      "real_model": true,
+      "application_count": 0,
+      "answer": "按本次搜索条件，没有找到匹配的本人订单。你可以换个商品关键词，或在「我的订单」选择商品后点联系客服；这不表示你没有买过。",
+      "seconds": 12.2
+    }
+  ],
+  "budget_before": {
+    "attempts": 1271,
+    "tokens": 4160749
+  },
+  "budget_after": {
+    "attempts": 1275,
+    "tokens": 4166617
+  },
+  "model": "Qwen/Qwen3-8B"
+}
