@@ -8,6 +8,8 @@ import httpx
 from psycopg.types.json import Jsonb
 
 from .commerce import Shop
+from . import service_cases
+from .review import needs_review
 from .contracts import BusinessError
 from .db import db, emit, ticket
 from .policy import RULES, search
@@ -64,6 +66,19 @@ def prepare(s, intent):
         if prior and prior["state"] in UNRESOLVED:
             return public(prior)
         q = Shop(s).quote(item)
+        if needs_review(intent.reason):
+            review = service_cases.create(
+                s,
+                "RETURN_REVIEW",
+                intent.reason,
+                item,
+                facts={"product": q.model_dump()},
+                c=c,
+            )
+            return service_cases.review_result(review)
+        hold = service_cases.review_hold(c, s, item)
+        if hold:
+            return service_cases.review_result(hold)
         if not q.eligible:
             raise BusinessError(
                 q.decision, "当前明细无法申请：" + q.decision, "查询已有售后或联系人工"
@@ -135,6 +150,11 @@ def decide(s, ref, version, h, approve):
 
 def commit(s, ref):
     with db() as c:
+        hint = owned(c, s, ref)
+        c.execute(
+            "SELECT 1 FROM guard WHERE shop=%s AND member=%s AND item=%s FOR UPDATE",
+            (s.shop, s.member, hint["item"]),
+        )
         r = owned(c, s, ref, True)
         previous = r["state"]
         if previous in ("SUCCEEDED", "NEEDS_REVIEW", "REJECTED"):
@@ -159,6 +179,8 @@ def commit(s, ref):
             r["version"],
         ):
             raise BusinessError("APPROVAL_REQUIRED", "批准记录与方案不一致")
+        if previous == "APPROVED" and service_cases.review_hold(c, s, r["item"]):
+            raise BusinessError("REVIEW_REQUIRED", "该商品需要人工核查，请查看服务记录")
         c.execute(
             "UPDATE action SET state='SUBMITTING',lease=now()+interval '30 seconds',attempts=attempts+1 WHERE id=%s",
             (ref,),

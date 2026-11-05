@@ -14,7 +14,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.responses import JSONResponse
 
-from . import actions, policy
+from . import actions, policy, service_cases
 from .auth import verify_token
 from .commerce import Shop
 from .contracts import BusinessError, Intent, ReasonCode, Result, Search, ToolError
@@ -269,6 +269,28 @@ def create_handoff(
             facts = {**facts, "case_ref": key}
         r = ticket(c, s, issue, facts)
         return {"ticket_ref": str(r["id"]), "status": r["status"]}
+
+
+@tool(False)
+def create_service_request(
+    category: service_cases.Category,
+    description: Annotated[str, Field(min_length=1, max_length=1500)],
+    order_item_ref: Ref | None = None,
+) -> Result:
+    """明确请求人工处理维修、换货、发票、配送、投诉或异常退货时登记服务单。只是待人工处理，不能承诺出库、退款、修好、开票。"""
+    return service_cases.create(current.get(), category, description, order_item_ref)
+
+
+@tool()
+def list_service_requests() -> Result:
+    """读取本人服务单列表及真实处理进度。"""
+    return service_cases.listing(current.get())
+
+
+@tool()
+def get_service_request(ticket_ref: UUID) -> Result:
+    """读取本人服务单详情与客服公开回复。"""
+    return service_cases.get(current.get(), ticket_ref)
 
 
 transport = server.streamable_http_app(stateless_http=True, json_response=True)

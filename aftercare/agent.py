@@ -18,6 +18,7 @@ from langgraph.graph import END, START, StateGraph
 
 from pydantic import ValidationError
 from . import item_request
+from .review import needs_review
 from .client import client
 from .config import dsn, required
 from .db import db, emit, scope
@@ -30,7 +31,13 @@ SYSTEM = """你是商城售后助手，使用中文。订单、金额、政策�
 顾客只问条件、金额、数量或进度时只读查询并直接回答。只有明确要求办理才准备方案。不得把通用条款当作订单资格。
 原因代码仅限 QUALITY、UNWANTED、WRONG_ITEM、OTHER，质量问题用 QUALITY。仅在 prepare 成功时展示其返回的确认链接，禁止示例、占位和自拟链接。
 只办理单明细整项退货。待确认时展示真实确认链接并结束本轮。用户回来时查原 action。
-未知结果用原行动核对。确认提交后回查申请。遇到无法核实的问题创建人工交接。"""
+未知结果用原行动核对。确认提交后回查申请。遇到无法核实的问题创建人工交接。
+申请登记、商家审核、收到退货、实际退款到账是不同阶段。SUCCEEDED 仅表示申请登记，不能说已批准退款。已有申请不得再次要求提交。
+维修、换货、发票、配送、投诉的明确人工处理诉求调用 create_service_request；仅咨询先说明能力和所需信息，不能默认办理退货。
+create_service_request 仅登记待人工处理的服务单，未执行换货出库、维修、开票、赔付或快递查询。查询已有服务单用 list_service_requests/get_service_request。
+search_orders 的空数组表示本次条件没有匹配，不代表用户从未购买。说明本次结果，建议订单页选商品或放宽关键词。
+原因必须保留完整原话，不能删除异常内容。出现骗钱、伪造、空包等明确表述时停止自动退货并交给 RETURN_REVIEW 人工核查；普通不想要了不能被视为欺诈。
+先前失败的回复不是业务失败证据，应参考持久化失败事件与本轮工具，不能猜测其原因。"""
 
 
 class State(TypedDict, total=False):
@@ -174,6 +181,19 @@ def grounded_reply(text, evidence, item_question=""):
         r = evidence.get(name, {})
         return r.get("data") if r.get("ok") else None
 
+    service = data("create_service_request")
+    if service:
+        if service.get("category") == "RETURN_REVIEW":
+            return (
+                "你这段描述需要进一步核实。已暂停自动生成和提交退货申请，并登记人工核查工单 "
+                + str(service["ticket_ref"])
+                + "。请在「服务记录」补充商品实际情况；这不代表拒绝或批准退款。"
+            )
+        return (
+            "服务诉求已登记，工单号 "
+            + str(service["ticket_ref"])
+            + "，等待客服处理。可以在「服务记录」补充说明、查看回复；登记不代表换货、维修、开票或退款已经完成。"
+        )
     handoff = data("create_handoff")
     if handoff and handoff.get("ticket_ref"):
         return (
@@ -184,19 +204,27 @@ def grounded_reply(text, evidence, item_question=""):
     done = data("commit_return_application")
     action = data("prepare_return_application")
     if done and done.get("state") == "SUCCEEDED":
+        receipt = data("get_after_sales_application")
         return (
-            "退货申请已登记。申请编号 "
+            "退货申请已登记，申请编号 "
             + str(done["application"])
-            + "，可在「售后记录」查看商城的最新处理状态。"
+            + (
+                "，当前状态：" + receipt["status"]
+                if receipt
+                else "，当前商家处理状态尚未核实"
+            )
+            + "。这不是退款到账通知，请等待商家处理，无需重复提交。"
         )
     if done and done.get("state") in ("UNKNOWN", "SUBMITTING", "NEEDS_REVIEW"):
         return "正在核对原行动的商城结果。请在「售后记录」查看进度。"
+    if action and action.get("state") == "HUMAN_REVIEW":
+        return action["message"] + " 工单号 " + action["ticket_ref"] + "。"
     if action and action.get("state") == "WAITING_APPROVAL":
         p = action["proposal"]
         return f"已为 {p['title']}（{p['sku']}）准备整项退货方案，共 {p['quantity']} 件，参考金额 {p['amount_cents'] // 100}.{p['amount_cents'] % 100:02d} 元。请在本人确认页核对：{action['confirmation_url']}"
     application = data("get_after_sales_application")
     if application:
-        return f"申请 {application['application_ref']}，{application['title']}，当前状态是{application['status']}。"
+        return f"申请 {application['application_ref']}，{application['title']}，当前状态是{application['status']}。申请已登记，无需重复提交；商城处理状态不代表退款已到账。"
     sales = data("list_after_sales")
     if sales and sales.get("applications"):
         return (
@@ -627,7 +655,64 @@ async def run(job, variant="full"):
                 "tools_used": len(observed),
             }
 
+        async def context_gate(st):
+            evidence = st.get("evidence", {})
+            if needs_review(st["goal"]):
+                previous_quote = (
+                    evidence.get("check_return_eligibility", {}).get("data") or {}
+                )
+                item = selected or previous_quote.get("order_item_ref")
+                value = await read_tool(
+                    "create_service_request",
+                    {
+                        "category": "RETURN_REVIEW",
+                        "description": st["goal"][:1500],
+                        "order_item_ref": item,
+                    },
+                )
+                observed = {"create_service_request": value}
+                return {
+                    "observed": observed,
+                    "evidence": {**evidence, **observed},
+                    "reply": grounded_reply(
+                        "暂时无法登记核查，请重试或联系人工。", observed
+                    ),
+                    "item_handled": True,
+                    "tools_used": 1,
+                }
+            last = evidence.get("prepare_return_application", {}).get("data") or {}
+            # A completed application is re-read for follow-up questions, never inferred from chat prose.
+            if last.get("action_ref") and re.search(
+                r"进度|状态|退了吗|退了|到账|退款|提交了吗|给我退|处理了吗|审核",
+                st["goal"],
+            ):
+                action = await read_tool(
+                    "get_action", {"action_ref": last["action_ref"]}
+                )
+                a = action.get("data") or {}
+                if a.get("state") == "SUCCEEDED":
+                    receipt = await read_tool(
+                        "get_after_sales_application",
+                        {"application_ref": a["application"]},
+                    )
+                    observed = {
+                        "get_action": action,
+                        "get_after_sales_application": receipt,
+                    }
+                    return {
+                        "observed": observed,
+                        "evidence": {**evidence, **observed},
+                        "reply": grounded_reply(
+                            "申请已登记，暂时无法核实最新处理进度，请到售后记录重试。",
+                            observed,
+                        ),
+                        "item_handled": True,
+                        "tools_used": 2,
+                    }
+            return {}
+
         graph = StateGraph(State)
+        graph.add_node("context_gate", context_gate)
         graph.add_node("decision", decide)
         graph.add_node("tools", execute)
         graph.add_node("resume_action", resume_action)
@@ -647,14 +732,19 @@ async def run(job, variant="full"):
             ),
             ["item_request", END],
         )
+        graph.add_edge(START, "context_gate")
         graph.add_conditional_edges(
-            START,
+            "context_gate",
             lambda st: (
-                "resume_action"
-                if st.get("resume_ref")
-                else ("load_item" if selected else "decision")
+                END
+                if st.get("item_handled")
+                else (
+                    "resume_action"
+                    if st.get("resume_ref")
+                    else ("load_item" if selected else "decision")
+                )
             ),
-            ["resume_action", "load_item", "decision"],
+            [END, "resume_action", "load_item", "decision"],
         )
         graph.add_edge("resume_action", END)
         graph.add_conditional_edges("decision", route, ["tools", END])
@@ -684,11 +774,26 @@ async def run(job, variant="full"):
             and not m.get("tool_calls")
             and m.get("content")
         ][-10:]
-        if history and history[-1]["role"] == "assistant" and snap.values.get("reply"):
-            history[-1] = {
-                "role": "assistant",
-                "content": published(snap.values),
-            }
+        with db() as c:
+            events = c.execute(
+                "SELECT kind,body FROM event WHERE chat=%s AND owner=%s AND shop=%s AND kind IN ('user','assistant') ORDER BY id DESC LIMIT 12",
+                (chat, s.owner, s.shop),
+            ).fetchall()
+        if events:
+            history = [
+                {
+                    "role": "user" if e["kind"] == "user" else "assistant",
+                    "content": e["body"]["message"],
+                }
+                for e in reversed(events)
+            ]
+            if (
+                history
+                and history[-1]["role"] == "user"
+                and history[-1]["content"]
+                in (job["input"], "申请整项退货：" + job["input"])
+            ):
+                history.pop()
         if snap.values.get("job_id") == str(job["id"]):
             if snap.next:
                 out = await asyncio.wait_for(

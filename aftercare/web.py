@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
-from . import actions, auth
+from . import actions, auth, service_cases
 from .shopping import router as shopping_router
 from .storefront import router as catalog_router
 from .client import call
@@ -128,6 +128,9 @@ async def tool(name: str, body: dict, s: Scope = Depends(customer)):
         "get_action",
         "commit_return_application",
         "create_handoff",
+        "create_service_request",
+        "list_service_requests",
+        "get_service_request",
     }
     if name not in allow:
         raise HTTPException(404)
@@ -159,25 +162,87 @@ def confirm(ref: UUID, d: Decision, s: Scope = Depends(customer)):
     return actions.decide(s, ref, d.version, d.hash, d.approve)
 
 
+@app.get("/api/service-categories")
+def service_categories():
+    return [
+        {"code": key, "title": value[0], "description": value[1]}
+        for key, value in service_cases.CATEGORIES.items()
+        if key != "RETURN_REVIEW"
+    ]
+
+
 @app.get("/api/tickets")
 def own_tickets(s: Scope = Depends(customer)):
-    with db() as c:
-        return c.execute(
-            "SELECT id,subject,status,created FROM ticket WHERE owner=%s AND shop=%s ORDER BY created DESC LIMIT 100",
-            (s.owner, s.shop),
-        ).fetchall()
+    return service_cases.listing(s)
 
 
 @app.get("/api/tickets/{ref}")
 def own_ticket(ref: UUID, s: Scope = Depends(customer)):
+    return service_cases.get(s, ref)
+
+
+class ServiceRequest(StrictModel):
+    category: service_cases.Category
+    description: str = Field(min_length=1, max_length=1500)
+    order_item_ref: str | None = Field(
+        default=None, max_length=64, pattern=r"^[A-Za-z0-9-]+$"
+    )
+
+
+@app.post("/api/tickets")
+async def service_request(d: ServiceRequest, s: Scope = Depends(customer)):
+    if not d.description.strip():
+        raise HTTPException(422, "请填写问题说明")
+    # Browser and Agent both use the same independently authenticated MCP service.
+    result = await call(s.owner, s.shop, "create_service_request", d.model_dump())
+    if not result.get("ok"):
+        error = result.get("error") or {}
+        raise BusinessError(
+            error.get("code", "SERVICE_FAILURE"),
+            error.get("message", "暂时无法登记服务单"),
+        )
+    return result["data"]
+
+
+class Reply(StrictModel):
+    message: str = Field(min_length=1, max_length=1500)
+    message_id: UUID
+
+
+@app.post("/api/tickets/{ref}/messages")
+def ticket_reply(ref: UUID, d: Reply, s: Scope = Depends(customer)):
+    if not d.message.strip():
+        raise HTTPException(422, "请填写补充说明")
+    return service_cases.reply(s, ref, d.message, d.message_id)
+
+
+@app.get("/api/ops/ticket/{ref}")
+def ops_ticket(ref: UUID, u=Depends(operator)):
     with db() as c:
-        row = c.execute(
-            "SELECT id,subject,status,created FROM ticket WHERE id=%s AND owner=%s AND shop=%s",
-            (ref, s.owner, s.shop),
-        ).fetchone()
-    if not row:
-        raise HTTPException(404, "未找到本人工单")
-    return row
+        return service_cases.public(c, service_cases.detail(c, ref), True)
+
+
+class ServiceUpdate(StrictModel):
+    version: int = Field(ge=1)
+    status: Literal["OPEN", "IN_PROGRESS", "RESOLVED"]
+    note: str = Field(default="", max_length=500)
+    response: str = Field(default="", max_length=1500)
+    message_id: UUID
+    review_decision: Literal["PENDING", "ALLOW", "DECLINE"] | None = None
+
+
+@app.post("/api/ops/ticket/{ref}")
+def ops_service_update(ref: UUID, d: ServiceUpdate, u=Depends(operator)):
+    return service_cases.update(
+        ref,
+        u["owner"],
+        d.version,
+        d.status,
+        d.note,
+        d.response,
+        d.message_id,
+        d.review_decision,
+    )
 
 
 @app.get("/api/chats")
@@ -312,8 +377,18 @@ class TicketUpdate(StrictModel):
 @app.post("/api/ops/tickets/{ref}")
 def update_ticket(ref: UUID, d: TicketUpdate, u=Depends(operator)):
     with db() as c:
+        row = service_cases.detail(c, ref, lock=True)
+        if (
+            row["category"] != "GENERAL"
+            or c.execute(
+                "SELECT 1 FROM ticket_message WHERE ticket=%s LIMIT 1", (ref,)
+            ).fetchone()
+        ):
+            raise BusinessError(
+                "VERSION_REQUIRED", "请使用带工单版本和公开回复的处理入口"
+            )
         r = c.execute(
-            "UPDATE ticket SET status=%s,note=%s WHERE id=%s RETURNING id,status,note",
+            "UPDATE ticket SET status=%s,note=%s,version=version+1,updated=now() WHERE id=%s RETURNING id,status,note",
             (d.status, d.note, ref),
         ).fetchone()
         if not r:
@@ -335,6 +410,7 @@ app.mount(
 @app.get("/bag")
 @app.get("/returns")
 @app.get("/service")
+@app.get("/support")
 @app.get("/console")
 @app.get("/confirm/{ref}")
 def index(ref: str = ""):

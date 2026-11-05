@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from . import agent
+from .failures import describe
 from .config import dsn
 from .db import db, emit, scope
 
@@ -31,13 +32,22 @@ async def loop():
                     status = "DONE"
                 except Exception as exc:
                     status = "FAILED"
-                    reply = (
-                        str(exc)
-                        if isinstance(exc, (RuntimeError, ValueError))
-                        and len(str(exc)) < 120
-                        else "任务未完成，请检查服务配置或转人工。"
+                    failure = describe(exc, j)
+                    reply = failure["message"]
+                    with db() as c:
+                        emit(
+                            c,
+                            s,
+                            "failure",
+                            {"job_id": str(j["id"]), **failure},
+                            j["chat"],
+                        )
+                    logging.warning(
+                        "job %s failed %s (%s)",
+                        j["id"],
+                        failure["code"],
+                        ",".join(failure["exception_types"]),
                     )
-                    logging.warning("job %s failed (%s)", j["id"], type(exc).__name__)
                 with db() as c:
                     emit(
                         c,
