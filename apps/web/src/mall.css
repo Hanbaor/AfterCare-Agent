@@ -1834,3 +1834,33 @@ button.quiet {
     transition: none !important;
   }
 }
+.mast .wordmark,
+.mast .brand-cn {
+  color: #2455c6;
+}
+@media (max-width: 640px) {
+  .purchase-line-end button,
+  .category-bar button,
+  .order-tabs button {
+    min-height: 38px;
+  }
+  .chat-drawer .dismiss {
+    width: 42px;
+    height: 42px;
+  }
+  .purchase-cta .mobile-action-link {
+    min-height: 44px;
+  }
+  .thumbs button {
+    min-height: 44px;
+  }
+  .bottom-nav a {
+    min-height: 44px;
+  }
+  .bag-summary .bag-total {
+    bottom: calc(65px + env(safe-area-inset-bottom));
+  }
+  .bag-summary > button:not(.plain) {
+    bottom: calc(75px + env(safe-area-inset-bottom));
+  }
+}
