@@ -381,7 +381,7 @@ def test_new_product_card_clears_old_cart_deletion_clarification(monkeypatch):
             return {"role": "assistant", "content": "请在商品卡上选择规格。"}
 
         monkeypatch.setattr(agent, "completion", social)
-        say(job, "象牙白的")
+        say(job, c.get("/api/shopping/cart").json()["lines"][1]["variant_label"] + "的")
         assert {
             l["sku"]: l["quantity"] for l in c.get("/api/shopping/cart").json()["lines"]
         } == {"AC-SKU-18": 3, "AC-SKU-19": 2}
