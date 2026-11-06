@@ -113,7 +113,24 @@ async def handle(job, st, s, selected, read_tool):
     items = candidates(st)
     ids = references(text, items)
     name, args, topic = None, {}, None
+    specific_reply = None
     if not hint and re.search(
+        r"(?:取消|关闭).{0,6}订单|订单.{0,8}(?:取消|关闭)|(?:修改|更改|改一下).{0,8}(?:收货地址|配送地址)",
+        text,
+    ):
+        if re.search(r"(?:不想|不要|不用|别|不).{0,4}(?:取消|关闭|修改|更改)", text):
+            return {
+                "item_handled": True,
+                "reply": "好的，这次不取消或修改订单。可以继续告诉我需要查询什么。",
+            }
+        name, args, topic = "get_shop_capabilities", {}, "after_sales"
+        specific_reply = "当前客服还不能直接取消商城订单或修改收货地址。可以先帮你查询订单状态；需要商家处理时，可在「人工服务」登记诉求。这次没有取消或修改订单。"
+    elif (
+        not hint and re.search(r"预约|排期", text) and re.search(r"改|取消|重新", text)
+    ):
+        name, args, topic = "get_shop_capabilities", {}, "service"
+        specific_reply = "当前还不能直接修改或取消维修预约。我可以查询本人的服务记录，或把你希望调整的时间交给人工核对；登记诉求不代表排期已修改。你可以先打开「人工服务」找到原服务单。"
+    elif not hint and re.search(
         r"你.*能做什么|有哪些服务|客服.*功能|优惠券|怎么支付|支持.*支付|提供哪些服务",
         text,
     ):
@@ -269,6 +286,8 @@ async def handle(job, st, s, selected, read_tool):
         if name != "get_product" or not result.get("ok")
         else "已查询该商品，规格与库存见商品卡；尚未提供的性能参数不能推断。"
     )
+    if specific_reply and result.get("ok"):
+        reply = specific_reply
     active = st.get("active_products")
     if name in ("compare_products", "get_product", "prepare_cart_addition"):
         d = result.get("data") or {}

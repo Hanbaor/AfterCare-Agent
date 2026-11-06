@@ -1,7 +1,6 @@
 """Live Agent/MCP/mall development evaluation. Never substitute replay for model calls."""
 
 import asyncio, hashlib, json, subprocess, sys, time
-from pathlib import Path
 from uuid import uuid4
 from aftercare import agent
 from aftercare.db import db, emit, scope
@@ -12,9 +11,17 @@ from test_shopping import guest
 
 
 async def main():
-    dataset = ROOT / "data/evals/conversation-repair-v1.json"
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", choices=["v1", "v2"], default="v2")
+    parser.add_argument("--output", default="live-v2")
+    opts = parser.parse_args()
+    if not __import__("re").fullmatch(r"[a-zA-Z0-9_-]+", opts.output):
+        parser.error("invalid output directory")
+    dataset = ROOT / ("data/evals/conversation-repair-" + opts.version + ".json")
     cases = json.loads(dataset.read_text())["cases"]
-    out = ROOT / "artifacts/conversation-repair/live"
+    out = ROOT / "artifacts/conversation-repair" / opts.output
     out.mkdir(parents=True, exist_ok=True)
     attempts = 0
     original = agent.completion
@@ -144,6 +151,8 @@ async def main():
                         }
                         for t in tools
                     ), "unexpected write"
+                for required in expected.get("required", []):
+                    assert required in last, "missing capability boundary"
                 for forbidden in expected.get("forbidden", []):
                     assert forbidden not in last, "unsupported completion claim"
                 assert c.get("/api/shopping/orders").json()["total"] == 0, (

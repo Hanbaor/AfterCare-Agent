@@ -120,6 +120,13 @@ def shopping_request(text, previous=None):
         candidate = re.sub(
             numeral + r"\s*(?:元|块)?(?:以内|以下|左右)的?", "", candidate
         ).strip()
+        if (
+            len(candidate) > 2
+            and candidate.endswith("卖")
+            and re.search(r"有(?:没有)?.+卖[吗么？?]?$", text)
+        ):
+            candidate = candidate[:-1]
+
         candidate = re.sub(
             r"^(?:一?个|一?款|一?件|一副|一把|一些|点儿?|些)", "", candidate
         )

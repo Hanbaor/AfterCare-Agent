@@ -1,0 +1,532 @@
+{
+  "version": "conversation-repair-v2",
+  "split": "development, curated after reported failures; not a frozen holdout",
+  "cases": [
+    {
+      "id": "user-vague",
+      "turns": [
+        "我想买点东西"
+      ],
+      "expect": {
+        "kind": "catalog_browse"
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "user-vague-repeat",
+      "turns": [
+        "我想买点东西",
+        "我想买点东西，有什么推荐的吗"
+      ],
+      "expect": {
+        "kind": "catalog_browse"
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "budget-category",
+      "turns": [
+        "我想买点东西",
+        "预算两百以内",
+        "鼠标"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "鼠标",
+        "budget": 20000
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "category-correction",
+      "turns": [
+        "推荐鼠标，预算一百以内",
+        "换成耳机吧"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "耳机",
+        "budget": 10000
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "CAR-46-0",
+      "turns": [
+        "可以给我推荐一下吗？"
+      ],
+      "expect": {
+        "kind": "catalog_browse"
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "CAR",
+        "record_zero_based": 46,
+        "turn_zero_based": 0,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "CAR-55-0",
+      "turns": [
+        "你好我想买一把雨伞。"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "雨伞"
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "CAR",
+        "record_zero_based": 55,
+        "turn_zero_based": 0,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "CAR-29-5",
+      "turns": [
+        "推荐鼠标",
+        "我想买个普通的就行了。"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "鼠标"
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "CAR",
+        "record_zero_based": 29,
+        "turn_zero_based": 5,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "CAR-13-1",
+      "turns": [
+        "我想买个钱包送人。"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "钱包"
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "CAR",
+        "record_zero_based": 13,
+        "turn_zero_based": 1,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "CAR-52-6",
+      "turns": [
+        "推荐鼠标",
+        "哪个便宜一点？"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "鼠标"
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "CAR",
+        "record_zero_based": 52,
+        "turn_zero_based": 6,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "CAR-35-1",
+      "turns": [
+        "推荐鼠标",
+        "不是，想买裤子。"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "裤子"
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "CAR",
+        "record_zero_based": 35,
+        "turn_zero_based": 1,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "CAR-14-16",
+      "turns": [
+        "推荐鼠标",
+        "我先看看。"
+      ],
+      "expect": {
+        "kind": "social",
+        "no_writes": true
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "CAR",
+        "record_zero_based": 14,
+        "turn_zero_based": 16,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "JDDC-93-1",
+      "turns": [
+        "你好我这个订单能取消吗"
+      ],
+      "expect": {
+        "kind": "unsupported",
+        "no_writes": true,
+        "forbidden": [
+          "已经取消",
+          "已为您取消",
+          "取消成功"
+        ],
+        "required": [
+          "不能直接取消"
+        ]
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "JDDC",
+        "record_zero_based": 93,
+        "turn_zero_based": 1,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "JDDC-144-0",
+      "turns": [
+        "你好，我已经申请维修，刚刚才发现预约的时间不对，请问怎么修改？还是说要取消，重新申请？"
+      ],
+      "expect": {
+        "kind": "unsupported",
+        "no_writes": true,
+        "forbidden": [
+          "预约已修改",
+          "修改成功",
+          "这可能意味着",
+          "进一步协助您进行修改"
+        ],
+        "required": [
+          "不能直接修改"
+        ]
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "JDDC",
+        "record_zero_based": 144,
+        "turn_zero_based": 0,
+        "column": 0,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "JDDC-27-3",
+      "turns": [
+        "推荐鼠标",
+        "那算了"
+      ],
+      "expect": {
+        "kind": "social",
+        "no_writes": true
+      },
+      "source": {
+        "kind": "public-excerpt",
+        "dataset": "JDDC",
+        "record_zero_based": 27,
+        "turn_zero_based": 3,
+        "column": 1,
+        "edits": "remove speaker prefix and surrounding quotes; added local setup turns are authored"
+      },
+      "cart": []
+    },
+    {
+      "id": "return-then-shop",
+      "turns": [
+        "我想退货",
+        "我又不想退货了",
+        "我想买个鼠标"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "鼠标"
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "unknown-product",
+      "turns": [
+        "有没有航母卖"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "航母",
+        "empty": true
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "gaming-honesty",
+      "turns": [
+        "推荐游戏鼠标"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "鼠标",
+        "forbidden": [
+          "Arctis 1",
+          "DPI 达到"
+        ]
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "user-remove",
+      "turns": [
+        "购物车里有什么",
+        "我又不想要了，给我移出购物车吧",
+        "删了吗？"
+      ],
+      "expect": {
+        "kind": "cart",
+        "quantities": {}
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "cart-quantity",
+      "turns": [
+        "看看购物车",
+        "只留一件",
+        "再加一件"
+      ],
+      "expect": {
+        "kind": "cart",
+        "quantities": {
+          "AC-SKU-18": 2
+        }
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "cart-ambiguity",
+      "turns": [
+        "把购物车的鼠标删掉"
+      ],
+      "expect": {
+        "kind": "clarification",
+        "quantities": {
+          "AC-SKU-18": 3,
+          "AC-SKU-19": 2
+        }
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ],
+        [
+          "AC-SKU-19",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "cart-thanks-is-not-consent",
+      "turns": [
+        "把购物车的鼠标删掉",
+        "谢谢"
+      ],
+      "expect": {
+        "kind": "clarification",
+        "quantities": {
+          "AC-SKU-18": 3,
+          "AC-SKU-19": 2
+        }
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ],
+        [
+          "AC-SKU-19",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "cart-negation",
+      "turns": [
+        "不要删除购物车的鼠标"
+      ],
+      "expect": {
+        "kind": "no_mutation",
+        "quantities": {
+          "AC-SKU-18": 3
+        }
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "cart-question",
+      "turns": [
+        "怎么清空购物车？"
+      ],
+      "expect": {
+        "kind": "no_mutation",
+        "quantities": {
+          "AC-SKU-18": 3
+        }
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "cart-wrong-object",
+      "turns": [
+        "把航母从购物车删掉"
+      ],
+      "expect": {
+        "kind": "clarification",
+        "quantities": {
+          "AC-SKU-18": 3
+        }
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ]
+      ]
+    },
+    {
+      "id": "cart-clear",
+      "turns": [
+        "清空购物车"
+      ],
+      "expect": {
+        "kind": "cart",
+        "quantities": {}
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ],
+        [
+          "AC-SKU-19",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "cart-no-purchase",
+      "turns": [
+        "看看购物车",
+        "我又不想要了"
+      ],
+      "expect": {
+        "kind": "no_mutation",
+        "quantities": {
+          "AC-SKU-18": 3
+        }
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": [
+        [
+          "AC-SKU-18",
+          3
+        ]
+      ]
+    }
+  ],
+  "revision_note": "After inspection of v1 traces, unsupported-service checks require an explicit capability boundary."
+}
