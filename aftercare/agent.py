@@ -1150,7 +1150,9 @@ async def run(job, variant="full"):
                 with db() as c:
                     emit(c, s, "conversation_mode", {"topic": "shopping"}, chat)
                 fresh = {}
-                if request["keyword"]:
+                if request.get("declined"):
+                    reply = "好的，先不继续推荐这类商品。想换个方向的话，告诉我想看什么就行。"
+                elif request["keyword"]:
                     value = await read_tool(
                         "search_products",
                         {

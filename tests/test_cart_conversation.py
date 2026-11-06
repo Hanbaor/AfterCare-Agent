@@ -345,3 +345,11 @@ def test_model_cannot_execute_an_old_pending_command(monkeypatch):
         monkeypatch.setattr(agent, "completion", fake)
         say(job, "帮我核对购买记录")
         assert c.get("/api/shopping/cart").json()["lines"][0]["quantity"] == 3
+
+
+def test_shopping_corrections_and_negation_do_not_reuse_rejected_product():
+    previous = {"keyword": "鼠标", "max_price_cents": 10000}
+    assert shopping_request("不要鼠标了，改看耳机", previous)["keyword"] == "耳机"
+    assert shopping_request("不是鼠标，是耳机", previous)["keyword"] == "耳机"
+    assert shopping_request("我不想买鼠标了", previous)["declined"]
+    assert shopping_request("不要鼠标了，换成咖啡机吧", previous)["keyword"] == "咖啡机"

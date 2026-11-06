@@ -526,6 +526,43 @@
           3
         ]
       ]
+    },
+    {
+      "id": "reject-then-replace",
+      "turns": [
+        "推荐鼠标，预算一百以内",
+        "不要鼠标了，改看耳机"
+      ],
+      "expect": {
+        "kind": "catalog_search",
+        "keyword": "耳机",
+        "budget": 10000
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
+    },
+    {
+      "id": "decline-shopping",
+      "turns": [
+        "推荐鼠标",
+        "我不想买鼠标了"
+      ],
+      "expect": {
+        "kind": "social",
+        "no_writes": true,
+        "required": [
+          "先不继续推荐"
+        ],
+        "forbidden": [
+          "没有找到"
+        ]
+      },
+      "source": {
+        "kind": "authored-regression"
+      },
+      "cart": []
     }
   ],
   "revision_note": "After inspection of v1 traces, unsupported-service checks require an explicit capability boundary."

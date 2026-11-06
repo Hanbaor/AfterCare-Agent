@@ -68,7 +68,34 @@ def chinese_number(raw):
 def shopping_request(text, previous=None):
     previous = previous or {}
     text = text.strip()
-    family = next((v for v in FAMILIES if v in text), None)
+    correction = re.search(r"(?:改看|换成|换看|还是看|改买|换买)([^，,。！？?]+)", text)
+    if correction:
+        text = "想买" + correction.group(1).removesuffix("吧")
+    mentions = list(re.finditer("|".join(FAMILIES), text))
+
+    def denied(match):
+        prefix = text[max(0, match.start() - 10) : match.start()]
+        return bool(
+            re.search(
+                r"(?:不要|不想买|不买|别推荐|不是|不看)(?:再|那个|这个|的)?$", prefix
+            )
+        )
+
+    positive = [m.group() for m in mentions if not denied(m)]
+    family = positive[-1] if positive else None
+    declined = bool(mentions and not positive) or bool(
+        re.search(r"(?:不想|不要|不用|别)(?:再)?(?:买|看|选)", text)
+        and not re.search(r"[,，]|但是|不过", text)
+    )
+    if declined:
+        return {
+            "keyword": "",
+            "max_price_cents": previous.get("max_price_cents"),
+            "usage": previous.get("usage", ""),
+            "browse": False,
+            "declined": True,
+        }
+
     if re.search(
         r"退货|退款|换货|维修|工单|售后|订单|物流|购物车|购买记录|购买历史|已购|买过",
         text,
@@ -116,7 +143,13 @@ def shopping_request(text, previous=None):
             named.group(1),
         )
     ):
-        candidate = named.group(1).strip().removesuffix("吗").removesuffix("么")
+        candidate = (
+            named.group(1)
+            .strip()
+            .removesuffix("吗")
+            .removesuffix("么")
+            .removesuffix("吧")
+        )
         candidate = re.sub(
             numeral + r"\s*(?:元|块)?(?:以内|以下|左右)的?", "", candidate
         ).strip()
