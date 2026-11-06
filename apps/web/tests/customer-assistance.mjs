@@ -48,19 +48,19 @@ try{
  expect((await api("tools/get_cart",{})).lines).toEqual([]);
  await cartCard.scrollIntoViewIfNeeded();await shot("cart-confirm-mobile");
  let writes=0;
- await page.route("**/api/shopping/cart",async route=>{
+ await page.route("**/api/shopping/cart-commands",async route=>{
    if(route.request().method()!=="POST"){await route.continue();return;}
    writes++;const r=await route.fetch();expect(r.status()).toBe(200);await route.abort("failed");
  });
  await cartCard.getByRole("button",{name:"确认加入购物车",exact:true}).dblclick();
- await expect(cartCard).toContainText("该规格数量为 2 件");
+ await expect(cartCard).toContainText("本次核对该规格为 2 件");
  await expect(cartCard.locator("[role=alert]")).toHaveCount(0);
  expect(writes).toBe(1);
  let cart=await api("tools/get_cart",{});expect(cart.quantity).toBe(2);
  expect((await api("shopping/orders")).total).toBe(0);
  const chat=(await api("chats"))[0].id;
  await page.goto(origin+"/orders?chat="+chat);await page.reload();
- await expect(page.locator(".cart-assistance")).toContainText("此前已完成加入操作");
+ await expect(page.locator(".cart-assistance")).toContainText("商城已确认");
  expect((await api("tools/get_cart",{})).quantity).toBe(2);
  await page.unrouteAll();
  const summary=await send("购物车里有什么，一共多少钱？");

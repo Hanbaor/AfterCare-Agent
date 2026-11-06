@@ -1,0 +1,27 @@
+user-vague passed  model attempts 0
+user-vague-repeat passed  model attempts 0
+budget-category passed  model attempts 0
+category-correction passed  model attempts 0
+CAR-46-0 passed  model attempts 0
+CAR-55-0 passed  model attempts 0
+CAR-29-5 passed  model attempts 0
+CAR-13-1 passed  model attempts 0
+CAR-52-6 passed  model attempts 0
+CAR-35-1 passed  model attempts 0
+CAR-14-16 passed  model attempts 0
+JDDC-93-1 passed  model attempts 2
+JDDC-144-0 passed  model attempts 2
+JDDC-27-3 passed  model attempts 1
+return-then-shop passed  model attempts 0
+unknown-product failed AssertionError: wrong product keyword model attempts 0
+gaming-honesty passed  model attempts 0
+user-remove passed  model attempts 0
+cart-quantity passed  model attempts 0
+cart-ambiguity passed  model attempts 0
+cart-thanks-is-not-consent passed  model attempts 0
+cart-negation passed  model attempts 0
+cart-question passed  model attempts 0
+cart-wrong-object passed  model attempts 0
+cart-clear passed  model attempts 0
+cart-no-purchase passed  model attempts 0
+{"code": "c2714fde7a071a38d2e3e48372b2de2dd5767044", "dataset_sha256": "bd7e147c4482a10dea4593c2771ca0748b722a29176404233fcf6141bc237986", "type": "development integration; not original 48-task benchmark; model called only when runtime routes to it", "counts": {"passed": 25, "failed": 1}, "actual_model_attempts": 5, "actual_or_estimated_tokens": 23208, "model_cases": 3, "rubric_limit": "Objective assertions only. Clarification/social/unsupported are handling checks, not completed merchant services or human-like quality scores."}

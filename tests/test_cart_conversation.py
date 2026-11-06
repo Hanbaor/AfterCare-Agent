@@ -249,3 +249,99 @@ def test_shopping_preferences_are_collected_across_turns():
     assert req["keyword"] == "鼠标" and req["max_price_cents"] == 20000
     req = shopping_request("换成耳机吧", req)
     assert req["keyword"] == "耳机" and req["max_price_cents"] == 20000
+
+
+def test_thanks_after_clarification_is_not_authorization_even_when_cart_changes(
+    monkeypatch,
+):
+    no_model(monkeypatch)
+    with guest() as c:
+        seed(c, "AC-SKU-18", 3)
+        seed(c, "AC-SKU-19", 2)
+        job = chat_for(c)
+        assert "几种可能" in say(job, "把购物车鼠标移除")
+        c.post(
+            "/api/shopping/cart",
+            json={"sku": "AC-SKU-19", "previous": 2, "quantity": 0},
+        ).raise_for_status()
+        assert "保留购物车" in say(job, "谢谢")
+        assert c.get("/api/shopping/cart").json()["lines"][0]["quantity"] == 3
+
+
+def test_rejected_command_stays_rejected_if_cart_later_matches_old_quantity():
+    with guest() as c:
+        seed(c)
+        s = scope(c.get("/api/me").json()["owner"], "mall")
+        op = uuid4()
+        cart_commands.prepare(
+            s,
+            op,
+            {
+                "mode": "set",
+                "sku": "AC-SKU-18",
+                "previous": 3,
+                "quantity": 0,
+                "version": None,
+            },
+        )
+        c.post(
+            "/api/shopping/cart",
+            json={"sku": "AC-SKU-18", "previous": 3, "quantity": 4},
+        ).raise_for_status()
+        with pytest.raises(Exception, match="已变化"):
+            cart_commands.execute(s, op)
+        assert cart_commands.result(s, op)["state"] == "CONFLICT"
+        c.post(
+            "/api/shopping/cart",
+            json={"sku": "AC-SKU-18", "previous": 4, "quantity": 3},
+        ).raise_for_status()
+        with pytest.raises(Exception, match="已变化"):
+            cart_commands.execute(s, op)
+        assert c.get("/api/shopping/cart").json()["lines"][0]["quantity"] == 3
+
+
+def test_model_cannot_execute_an_old_pending_command(monkeypatch):
+    with guest() as c:
+        seed(c)
+        job = chat_for(c)
+        s = scope(job["owner"], "mall")
+        op = uuid4()
+        cart_commands.prepare(
+            s,
+            op,
+            {
+                "mode": "set",
+                "sku": "AC-SKU-18",
+                "previous": 3,
+                "quantity": 0,
+                "version": None,
+            },
+        )
+        count = 0
+
+        async def fake(messages, schemas):
+            nonlocal count
+            import json
+
+            count += 1
+            if count == 1:
+                return {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "bad",
+                            "type": "function",
+                            "function": {
+                                "name": "apply_cart_command",
+                                "arguments": json.dumps({"command_ref": str(op)}),
+                            },
+                        }
+                    ],
+                }
+            assert "CART_CUSTOMER_COMMAND_REQUIRED" in messages[-1]["content"]
+            return {"role": "assistant", "content": "请说明要核对的购买记录。"}
+
+        monkeypatch.setattr(agent, "completion", fake)
+        say(job, "帮我核对购买记录")
+        assert c.get("/api/shopping/cart").json()["lines"][0]["quantity"] == 3
