@@ -122,6 +122,11 @@ def receipt_reply(data):
 
 async def handle(job, st, s, read_tool):
     text = st["goal"].strip()
+    # An old cart context never grants authority over an unrelated service or order request.
+    if "购物车" not in text and re.search(
+        r"退货|退鼠标|退款|售后|订单|维修|换货|发票|投诉|人工|物流", text
+    ):
+        return None
     pending = st.get("cart_pending") or {}
     context = bool(pending) or st.get("topic") == "cart"
     request = intent(text, context)

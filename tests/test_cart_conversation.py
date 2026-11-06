@@ -353,3 +353,35 @@ def test_shopping_corrections_and_negation_do_not_reuse_rejected_product():
     assert shopping_request("不是鼠标，是耳机", previous)["keyword"] == "耳机"
     assert shopping_request("我不想买鼠标了", previous)["declined"]
     assert shopping_request("不要鼠标了，换成咖啡机吧", previous)["keyword"] == "咖啡机"
+
+
+def test_new_product_card_clears_old_cart_deletion_clarification(monkeypatch):
+    no_model(monkeypatch)
+    with guest() as c:
+        seed(c, "AC-SKU-18", 3)
+        seed(c, "AC-SKU-19", 2)
+        job = chat_for(c)
+        assert "几种可能" in say(job, "把购物车鼠标移除")
+        asyncio.run(
+            agent.run(
+                {
+                    **job,
+                    "id": uuid4(),
+                    "input": "查看耳机加入卡",
+                    "customer_intent": {
+                        "kind": "cart_preview",
+                        "product_ids": [83000],
+                        "quantity": 1,
+                    },
+                }
+            )
+        )
+
+        async def social(*args, **kwargs):
+            return {"role": "assistant", "content": "请在商品卡上选择规格。"}
+
+        monkeypatch.setattr(agent, "completion", social)
+        say(job, "象牙白的")
+        assert {
+            l["sku"]: l["quantity"] for l in c.get("/api/shopping/cart").json()["lines"]
+        } == {"AC-SKU-18": 3, "AC-SKU-19": 2}

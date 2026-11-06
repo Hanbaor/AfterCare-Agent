@@ -318,6 +318,7 @@ async def handle(job, st, s, selected, read_tool):
         "evidence": {**st.get("evidence", {}), **fresh},
         "reply": reply,
         "item_handled": True,
+        "cart_pending": {},
         "tools_used": 1,
         "messages": [*st["messages"], {"role": "assistant", "content": reply}],
     }
