@@ -53,8 +53,9 @@ def dsh():
 
     try:
         names = receive()["names"]
-        assert len(names) == 14
+        assert len(names) == 17
         assert {
+            "search_products", "get_product", "cancel_return_draft",
             "create_service_request",
             "list_service_requests",
             "get_service_request",
@@ -98,6 +99,10 @@ def dsh():
 def main():
     order, item = fixture_order("mall")
     with dsh() as use:
+        catalog = use("search_products", keyword="鼠标", limit=2)
+        assert catalog["ok"] and catalog["data"]["items"]
+        product = use("get_product", product_id=catalog["data"]["items"][0]["id"])
+        assert product["ok"] and product["data"]["variants"]
         assert (
             use("search_orders", keyword="QA" + order)["data"][0]["order_ref"] == order
         )

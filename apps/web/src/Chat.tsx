@@ -2,6 +2,7 @@ import { SignalMark } from "./Stage";
 import { ShopIcon } from "./ShopNav";
 import { OrderPicker } from "./OrderPicker";
 import { ModelRecovery } from "./ModelRecovery";
+import { CatalogCards } from "./CatalogCards";
 const SafeAnswer = lazy(() =>
   import("./SafeAnswer").then((m) => ({ default: m.SafeAnswer })),
 );
@@ -223,7 +224,12 @@ export function Chat({
     if (feed.current) observer.observe(feed.current);
     return () => observer.disconnect();
   }, []);
-  const ctx = selectedContext && attached ? selectedContext : undefined;
+  const mode = [...events].reverse().find((e) => e.kind === "conversation_mode")
+    ?.body.topic;
+  const ctx =
+    selectedContext && attached && mode !== "shopping" && mode !== "general"
+      ? selectedContext
+      : undefined;
   const label = ctx
     ? [
         ctx.order ? "订单 " + ctx.order : "商品咨询",
@@ -431,6 +437,14 @@ export function Chat({
           {events.map((e, eventIndex) => {
             if (e.kind === "user") shownPolicies.clear();
             const d = e.body.result?.data;
+            if (e.kind === "conversation_mode")
+              return (
+                <div key={e.id} className="conversation-mode" role="status">
+                  {e.body.topic === "shopping"
+                    ? "正在咨询在售商品"
+                    : "已停止本次退货办理"}
+                </div>
+              );
             if (e.kind === "service_entry")
               return (
                 <div key={e.id} className="action-bubble service-entry">
@@ -439,6 +453,22 @@ export function Chat({
                   <button onClick={() => setPicking(true)}>选择订单</button>
                   <a href="/returns">查看已有售后</a>
                 </div>
+              );
+            if (
+              e.kind === "tool" &&
+              ["search_products", "get_product"].includes(e.body.name) &&
+              e.body.result?.ok
+            )
+              return (
+                <CatalogCards
+                  key={e.id}
+                  result={d}
+                  onAsk={(text) => {
+                    M(text);
+                    requestId.current = "";
+                    input.current?.focus();
+                  }}
+                />
               );
             if (!["user", "assistant", "tool"].includes(e.kind)) return null;
             if (e.kind !== "tool") {

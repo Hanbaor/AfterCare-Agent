@@ -3,6 +3,7 @@
 import httpx
 
 from .db import db
+from .conversation import shopping_request
 
 
 def leaves(exc):
@@ -21,7 +22,10 @@ def describe(exc, job):
         if getattr(limited, "source", "provider") == "local_queue":
             code, explanation = "MODEL_QUEUE_BUSY", "本地智能客服调用队列暂时繁忙"
         else:
-            code, explanation = "MODEL_RATE_LIMIT", "智能回复暂时受模型服务限流影响，当前未能继续处理"
+            code, explanation = (
+                "MODEL_RATE_LIMIT",
+                "智能回复暂时受模型服务限流影响，当前未能继续处理",
+            )
     elif any(isinstance(e, ValueError) and "预算" in str(e) for e in errors):
         code, explanation = "MODEL_BUDGET", "智能客服本次可用额度或执行时间已用完"
     else:
@@ -54,11 +58,20 @@ def describe(exc, job):
             "state"
         ) == "WAITING_APPROVAL":
             message += "退货方案已保存，可以打开上方确认页核对。"
+        elif shopping_request(job.get("input", "")) is not None:
+            message += "这次还没核实到商品的在售、价格或库存信息。可以打开商城商品页继续查看，或稍后重试。"
         else:
-            message += "目前不能据此判断订单资格或退款结果。"
-        message += "可以点「选择订单」继续自助售后，或点「转人工」保留问题。"
+            message += "本次问题还没处理完，你可以稍后重试或联系人工。"
+        if shopping_request(job.get("input", "")) is None:
+            message += (
+                "订单与售后问题也可以点「选择订单」继续，或点「转人工」保留问题。"
+            )
     limited = next((e for e in errors if type(e).__name__ == "ModelRateLimited"), None)
-    return {"message": message, "code": code, "exception_types": kinds,
-            "source": getattr(limited, "source", None),
-            "retry_at": getattr(limited, "retry_at", None),
-            "limit_type": getattr(limited, "limit_type", None)}
+    return {
+        "message": message,
+        "code": code,
+        "exception_types": kinds,
+        "source": getattr(limited, "source", None),
+        "retry_at": getattr(limited, "retry_at", None),
+        "limit_type": getattr(limited, "limit_type", None),
+    }

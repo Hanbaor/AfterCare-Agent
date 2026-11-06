@@ -84,6 +84,9 @@ def run():
             required = {
                 "get_shop_capabilities",
                 "search_orders",
+                "search_products",
+                "get_product",
+                "cancel_return_draft",
                 "get_order",
                 "search_after_sales_policy",
                 "check_return_eligibility",

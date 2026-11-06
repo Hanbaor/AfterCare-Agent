@@ -2255,3 +2255,87 @@ button.quiet {
   font-size: 12px;
   color: #888;
 }
+
+.conversation-mode {
+  text-align: center;
+  color: #999;
+  font-size: 11px;
+  padding: 8px;
+}
+.catalog-chat-results {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+.catalog-chat-heading b {
+  color: #333;
+  font-size: 14px;
+}
+.catalog-chat-heading small {
+  font-size: 10px;
+  color: #999;
+  margin-top: 4px;
+}
+.catalog-chat-card {
+  padding: 12px 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #eee;
+}
+.catalog-chat-card .product-art {
+  width: 64px;
+  height: 64px;
+  border-radius: 5px;
+}
+.catalog-chat-card a {
+  color: #333;
+  text-decoration: none;
+}
+.catalog-chat-card strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.catalog-chat-card b {
+  display: block;
+  color: var(--shop-accent);
+  font-size: 16px;
+}
+.catalog-chat-card small {
+  font-size: 11px;
+  color: #888;
+  overflow-wrap: anywhere;
+}
+.catalog-chat-card footer {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.catalog-chat-card footer a,
+.catalog-chat-card button {
+  background: #fff;
+  border: 1px solid #eee;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: #777;
+  border-radius: 5px;
+}
+.catalog-chat-card footer a {
+  background: var(--shop-accent);
+  color: #fff;
+  border-color: var(--shop-accent);
+}
+.catalog-chat-more {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  padding-top: 12px;
+  color: #888;
+  text-decoration: none;
+}

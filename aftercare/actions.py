@@ -241,3 +241,26 @@ def commit(s, ref):
             },
         )
         return public(owned(c, s, ref))
+
+
+def cancel(s, ref):
+    with db() as c:
+        hint = owned(c, s, ref)
+        c.execute(
+            "SELECT 1 FROM guard WHERE shop=%s AND member=%s AND item=%s FOR UPDATE",
+            (s.shop, s.member, hint["item"]),
+        )
+        row = owned(c, s, ref, True)
+        if row["state"] in ("WAITING_APPROVAL", "APPROVED"):
+            c.execute("UPDATE action SET state='CANCELLED' WHERE id=%s", (ref,))
+            emit(
+                c,
+                s,
+                "decision",
+                {
+                    "action_ref": str(ref),
+                    "state": "CANCELLED",
+                    "source": "customer_cancellation",
+                },
+            )
+        return public(owned(c, s, ref))

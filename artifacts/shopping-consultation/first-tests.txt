@@ -1,0 +1,82 @@
+....FF.                                                                  [100%]
+=================================== FAILURES ===================================
+_________ test_cancel_releases_selected_item_and_preserves_checkpoint __________
+  + Exception Group Traceback (most recent call last):
+  |   File "/mnt/d/AfterCare-Agent/tests/test_shopping_conversation.py", line 79, in test_cancel_releases_selected_item_and_preserves_checkpoint
+  |     reply=asyncio.run(agent.run({**job,"id":uuid4(),"input":"我想退货"}))
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+  |     return runner.run(main)
+  |            ^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+  |     return self._loop.run_until_complete(task)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+  |     return future.result()
+  |            ^^^^^^^^^^^^^^^
+  |   File "/mnt/d/AfterCare-Agent/aftercare/agent.py", line 429, in run
+  |     async with (
+  |   File "/usr/lib/python3.12/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/mnt/d/AfterCare-Agent/aftercare/client.py", line 18, in client
+  |     async with Client(
+  |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/client.py", line 480, in __aexit__
+  |     await self._exit_stack.__aexit__(exc_type, exc_val, exc_tb)
+  |   File "/usr/lib/python3.12/contextlib.py", line 754, in __aexit__
+  |     raise exc_details[1]
+  |   File "/usr/lib/python3.12/contextlib.py", line 737, in __aexit__
+  |     cb_suppress = await cb(*exc_details)
+  |                   ^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.12/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/streamable_http.py", line 766, in streamable_http_client
+  |     async with (
+  |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Exception Group Traceback (most recent call last):
+    |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/streamable_http.py", line 788, in streamable_http_client
+    |     yield read_stream, write_stream
+    |   File "/usr/lib/python3.12/contextlib.py", line 737, in __aexit__
+    |     cb_suppress = await cb(*exc_details)
+    |                   ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/mcp/client/session.py", line 514, in __aexit__
+    |     result = await self._task_group.__aexit__(exc_type, exc_val, exc_tb)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/d/AfterCare-Agent/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+    |     raise BaseExceptionGroup(
+    | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "/mnt/d/AfterCare-Agent/tests/test_shopping_conversation.py", line 70, in forbidden
+      |     async def forbidden(*args,**kwargs): raise AssertionError("no model needed")
+      |                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      | AssertionError: no model needed
+      | During task with name 'decision' and id '4602698f-b00c-cd81-0205-006d25199e76'
+      +------------------------------------
+_______________ test_invalid_model_tool_arguments_are_repairable _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70a4faeae390>
+
+    def test_invalid_model_tool_arguments_are_repairable(monkeypatch):
+        calls=[]
+        async def scripted(messages,schemas):
+            calls.append(1)
+            if len(calls)==1:
+                return {"role":"assistant","tool_calls":[{"id":"bad","type":"function","function":{"name":"search_orders","arguments":"{bad-json"}}],"content":None}
+            assert messages[-1]["role"]=="tool" and "INVALID_TOOL_ARGUMENTS" in messages[-1]["content"]
+            return {"role":"assistant","content":"请提供需要核对的订单名称。"}
+        monkeypatch.setattr(agent,"completion",scripted)
+        reply=asyncio.run(agent.run({"chat":new_chat(),"id":uuid4(),"owner":"demo6","shop":"mall","input":"帮我核对购买记录"}))
+>       assert reply=="请提供需要核对的订单名称。" and len(calls)==2
+E       AssertionError: assert ('本次查询没有找到可列出的...；这不等于所有渠道都没有。' == '请提供需要核对的订单名称。'
+E         
+E         - 请提供需要核对的订单名称。
+E         + 本次查询没有找到可列出的在售规格。可以换个商品名称或调整预算；这不等于所有渠道都没有。)
+
+tests/test_shopping_conversation.py:92: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_shopping_conversation.py::test_cancel_releases_selected_item_and_preserves_checkpoint
+FAILED tests/test_shopping_conversation.py::test_invalid_model_tool_arguments_are_repairable
+2 failed, 5 passed in 45.87s

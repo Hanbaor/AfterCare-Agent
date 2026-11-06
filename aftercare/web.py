@@ -130,6 +130,9 @@ def issue_token(s: Scope = Depends(customer)):
 async def tool(name: str, body: dict, s: Scope = Depends(customer)):
     allow = {
         "search_orders",
+        "search_products",
+        "get_product",
+        "cancel_return_draft",
         "get_order",
         "list_after_sales",
         "get_after_sales_application",

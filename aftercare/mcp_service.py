@@ -14,7 +14,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.responses import JSONResponse
 
-from . import actions, policy, service_cases
+from . import actions, policy, service_cases, catalog
 from .auth import verify_token
 from .commerce import Shop
 from .contracts import BusinessError, Intent, ReasonCode, Result, Search, ToolError
@@ -129,17 +129,43 @@ def tool(read=True, idempotent=True):
 
 
 @tool()
+def search_products(
+    keyword: Annotated[str, Field(min_length=1, max_length=80)],
+    max_price_cents: Annotated[int, Field(ge=0, le=100000000)] | None = None,
+    limit: Annotated[int, Field(ge=1, le=6)] = 4,
+) -> Result:
+    """查询当前商店实际在售商品及 SKU 价格库存。推荐前必须查；不提供的性能/品牌不能编造。"""
+    return catalog.search(current.get(), keyword, max_price_cents, limit)
+
+
+@tool()
+def get_product(product_id: Annotated[int, Field(gt=0)]) -> Result:
+    """核对当前商店商品详情、规格、实时价格和库存；未维护字段不代表已验证。"""
+    return catalog.detail(current.get(), product_id)
+
+
+@tool(False)
+def cancel_return_draft(action_ref: UUID) -> Result:
+    """撤回本人尚未开始提交的退货方案；提交中/未知/已登记仅回报原状态，不撤销商城申请。"""
+    return actions.cancel(current.get(), action_ref)
+
+
+@tool()
 def get_shop_capabilities() -> Result:
     """读取当前商店支持的服务。"""
     s = current.get()
     if s.shop == "mall":
-        return Shop(s).call("/capabilities")
+        return {
+            **Shop(s).call("/capabilities"),
+            "catalog": {"search": True, "details": True},
+        }
     capabilities = Shop(s).call("/features")
     return {
         "grain": "whole_order_item",
         "actions": (["return_application"] if capabilities["can_claim"] else [])
         + (["track"] if capabilities["can_track"] else []),
         "backend": "reference",
+        "catalog": {"search": False, "details": False},
     }
 
 
