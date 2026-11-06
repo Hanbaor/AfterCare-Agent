@@ -21,3 +21,12 @@
 
 源码：aftercare/catalog.py、conversation.py、agent.py、actions.py、mcp_service.py；前端 apps/web/src/CatalogCards.tsx、Chat.tsx。仍有未覆盖的自然语言表达与完整评测缺口，不能用这段对话的通过替代整体正确率。
 
+
+## 最终验证结果
+
+- 完整工程回归 75 项通过；最终代码专项 10 项通过（26.35 秒），覆盖品牌约束、预算、取消、已提交不可假撤销、checkpoint 释放旧商品、模型无依据性能输出保护和非法工具参数恢复。
+- 真实浏览器重放原对话通过，商品卡与详情接口逐项一致；额外比较问题使用 1 次真实配置模型请求，供应商 usage 5,985 token。结果明确不具备游戏性能比较证据，未声称完成专业性能评测。
+- DSH 官方 Host 脚本互操作发现 17 工具，实际调用新增目录搜索/详情，并验证原申请流程；这是脚本工具选择，不是 DSH 自主选购评测。
+- 最后界面补充“商品选购”入口和选购快捷问题，重新构建并验证手机布局。
+
+证据：artifacts/shopping-consultation/{regression.txt,final-targeted.txt,browser-result.json,trace.json,dsh.txt,final-build.txt,final-mobile.png}。第一次专项 2 项失败已修复，日志 first-tests.txt 保留。真实对话与 DSH 绑定核心提交 c00ade2；其后为品牌约束与界面入口补充，最终专项另有记录。

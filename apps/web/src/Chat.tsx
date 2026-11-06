@@ -395,6 +395,16 @@ export function Chat({
                     : "可以查看购买记录、咨询政策，或跟进之前的申请。"}
               </p>
               <div className="service-shortcuts">
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    M("我想买点东西，有什么推荐？");
+                    input.current?.focus();
+                  }}
+                >
+                  <ShopIcon name="cart" />
+                  商品选购
+                </button>
                 <button disabled={busy} onClick={() => setPicking(true)}>
                   <ShopIcon name="orders" />
                   订单咨询
@@ -494,7 +504,7 @@ export function Chat({
                   className={"bubble " + (e.kind === "user" ? "mine" : "")}
                 >
                   <div className="byline">
-                    <small>{e.kind === "user" ? "我" : "售后助手"}</small>
+                    <small>{e.kind === "user" ? "我" : "商城客服"}</small>
                     {e.created && (
                       <time>
                         {new Date(e.created).toLocaleTimeString("zh-CN", {
@@ -695,9 +705,11 @@ export function Chat({
             </button>
           )}
           {!drafting &&
-            (ctx?.order
-              ? ["能退货吗？", "查一下售后进度"]
-              : ["退货有什么条件？", "帮我查一下订单"]
+            (mode === "shopping"
+              ? ["预算50元以内", "有没有更便宜的？", "这些有库存吗？"]
+              : ctx?.order
+                ? ["能退货吗？", "查一下售后进度"]
+                : ["退货有什么条件？", "帮我查一下订单"]
             ).map((t) => (
               <button
                 key={t}

@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "backend": "real mall + MCP + worker",
+  "decisions": "explicit transcript routes are deterministic; comparison invokes configured model",
+  "benchmark": false,
+  "chat": "1aebe817-6668-4725-8c60-8266e226a89d",
+  "comparison": "售后助手\n12:38\n\n你要用于游戏，但当前商品目录缺少可核实的游戏性能参数，无法据此认定这些商品满足游戏需求，也不能编造品牌型号或性能推荐。\n\n我查了商城当前在售规格，以下商品可以打开详情核对（按价格排序）：\n\n鼠标 · 日常系列 015：¥30.49 起，可售规格 石墨黑、银灰、白色。\n\n鼠标 · 暮光系列 023：¥33.29 起，可售规格 石墨黑、银灰、白色。\n\n鼠标 · 日常系列 030：¥36.09 起，可售规格 石墨黑、银灰、白色。\n\n鼠标 · 暮光系列 038：¥38.89 起，可售规格 石墨黑、银灰、白色。\n\n价格与库存以选规格和结算时重新核对的结果为准。",
+  "usage": [
+    {
+      "outcome": "RECEIVED",
+      "tokens": 5985,
+      "estimated": false
+    }
+  ],
+  "checks": [
+    "cancel stops refund lookup",
+    "only actual published products recommended",
+    "mobile product cards link to real detail",
+    "displayed prices and stock match API",
+    "gaming specifications not invented",
+    "budget respected",
+    "unknown brand not silently substituted",
+    "live model comparison",
+    "no application/order mutations",
+    "no browser errors"
+  ],
+  "code_commit": "c00ade2e400589e459ef0a8d8efe40a90ce86937",
+  "comparison_scope": "仅验证真实模型场景不输出无依据性能；目录参数不足，不能完成专业游戏性能比较"
+}

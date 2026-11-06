@@ -294,3 +294,14 @@ def test_model_cannot_cancel_without_customer_request(monkeypatch):
             invoke(browser, "get_action", action_ref=draft["action_ref"])["state"]
             == "WAITING_APPROVAL"
         )
+
+
+def test_brand_and_usage_hints_remain_distinct():
+    assert shopping_request("推荐雷蛇鼠标")["keyword"] == "雷蛇鼠标"
+    assert shopping_request("推荐游戏鼠标")["keyword"] == "鼠标"
+    assert (
+        shopping_request("有 Logitech G Pro X Superlight 吗？")["keyword"]
+        == "Logitech G Pro X Superlight"
+    )
+    assert shopping_request("推荐50元以内的鼠标")["max_price_cents"] == 5000
+    assert shopping_request("推荐50元以内的鼠标")["keyword"] == "鼠标"

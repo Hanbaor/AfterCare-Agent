@@ -48,3 +48,5 @@ mall、mall-admin、Spring Boot、LangGraph、官方 MCP SDK、DSH、React、BGE
 - 实际填充 30,024 条合成 SKU 属性并保存版本。新订单冻结规格快照，非真实企业商品数据。
 
 证据与未完成项见 CURRENT_STATUS.md；不要把单场景 passed 写成整体模型达标，也不要把顾客咨询工单写成完成真实维修或换货。
+
+2026-11-06：新增同一 MCP Server 的商品目录搜索、真实 SKU 价格库存详情及未提交方案撤回，工具数 17；顾客客服可在退货与售前选购间切换，预算候选来自实际商城接口。真实模型比较场景未编造参数，但当前目录不足以验证游戏性能，不能写成专业商品推荐准确率。证据见 SHOPPING_CONSULTATION.md。

@@ -41,7 +41,7 @@ def shopping_request(text, previous=None):
     family = next((v for v in FAMILIES if v in text), None)
     explicit = bool(
         re.search(
-            r"推荐|选购|想买|要买|买个|买一|购买|有卖|在售|有没有|商城有|店里有|你们有|什么价格|多少钱|便宜",
+            r"推荐|选购|想买|要买|买个|买一|购买|有卖|(?:有|卖).{1,60}(?:吗|么)|在售|有没有|商城有|店里有|你们有|什么价格|多少钱|便宜",
             text,
         )
     )
@@ -61,14 +61,24 @@ def shopping_request(text, previous=None):
     keyword = family or previous.get("keyword", "")
     # Explicit names must be checked as supplied; do not silently replace a requested brand.
     named = re.search(
-        r"(?:有没有|有卖|想买|要买|买个|购买)(?:一[个件款]|个|件|款)?([^，,。！？?！]{1,60})",
+        r"(?:有没有|有卖|想买|要买|买个|购买|推荐)(?:一[个件款]|个|件|款)?([^，,。！？?！]{1,60})",
         text,
     )
     named = named or re.search(
         r"^(.{1,60}?)(?:你们|你们商城|商城|店里)?(?:有吗|有卖吗|能买吗)[？?]?$", text
     )
+    named = named or re.search(r"^有\s*(.{1,60}?)\s*吗[？?]?$", text)
     if named and not re.search(r"什么|推荐|这些|这个|你们|商城", named.group(1)):
-        keyword = named.group(1).strip().removesuffix("吗").removesuffix("么")
+        candidate = named.group(1).strip().removesuffix("吗").removesuffix("么")
+        candidate = re.sub(
+            r"\d{1,6}\s*(?:元|块)?(?:以内|以下|左右)的?", "", candidate
+        ).strip()
+        keyword = (
+            family
+            if family
+            and candidate in {"游戏" + family, "电竞" + family, "办公" + family}
+            else candidate
+        )
     budget = re.search(r"(?:预算|不超过|最多)\s*(\d{1,6})", text) or re.search(
         r"(\d{1,6})\s*(?:元|块)?(?:以内|以下|左右)", text
     )
