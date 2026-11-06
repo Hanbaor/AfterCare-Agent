@@ -1,4 +1,5 @@
 import asyncio
+import pytest
 from uuid import uuid4
 from aftercare import agent
 from aftercare.db import db, scope, emit
@@ -218,4 +219,56 @@ def test_agent_registers_and_appends_to_same_ticket_without_model(monkeypatch):
                 "SELECT count(*) n FROM ticket_message WHERE message_key=%s", (key,)
             ).fetchone()["n"]
             == 1
+        )
+
+
+@pytest.mark.parametrize("request_text", ["不要帮我申请维修", "别转人工"])
+def test_negative_service_request_cannot_create_ticket(monkeypatch, request_text):
+    calls = []
+
+    async def attempted(messages, schemas):
+        import json
+
+        calls.append(1)
+        if len(calls) == 1:
+            return {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "s",
+                        "type": "function",
+                        "function": {
+                            "name": "create_service_request",
+                            "arguments": json.dumps(
+                                {"category": "REPAIR", "description": "请求维修"}
+                            ),
+                        },
+                    }
+                ],
+            }
+        assert "CUSTOMER_DECLINED_SERVICE" in messages[-1]["content"]
+        return {"role": "assistant", "content": "好的，暂时不登记维修。"}
+
+    monkeypatch.setattr(agent, "completion", attempted)
+    chat = new_chat()
+    reply = asyncio.run(
+        agent.run(
+            {
+                "chat": chat,
+                "id": uuid4(),
+                "owner": "demo6",
+                "shop": "mall",
+                "input": request_text,
+            }
+        )
+    )
+    assert "不登记" in reply
+    with db() as c:
+        assert (
+            c.execute(
+                "SELECT count(*) n FROM event WHERE chat=%s AND kind='tool' AND body->>'name'='create_service_request'",
+                (chat,),
+            ).fetchone()["n"]
+            == 0
         )

@@ -2530,3 +2530,21 @@ button.quiet {
   font-size: 11px;
   color: #999;
 }
+
+.compare-scroll[data-columns="2"] table {
+  min-width: 0;
+  table-layout: fixed;
+}
+.compare-scroll[data-columns="2"] th,
+.compare-scroll[data-columns="2"] td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.compare-scroll[data-columns="2"] th:first-child {
+  width: 82px;
+}
+.compare-hint {
+  color: #999;
+  font-size: 10px;
+  padding-top: 8px;
+}

@@ -34,6 +34,7 @@ try{
  await cards.getByRole("button",{name:"对比所选（2）",exact:true}).click();
  await expect(page.locator(".compare-card")).toHaveCount(1);
  await expect(page.locator(".compare-card table thead th")).toHaveCount(3);
+ expect(await page.locator(".compare-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
  await page.locator(".compare-card").scrollIntoViewIfNeeded();await shot("comparison-mobile");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await cards.getByRole("button",{name:"加入购物车",exact:true}).first().click();
@@ -53,6 +54,7 @@ try{
  });
  await cartCard.getByRole("button",{name:"确认加入购物车",exact:true}).dblclick();
  await expect(cartCard).toContainText("该规格数量为 2 件");
+ await expect(cartCard.locator("[role=alert]")).toHaveCount(0);
  expect(writes).toBe(1);
  let cart=await api("tools/get_cart",{});expect(cart.quantity).toBe(2);
  expect((await api("shopping/orders")).total).toBe(0);

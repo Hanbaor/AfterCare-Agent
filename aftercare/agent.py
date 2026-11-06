@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 from . import item_request
 from .entry import return_keyword
+from .conversation import declines_service
 from .assistant_tasks import handle as handle_assistance, reply_for as assistance_reply
 from .conversation import cancels_return, greeting, shopping_request, product_reply
 from .review import needs_review
@@ -730,7 +731,8 @@ async def run(job, variant="full"):
                     offered
                     and requested
                     and not re.search(
-                        r"(?:不用|不要|不必|不想).{0,8}(?:人工|客服)", st["goal"]
+                        r"(?:不用|不要|不必|不想|不需要|别).{0,8}(?:人工|客服)",
+                        st["goal"],
                     )
                 ):
                     ticket = await escalate(st["goal"])
@@ -797,6 +799,27 @@ async def run(job, variant="full"):
                             {"code": "INVALID_TOOL_ARGUMENTS"},
                             chat,
                         )
+                    continue
+                if (
+                    name in {"create_service_request", "create_handoff"}
+                    and args.get("category") != "RETURN_REVIEW"
+                    and declines_service(st["goal"])
+                ):
+                    value = {
+                        "ok": False,
+                        "error": {
+                            "code": "CUSTOMER_DECLINED_SERVICE",
+                            "message": "顾客当前没有同意该服务操作，请先澄清诉求。",
+                        },
+                    }
+                    msgs.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": call["id"],
+                            "content": json.dumps(value, ensure_ascii=False),
+                        }
+                    )
+                    count += 1
                     continue
                 if name == "append_service_message":
                     prefix = re.search(

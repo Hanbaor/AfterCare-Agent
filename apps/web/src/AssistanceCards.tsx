@@ -4,7 +4,12 @@ export function ComparisonCard({ data }: { data: Row }) {
   return (
     <div className="compare-card">
       <h3>商品对比</h3>
-      <div className="compare-scroll" tabIndex={0} aria-label="商品对比表">
+      <div
+        className="compare-scroll"
+        data-columns={data.items.length}
+        tabIndex={0}
+        aria-label="商品对比表"
+      >
         <table>
           <thead>
             <tr>
@@ -30,6 +35,11 @@ export function ComparisonCard({ data }: { data: Row }) {
           </tbody>
         </table>
       </div>
+      <small className="compare-hint">
+        {data.items.length > 2
+          ? "左右滑动查看全部商品"
+          : "点击商品名可查看详情"}
+      </small>
       <p>{data.note}</p>
     </div>
   );
@@ -110,6 +120,7 @@ export function CartAddition({
       cart.lines.find((l: Row) => l.sku === intent.sku)?.quantity || 0;
     if (actual === intent.target) {
       persist({ ...intent, state: "done" });
+      E("");
       N("购物车已核对，该规格数量为 " + actual + " 件。");
       window.dispatchEvent(new Event("bag-change"));
     } else

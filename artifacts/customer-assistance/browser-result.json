@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "backend": "actual mall + Java + MCP + PostgreSQL",
+  "model": "deterministic explicit UI and service intents",
+  "fault": "browser loses an actual committed cart response",
+  "chat": "f37305f5-a2b8-4da2-92be-5e35b22d9221",
+  "cart_writes": 1,
+  "model_calls": 0,
+  "order": "109639720185950",
+  "ticket": "0f351d59-36f4-4ef1-8c8e-811e041f0d96",
+  "checks": [
+    "capability menu",
+    "typed product comparison",
+    "explicit SKU quantity confirmation",
+    "no cart mutation before confirmation",
+    "response loss and refresh cause no duplicate addition",
+    "live cart quantity and total",
+    "feedback persists across refresh and reaches operator",
+    "same service ticket receives exact supplement",
+    "real pickup status without invented tracking",
+    "zero browser errors"
+  ],
+  "backend_commit": "24ffc224a1fde7c0a169c7f243fb70174bb4f0c0",
+  "frontend_note": "includes final two-product responsive layout and clearing recovered transport error"
+}

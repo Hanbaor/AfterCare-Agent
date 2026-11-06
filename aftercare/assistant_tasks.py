@@ -2,6 +2,7 @@
 
 import re
 from .db import db, emit
+from .conversation import declines_service
 
 
 def candidates(st):
@@ -184,7 +185,7 @@ async def handle(job, st, s, selected, read_tool):
     if (
         name is None
         and re.search(r"转人工|找(?:真人|人工)|人工客服", text)
-        and not re.search(r"不用|不要|不想|不需要", text)
+        and not declines_service(text)
     ):
         name, args, topic = (
             "create_handoff",
@@ -227,8 +228,10 @@ async def handle(job, st, s, selected, read_tool):
                 },
             )
             topic = "service"
-        elif re.search(r"帮我|我要|请.*登记|申请", text) and not re.search(
-            r"怎么|如何|能不能|可不可以|条件|是否|[吗?？]", text
+        elif (
+            not declines_service(text)
+            and re.search(r"帮我|我要|请.*登记|申请", text)
+            and not re.search(r"怎么|如何|能不能|可不可以|条件|是否|[吗?？]", text)
         ):
             types = [
                 ("投诉", "COMPLAINT"),

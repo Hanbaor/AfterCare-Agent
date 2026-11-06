@@ -1,0 +1,1 @@
+{"code": "24ffc224a1fde7c0a169c7f243fb70174bb4f0c0", "task": "assistance-smoke-3ccc25b9-d4ad-4fd3-b0b4-ffa69977945a", "type": "one actual model request, read-only MCP get_cart", "benchmark": false, "status": "passed", "discovered_tools": 22, "tool": "get_cart", "empty_cart_verified": true, "usage": [{"outcome": "RECEIVED", "tokens": 3013, "estimated": false}]}

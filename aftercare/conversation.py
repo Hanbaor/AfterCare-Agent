@@ -125,3 +125,12 @@ def product_reply(result, request):
         lines.append("这些是当前可购买的候选，性能和用途只以商品实际维护的参数为准。")
     lines.append("价格与库存以选规格和结算时重新核对的结果为准。")
     return "\n\n".join(lines)
+
+
+def declines_service(text):
+    return bool(
+        re.search(
+            r"(?:不要|不用|不想|不需要|先不|不再|别).{0,6}(?:登记|申请|人工|客服|维修|换货|开票|发票|投诉|催单)|不(?:登记|申请|维修|换货|开票|投诉)",
+            text,
+        )
+    )
