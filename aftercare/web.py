@@ -88,6 +88,12 @@ def logout(req: Request, response: Response, user=Depends(auth.session)):
     return {"ok": True}
 
 
+@app.get("/api/model-status")
+def model_status(user=Depends(auth.session)):
+    from .model_status import status
+    return status()
+
+
 @app.get("/api/me")
 def me(user=Depends(auth.session)):
     with db() as c:

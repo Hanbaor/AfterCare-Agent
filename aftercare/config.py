@@ -24,6 +24,8 @@ ROLE_KEYS = {
     },
     "web": {
         "LOCAL_SHOP_DEMO",
+        "MODEL_ATTEMPTS",
+        "MODEL_TOKENS",
         "PGPASSWORD",
         "TOOL_TOKEN_SECRET",
         "PUBLIC_ORIGIN",

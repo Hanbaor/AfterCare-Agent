@@ -15,7 +15,7 @@ def test_429_blocks_the_next_request_without_another_reservation(monkeypatch):
             "CREATE TEMP TABLE model_budget (LIKE public.model_budget INCLUDING ALL)"
         )
         isolated.execute(
-            "CREATE TEMP TABLE usage_attempt (id bigint GENERATED ALWAYS AS IDENTITY,task text,model text,tokens int,outcome text)"
+            "CREATE TEMP TABLE usage_attempt (id bigint GENERATED ALWAYS AS IDENTITY,task text,model text,tokens int,outcome text,http_status int,limit_type text)"
         )
 
         @contextmanager

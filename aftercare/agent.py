@@ -19,6 +19,7 @@ from langgraph.graph import END, START, StateGraph
 
 from pydantic import ValidationError
 from . import item_request
+from .entry import return_keyword
 from .review import needs_review
 from .client import client
 from .config import dsn, required
@@ -66,7 +67,13 @@ class State(TypedDict, total=False):
 
 
 class ModelRateLimited(RuntimeError):
-    """The provider is throttling the shared project."""
+    """A bounded retry gate; source distinguishes provider and local scheduling."""
+
+    def __init__(self, message, *, source="provider", retry_at=None, limit_type=None):
+        super().__init__(message)
+        self.source = source
+        self.retry_at = retry_at.isoformat() if hasattr(retry_at, "isoformat") else retry_at
+        self.limit_type = limit_type
 
 
 def provider_delay(header):
@@ -118,11 +125,11 @@ async def completion(messages, tools):
         )
         if interval:
             reservation = c.execute(
-                "SELECT greatest(0,extract(epoch FROM next_call_at-now())) delay FROM model_budget WHERE campaign='project-v1' FOR UPDATE"
+                "SELECT next_call_at,greatest(0,extract(epoch FROM next_call_at-now())) delay FROM model_budget WHERE campaign='project-v1' FOR UPDATE"
             ).fetchone()
             wait_seconds = float(reservation["delay"])
             if wait_seconds > 30:
-                raise ModelRateLimited("智能客服正在处理较多请求，请稍后再试。")
+                raise ModelRateLimited("本地调用队列繁忙", source="local_queue", retry_at=reservation["next_call_at"])
             c.execute(
                 "UPDATE model_budget SET next_call_at=greatest(now(),next_call_at)+%s*interval '1 second' WHERE campaign='project-v1'",
                 (interval,),
@@ -137,10 +144,10 @@ async def completion(messages, tools):
             ),
         ).fetchone():
             limited = c.execute(
-                "SELECT retry_at>now() limited FROM model_budget WHERE campaign='project-v1'"
+                "SELECT retry_at,retry_at>now() limited FROM model_budget WHERE campaign='project-v1'"
             ).fetchone()
             if limited and limited["limited"]:
-                raise ModelRateLimited("智能客服暂时限流，可稍后重试或点「转人工」。")
+                raise ModelRateLimited("模型服务处于冷却期", source="provider_cooldown", retry_at=limited["retry_at"])
             raise ValueError("本项目模型调用预算已用尽")
         attempt = c.execute(
             "INSERT INTO usage_attempt(task,model,tokens) VALUES(%s,%s,%s) RETURNING id",
@@ -169,21 +176,24 @@ async def completion(messages, tools):
             raise
         if res.status_code == 429:
             delay = provider_delay(res.headers.get("Retry-After"))
+            # Retain only an allowlisted metric, never arbitrary provider text or headers.
+            metric = re.search(r"\b(RPM|RPH|RPD|TPM|TPD|IPM|IPD)\b", res.text[:4096], re.I)
+            limit_type = metric.group(1).upper() if metric else None
             with db() as c:
-                c.execute(
-                    "UPDATE model_budget SET retry_at=greatest(retry_at,now()+%s*interval '1 second') WHERE campaign='project-v1'",
+                until = c.execute(
+                    "UPDATE model_budget SET retry_at=greatest(retry_at,now()+%s*interval '1 second') WHERE campaign='project-v1' RETURNING retry_at",
                     (delay,),
-                )
+                ).fetchone()["retry_at"]
                 c.execute(
-                    "UPDATE usage_attempt SET outcome='RATE_LIMITED' WHERE id=%s",
-                    (attempt,),
+                    "UPDATE usage_attempt SET outcome='RATE_LIMITED',http_status=429,limit_type=%s WHERE id=%s",
+                    (limit_type, attempt),
                 )
-            raise ModelRateLimited("智能客服暂时限流，可稍后重试或点「转人工」。")
+            raise ModelRateLimited("模型服务拒绝调用", retry_at=until, limit_type=limit_type)
         if not res.is_success:
             with db() as c:
                 c.execute(
-                    "UPDATE usage_attempt SET outcome='HTTP_ERROR' WHERE id=%s",
-                    (attempt,),
+                    "UPDATE usage_attempt SET outcome='HTTP_ERROR',http_status=%s WHERE id=%s",
+                    (res.status_code, attempt),
                 )
         res.raise_for_status()
         data = res.json()
@@ -867,6 +877,25 @@ async def run(job, variant="full"):
                         "item_handled": True,
                         "tools_used": 2,
                     }
+            keyword = return_keyword(st["goal"])
+            if variant == "full" and keyword is not None and not selected and not last and not service and not evidence.get("check_return_eligibility"):
+                fresh = {}
+                if keyword:
+                    result = await read_tool("search_orders", {"keyword": keyword})
+                    fresh["search_orders"] = result
+                    if not result.get("ok"):
+                        reply = "订单暂时没有查到结果，请点「选择订单」重试，或联系人工客服。"
+                    elif not result.get("data"):
+                        reply = f"按“{keyword}”搜索，没有找到匹配的本人订单。请核对商品名称，或点「选择订单」查看已购商品。"
+                    else:
+                        reply = f"找到 {len(result['data'])} 笔与“{keyword}”匹配的本人订单。请点「选择订单」选中要退的具体商品，再填写原因。"
+                else:
+                    reply = "可以先帮你找到要退的商品。请点「选择订单」，选中对应商品后填写退货原因；核对并确认申请后才会提交。"
+                with db() as c:
+                    emit(c, s, "service_entry", {"kind": "return", "keyword": keyword}, chat)
+                return {"item_handled": True, "reply": reply, "observed": fresh,
+                        "evidence": {**evidence, **fresh}, "tools_used": len(fresh),
+                        "messages": [*st["messages"], {"role": "assistant", "content": reply}]}
             return {}
 
         graph = StateGraph(State)

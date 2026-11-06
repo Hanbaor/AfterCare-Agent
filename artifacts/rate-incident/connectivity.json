@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "model_calls_max": 1,
+  "reply": "{\"ok\":true}",
+  "attempts": [
+    {
+      "http_status": null,
+      "limit_type": null,
+      "outcome": "RECEIVED",
+      "tokens": 31,
+      "estimated": false
+    }
+  ]
+}

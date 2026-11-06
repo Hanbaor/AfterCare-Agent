@@ -1,0 +1,134 @@
+......FF......................                                           [100%]
+=================================== FAILURES ===================================
+___________ test_entry_uses_real_mcp_and_never_requires_model[mall] ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x714b9db0c590>
+shop = 'mall'
+
+    @pytest.mark.parametrize("shop",["mall","reference"])
+    def test_entry_uses_real_mcp_and_never_requires_model(monkeypatch,shop):
+        async def forbidden(*args,**kwargs):
+            raise AssertionError("basic entry must work without any model call")
+        monkeypatch.setattr(agent,"completion",forbidden)
+        chat=uuid4()
+        with db() as c:
+            c.execute("INSERT INTO chat(id,owner,shop,title,external_driver) VALUES(%s,'demo6',%s,'QA no-model entry',true)",(chat,shop))
+        for text in ["我想退个航母","我想退货"]:
+            reply=asyncio.run(agent.run({"id":uuid4(),"chat":chat,"owner":"demo6","shop":shop,"input":text}))
+            assert "选择订单" in reply
+            if "航母" in text:
+                assert "没有找到匹配的本人订单" in reply
+        with db() as c:
+            events=c.execute("SELECT kind,body FROM event WHERE chat=%s ORDER BY id",(chat,)).fetchall()
+            assert len([e for e in events if e["kind"]=="service_entry"])==2
+            tools=[e["body"] for e in events if e["kind"]=="tool"]
+            assert len(tools)==1 and tools[0]["name"]=="search_orders"
+            assert tools[0]["result"]=={"ok":True,"data":[]} or (tools[0]["result"]["ok"] and tools[0]["result"]["data"]==[])
+>           assert c.execute("SELECT count(*) n FROM action WHERE chat=%s",(chat,)).fetchone()["n"]==0
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_entry.py:34: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x714b947cbe30>
+query = 'SELECT count(*) n FROM action WHERE chat=%s'
+params = (UUID('d1cf6d71-7cc5-4ffe-aa60-89edef733f8a'),), prepare = None
+binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedColumn: column "chat" does not exist
+E           LINE 1: SELECT count(*) n FROM action WHERE chat=$1
+E                                                       ^
+
+.venv/lib/python3.12/site-packages/psycopg/connection.py:304: UndefinedColumn
+_________ test_entry_uses_real_mcp_and_never_requires_model[reference] _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x714b93a701a0>
+shop = 'reference'
+
+    @pytest.mark.parametrize("shop",["mall","reference"])
+    def test_entry_uses_real_mcp_and_never_requires_model(monkeypatch,shop):
+        async def forbidden(*args,**kwargs):
+            raise AssertionError("basic entry must work without any model call")
+        monkeypatch.setattr(agent,"completion",forbidden)
+        chat=uuid4()
+        with db() as c:
+            c.execute("INSERT INTO chat(id,owner,shop,title,external_driver) VALUES(%s,'demo6',%s,'QA no-model entry',true)",(chat,shop))
+        for text in ["我想退个航母","我想退货"]:
+            reply=asyncio.run(agent.run({"id":uuid4(),"chat":chat,"owner":"demo6","shop":shop,"input":text}))
+            assert "选择订单" in reply
+            if "航母" in text:
+                assert "没有找到匹配的本人订单" in reply
+        with db() as c:
+            events=c.execute("SELECT kind,body FROM event WHERE chat=%s ORDER BY id",(chat,)).fetchall()
+            assert len([e for e in events if e["kind"]=="service_entry"])==2
+            tools=[e["body"] for e in events if e["kind"]=="tool"]
+            assert len(tools)==1 and tools[0]["name"]=="search_orders"
+            assert tools[0]["result"]=={"ok":True,"data":[]} or (tools[0]["result"]["ok"] and tools[0]["result"]["data"]==[])
+>           assert c.execute("SELECT count(*) n FROM action WHERE chat=%s",(chat,)).fetchone()["n"]==0
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_entry.py:34: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x714b94dd8f80>
+query = 'SELECT count(*) n FROM action WHERE chat=%s'
+params = (UUID('dfb3e4f5-77e9-499b-aba5-71aab9afca5f'),), prepare = None
+binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedColumn: column "chat" does not exist
+E           LINE 1: SELECT count(*) n FROM action WHERE chat=$1
+E                                                       ^
+
+.venv/lib/python3.12/site-packages/psycopg/connection.py:304: UndefinedColumn
+=========================== short test summary info ============================
+FAILED tests/test_entry.py::test_entry_uses_real_mcp_and_never_requires_model[mall]
+FAILED tests/test_entry.py::test_entry_uses_real_mcp_and_never_requires_model[reference]
+2 failed, 28 passed in 53.48s

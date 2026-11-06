@@ -17,7 +17,11 @@ def describe(exc, job):
     if any(isinstance(e, (TimeoutError, httpx.TimeoutException)) for e in errors):
         code, explanation = "UPSTREAM_TIMEOUT", "这次智能客服响应超时了"
     elif "ModelRateLimited" in kinds:
-        code, explanation = "MODEL_RATE_LIMIT", "智能客服当前请求较多，暂时无法继续"
+        limited = next(e for e in errors if type(e).__name__ == "ModelRateLimited")
+        if getattr(limited, "source", "provider") == "local_queue":
+            code, explanation = "MODEL_QUEUE_BUSY", "本地智能客服调用队列暂时繁忙"
+        else:
+            code, explanation = "MODEL_RATE_LIMIT", "智能回复暂时受模型服务限流影响，当前未能继续处理"
     elif any(isinstance(e, ValueError) and "预算" in str(e) for e in errors):
         code, explanation = "MODEL_BUDGET", "智能客服本次可用额度或执行时间已用完"
     else:
@@ -52,5 +56,9 @@ def describe(exc, job):
             message += "退货方案已保存，可以打开上方确认页核对。"
         else:
             message += "目前不能据此判断订单资格或退款结果。"
-        message += "你也可以稍后继续，或点「转人工」保留问题。"
-    return {"message": message, "code": code, "exception_types": kinds}
+        message += "可以点「选择订单」继续自助售后，或点「转人工」保留问题。"
+    limited = next((e for e in errors if type(e).__name__ == "ModelRateLimited"), None)
+    return {"message": message, "code": code, "exception_types": kinds,
+            "source": getattr(limited, "source", None),
+            "retry_at": getattr(limited, "retry_at", None),
+            "limit_type": getattr(limited, "limit_type", None)}
