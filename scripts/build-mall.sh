@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+project_root=$(pwd -P)
 src=.runtime/mall-src
 builddir=$(mktemp -d)
 trap 'docker run --rm -v "$builddir:/build" "$image" sh -c "find /build -mindepth 1 -delete"; rmdir "$builddir"' EXIT
@@ -14,4 +15,6 @@ for module in mall-portal mall-admin; do
   cp "$builddir/$module/target/$name" "$src/$module/target/$name.new"
   mv -f "$src/$module/target/$name.new" "$src/$module/target/$name"
 done
+# Refresh the WSL bind-mount directory handle after Docker/JAR replacement.
+cd "$project_root"
 uv run --locked python scripts/check-jar.py
