@@ -140,6 +140,14 @@ def search_products(
 
 
 @tool()
+def browse_shopping_ideas(
+    max_price_cents: Annotated[int, Field(ge=0, le=100000000)] | None = None,
+) -> Result:
+    """顾客尚未确定商品时，查看本店真实分类的在售示例；不把泛泛购买意愿当成商品关键词。"""
+    return catalog.ideas(current.get(), max_price_cents)
+
+
+@tool()
 def get_product(product_id: Annotated[int, Field(gt=0)]) -> Result:
     """核对当前商店商品详情、规格、实时价格和库存；未维护字段不代表已验证。"""
     return catalog.detail(current.get(), product_id)
@@ -165,6 +173,22 @@ def compare_products(
 def get_cart() -> Result:
     """读取本人的购物车、数量、库存和实时合计，不下单、不付款。"""
     return assistance.cart(current.get())
+
+
+@tool(False)
+def apply_cart_command(command_ref: UUID) -> Result:
+    """执行已由可信顾客入口固定的购物车操作，返回商城事务回执。原标识可安全重试；不能自行生成新操作。"""
+    from .cart_commands import execute
+
+    return execute(current.get(), command_ref)
+
+
+@tool()
+def get_cart_command(command_ref: UUID) -> Result:
+    """按原操作标识查询本人购物车事务回执；不能仅凭当前数量推断操作成功。"""
+    from .cart_commands import result
+
+    return result(current.get(), command_ref)
 
 
 @tool()

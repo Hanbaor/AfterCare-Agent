@@ -102,7 +102,10 @@ public class AfterCareShop {
     @Transactional
     @PostMapping("/cart")
     public Cart change(@RequestBody Change change) {
-        long owner = member(true);
+        return change(member(true),change);
+    }
+
+    private Cart change(long owner, Change change) {
         if (change.sku == null || change.quantity < 0 || change.quantity > 99) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var rows = db.queryForList("SELECT s.id,s.product_id,s.price,s.stock-COALESCE(s.lock_stock,0) available,p.name,p.publish_status,p.delete_status "+
             "FROM pms_sku_stock s JOIN pms_product p ON p.id=s.product_id WHERE s.sku_code=? AND p.brand_id=83099 FOR UPDATE", change.sku);
@@ -122,6 +125,60 @@ public class AfterCareShop {
                 owner,product.get("product_id"),product.get("id"),change.sku,product.get("name"),change.quantity,product.get("price"));
         }
         return cart(owner,false);
+    }
+
+
+    record CartCommand(UUID operation, String mode, String sku, int previous, int quantity, String version) {}
+    record CartEdit(String sku, String name, String variant_label, int previous, int quantity) {}
+    record CartReceipt(String operation, String state, String applied_at, List<CartEdit> changes) {}
+    record CartOutcome(CartReceipt receipt, Cart cart) {}
+
+    private CartReceipt decodeReceipt(Object value) {
+        try { return new ObjectMapper().readValue(value.toString(),CartReceipt.class); }
+        catch(Exception e) { throw new IllegalStateException("Invalid cart receipt",e); }
+    }
+
+    @GetMapping("/cart-commands/{id}")
+    public CartOutcome cartResult(@PathVariable UUID id) {
+        long owner=member(false);
+        var rows=db.queryForList("SELECT receipt FROM ai_cart_command WHERE member_id=? AND operation_id=?",owner,id.toString());
+        if(rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return new CartOutcome(decodeReceipt(rows.get(0).get("receipt")),cart(owner,false));
+    }
+
+    @Transactional
+    @PostMapping("/cart-commands")
+    public CartOutcome cartCommand(@RequestBody CartCommand command) throws Exception {
+        long owner=member(true);
+        if(command.operation==null || !Set.of("set","clear").contains(command.mode==null?"":command.mode))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String payload=new ObjectMapper().writeValueAsString(command);
+        var prior=db.queryForList("SELECT payload,receipt FROM ai_cart_command WHERE member_id=? AND operation_id=?",owner,command.operation.toString());
+        if(!prior.isEmpty()) {
+            if(!payload.equals(prior.get(0).get("payload"))) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            return new CartOutcome(decodeReceipt(prior.get(0).get("receipt")),cart(owner,false));
+        }
+        Cart before=cart(owner,true);
+        var edits=new ArrayList<CartEdit>();
+        if(command.mode.equals("clear")) {
+            if(command.version==null || !command.version.equals(before.version)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            for(Line l:before.lines) {
+                change(owner,new Change(l.sku,0,l.quantity));
+                edits.add(new CartEdit(l.sku,l.name,l.variant_label,l.quantity,0));
+            }
+        } else {
+            if(command.sku==null || !command.sku.matches("[A-Za-z0-9-]{1,64}") || command.previous<0 || command.previous>99)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            Cart after=change(owner,new Change(command.sku,command.quantity,command.previous));
+            Line line=java.util.stream.Stream.concat(before.lines.stream(),after.lines.stream())
+                .filter(l->l.sku.equals(command.sku)).findFirst().orElse(null);
+            if(line==null) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            edits.add(new CartEdit(command.sku,line.name,line.variant_label,command.previous,command.quantity));
+        }
+        var receipt=new CartReceipt(command.operation.toString(),"APPLIED",Instant.now().toString(),edits);
+        db.update("INSERT INTO ai_cart_command(member_id,operation_id,payload,receipt,created_at) VALUES(?,?,?,?,NOW(6))",
+            owner,command.operation.toString(),payload,new ObjectMapper().writeValueAsString(receipt));
+        return new CartOutcome(receipt,cart(owner,false));
     }
 
     @Transactional

@@ -53,7 +53,7 @@ async def loop():
                         c,
                         s,
                         "assistant",
-                        {"message": reply, "status": status},
+                        {"message": reply, "status": status, "job_id": str(j["id"])},
                         j["chat"],
                     )
                     c.execute("UPDATE job SET state=%s WHERE id=%s", (status, j["id"]))

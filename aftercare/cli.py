@@ -49,6 +49,8 @@ def main():
         if args.backend == "mall":
             compose += ["--profile", "mall"]
         run(*compose, "up", "-d", "--wait")
+        if args.backend == "mall":
+            run("uv", "run", "--locked", "python", "scripts/install-cart-schema.py")
         run("uv", "run", "--locked", "alembic", "upgrade", "head")
         run("bash", "scripts/services.sh", "start")
     elif args.cmd == "down":

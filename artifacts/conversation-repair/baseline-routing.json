@@ -1,0 +1,34 @@
+[
+  {
+    "text": "我想买点东西",
+    "result": {
+      "keyword": "点东西",
+      "max_price_cents": null,
+      "usage": ""
+    }
+  },
+  {
+    "text": "我想买点东西，有什么推荐的吗",
+    "result": {
+      "keyword": "点东西",
+      "max_price_cents": null,
+      "usage": ""
+    }
+  },
+  {
+    "text": "随便看看",
+    "result": null
+  },
+  {
+    "text": "预算两百以内",
+    "result": null
+  },
+  {
+    "text": "鼠标",
+    "result": null
+  },
+  {
+    "text": "换成耳机吧",
+    "result": null
+  }
+]

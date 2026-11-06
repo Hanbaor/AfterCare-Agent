@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "execution": "WSL Chromium mobile viewport; actual mall + MCP + worker; no scripted model",
+  "checks": [
+    "server receipt survives lost response and cleared browser session storage",
+    "broad shopping has actual inventory candidates",
+    "Chinese budget then category",
+    "one confirmed write on double click",
+    "chat removal actually removes",
+    "follow-up uses merchant receipt",
+    "earlier add card updates after removal",
+    "mobile no page overflow",
+    "desktop refresh restores",
+    "no order or payment created"
+  ],
+  "chat": "14541676-5339-4b8a-9566-df06cdf3bcf9",
+  "cart_writes": 1,
+  "errors": []
+}

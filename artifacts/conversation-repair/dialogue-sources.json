@@ -1,0 +1,37 @@
+[
+  {
+    "repo": "wangruicn/DialogueCSE",
+    "commit": "108da244237dad65b7acf86dbef2b62ad290c7f1",
+    "path": "datasets/jddc/train/train_data.txt.sample",
+    "license": "Apache-2.0",
+    "bytes": 4621529,
+    "sha256": "a899b7743793359e2c3e4f6d4de9c2e036a3c6f74777b6a964f9cb0b8c24aa02",
+    "lines": 1000
+  },
+  {
+    "repo": "wangruicn/DialogueCSE",
+    "commit": "108da244237dad65b7acf86dbef2b62ad290c7f1",
+    "path": "datasets/jddc/LICENSE-2.0.txt",
+    "license": "Apache-2.0",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "repo": "ygan/Chinese-Ambiguous-Reference",
+    "commit": "3fe3a42233571914ee4a5ccaec3f3af97966d9c9",
+    "path": "All Conversation.json",
+    "license": "MIT",
+    "bytes": 2185303,
+    "sha256": "36631734421c1b892b30e9f7298ab1f29bfc1de5ccc59fe14bbc91a1256377fe",
+    "top_level_type": "list",
+    "records": 1104
+  },
+  {
+    "repo": "ygan/Chinese-Ambiguous-Reference",
+    "commit": "3fe3a42233571914ee4a5ccaec3f3af97966d9c9",
+    "path": "LICENSE",
+    "license": "MIT",
+    "bytes": 1061,
+    "sha256": "4e5a9270cfd7beef665b99c124262a0322e904bc7a9a0026a3ed61e9dfdd7f85"
+  }
+]

@@ -114,3 +114,38 @@ def search(s, keyword, max_price_cents=None, limit=4):
         "browse_url": "/?" + urlencode({"q": keyword}),
         "ranking": "按当前可售规格价格从低到高，未验证性能优劣",
     }
+
+
+def ideas(s, max_price_cents=None):
+    """One currently saleable example from each real merchant category, not popularity claims."""
+    supported(s)
+    items = []
+    for category in (83100, 83101, 83102):
+        raw = fetch(
+            "/product/search",
+            brandId=BRAND,
+            productCategoryId=category,
+            pageNum=1,
+            pageSize=6,
+            sort=3,
+        )
+        for row in raw["list"]:
+            if not published(row):
+                continue
+            item = detail(s, int(row["id"]))
+            eligible = [
+                v
+                for v in item["variants"]
+                if v["stock"] > 0
+                and (max_price_cents is None or v["price_cents"] <= max_price_cents)
+            ]
+            if eligible:
+                item["matching_variants"] = eligible
+                item["price_cents"] = min(v["price_cents"] for v in eligible)
+                items.append(item)
+                break
+    return {
+        "items": items,
+        "browse_url": "/",
+        "selection": "三个商城分类分别核对最多 6 个低价候选，不代表热销或全站穷尽。",
+    }

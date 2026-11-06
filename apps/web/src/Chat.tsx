@@ -7,6 +7,7 @@ import {
   ComparisonCard,
   CartSummary,
   CartAddition,
+  CartCommandResult,
   OrderServiceCard,
   ServiceOptions,
 } from "./AssistanceCards";
@@ -148,6 +149,8 @@ export function Chat({
     [reconnecting, Z] = useState(false),
     [waiting, W] = useState(false),
     [attached, A] = useState(true);
+  const cartUpdate = events.filter(e => e.kind === "tool" && e.body.result?.ok && ["apply_cart_command", "get_cart_command"].includes(e.body.name)).at(-1)?.id;
+  useEffect(() => { if (cartUpdate) window.dispatchEvent(new Event("bag-change")); }, [cartUpdate]);
   const [drafting, setDrafting] = useState(false),
     [reasonCode, reasonTo] = useState("QUALITY");
   const contentFeed = useRef<HTMLDivElement>(null);
@@ -421,7 +424,7 @@ export function Chat({
                   ? "已经带上你的订单和规格，直接描述问题就好。"
                   : ctx
                     ? "可以问我这件商品的售后政策，也可以到订单里选已购商品。"
-                    : "可以查看购买记录、咨询政策，或跟进之前的申请。"}
+                    : "选商品、比价格、管理购物车，或查询订单与售后，都可以直接告诉我。"}
               </p>
               <div className="service-shortcuts">
                 <button
@@ -487,7 +490,9 @@ export function Chat({
               return (
                 <div key={e.id} className="conversation-mode" role="status">
                   {e.body.topic === "shopping"
-                    ? "正在咨询在售商品"
+                    ? "商品选购"
+                    : e.body.topic === "cart"
+                      ? "购物车服务"
                     : e.body.reason === "return_cancelled"
                       ? "已停止本次退货办理"
                       : e.body.reason === "get_shop_capabilities"
@@ -524,8 +529,12 @@ export function Chat({
                 );
               if (e.body.name === "compare_products")
                 return <ComparisonCard key={e.id} data={d} />;
-              if (e.body.name === "get_cart")
-                return <CartSummary key={e.id} data={d} />;
+              if (e.body.name === "apply_cart_command" || e.body.name === "get_cart_command")
+                return <CartCommandResult key={e.id} data={d} />;
+              if (e.body.name === "get_cart") {
+                const superseded = e.body.job_id && events.some(later => later.id > e.id && later.body.job_id === e.body.job_id && later.body.name === "apply_cart_command" && later.body.result?.ok && later.body.result.data.state === "APPLIED");
+                return superseded ? null : <CartSummary key={e.id} data={d} />;
+              }
               if (e.body.name === "prepare_cart_addition")
                 return (
                   <CartAddition
@@ -550,7 +559,7 @@ export function Chat({
             }
             if (
               e.kind === "tool" &&
-              ["search_products", "get_product"].includes(e.body.name) &&
+              ["search_products", "get_product", "browse_shopping_ideas"].includes(e.body.name) &&
               e.body.result?.ok
             )
               return (

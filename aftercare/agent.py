@@ -58,6 +58,7 @@ def system_context(job):
 
 
 class State(TypedDict, total=False):
+    cart_pending: dict
     job_id: str
     messages: list
     tools_used: int
@@ -294,6 +295,8 @@ def grounded_reply(text, evidence, item_question=""):
             return assistance_reply(name, evidence[name])
     if data("search_products"):
         return product_reply(evidence["search_products"], {})
+    if data("browse_shopping_ideas"):
+        return product_reply(evidence["browse_shopping_ideas"], {})
     if data("get_product"):
         p = data("get_product")
         specs = "、".join(v["label"] for v in p["variants"]) or "待核实"
@@ -467,6 +470,7 @@ async def run(job, variant="full"):
                     "tool",
                     {
                         "name": name,
+                        "job_id": str(job["id"]),
                         "arguments": {
                             k: v
                             for k, v in args.items()
@@ -486,6 +490,7 @@ async def run(job, variant="full"):
                                 "product_ids",
                                 "quantity",
                                 "max_price_cents",
+                                "command_ref",
                                 "limit",
                             }
                         },
@@ -703,6 +708,7 @@ async def run(job, variant="full"):
                     return {
                         "topic": "shopping",
                         "shopping": request,
+                        "cart_pending": {},
                         "observed": fresh,
                         "evidence": {**st["evidence"], **fresh},
                         "reply": reply,
@@ -799,6 +805,23 @@ async def run(job, variant="full"):
                             {"code": "INVALID_TOOL_ARGUMENTS"},
                             chat,
                         )
+                    continue
+                if name == "apply_cart_command":
+                    value = {
+                        "ok": False,
+                        "error": {
+                            "code": "CART_CUSTOMER_COMMAND_REQUIRED",
+                            "message": "购物车修改只能由已核对顾客意图的入口执行。请先明确商品和数量，不要复用旧操作。",
+                        },
+                    }
+                    msgs.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": call["id"],
+                            "content": json.dumps(value, ensure_ascii=False),
+                        }
+                    )
+                    count += 1
                     continue
                 if (
                     name in {"create_service_request", "create_handoff"}
@@ -904,13 +927,19 @@ async def run(job, variant="full"):
                 if name in (
                     "search_products",
                     "compare_products",
+                    "browse_shopping_ideas",
                     "get_product",
                     "prepare_cart_addition",
                 ):
                     d = value.get("data") or {}
                     active_products = (
                         d.get("items", [])
-                        if name in ("search_products", "compare_products")
+                        if name
+                        in (
+                            "search_products",
+                            "compare_products",
+                            "browse_shopping_ideas",
+                        )
                         else [d.get("product")]
                         if name == "prepare_cart_addition" and value.get("ok")
                         else [d]
@@ -1139,16 +1168,32 @@ async def run(job, variant="full"):
                             + reply
                         )
                 else:
-                    reply = (
-                        "可以帮你从本商城在售商品中挑选。你想买什么商品，大概预算多少？"
-                    )
+                    if request.get("browse"):
+                        value = await read_tool(
+                            "browse_shopping_ideas",
+                            {"max_price_cents": request.get("max_price_cents")},
+                        )
+                        fresh["browse_shopping_ideas"] = value
+                        if value.get("ok") and value["data"]["items"]:
+                            reply = "还没想好买什么也没关系。我先从商城当前在售的几个类别中各找了一款，方便你看看方向。你是想给自己用，还是挑礼物？也可以直接告诉我预算。"
+                        elif value.get("ok"):
+                            reply = "这次按预算核对的几个类别暂时没找到合适的在售规格。你想先看哪类商品？我再按具体类别查。"
+                        else:
+                            reply = "可以一起挑。当前商品目录暂时没有读到，不能据此判断缺货。你想给自己用还是送人？"
+                    else:
+                        reply = "可以，预算和用途我会一起考虑。你想先看哪类商品？比如鼠标、耳机，或者日常家用品。"
+
                 return {
                     "topic": "shopping",
                     "selection_released": True,
                     "active_products": (
-                        fresh.get("search_products", {}).get("data") or {}
+                        fresh.get(
+                            "search_products", fresh.get("browse_shopping_ideas", {})
+                        ).get("data")
+                        or {}
                     ).get("items", []),
                     "shopping": request,
+                    "cart_pending": {},
                     "observed": fresh,
                     "evidence": {**evidence, **fresh},
                     "reply": reply,

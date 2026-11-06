@@ -36,30 +36,69 @@ def greeting(text):
     )
 
 
+def chinese_number(raw):
+    if raw.isdecimal():
+        return int(raw)
+    digits = {
+        "零": 0,
+        "一": 1,
+        "二": 2,
+        "两": 2,
+        "三": 3,
+        "四": 4,
+        "五": 5,
+        "六": 6,
+        "七": 7,
+        "八": 8,
+        "九": 9,
+    }
+    units = {"十": 10, "百": 100, "千": 1000, "万": 10000}
+    result, current = 0, 0
+    for char in raw:
+        if char in digits:
+            current = digits[char]
+        elif char in units:
+            result += (current or 1) * units[char]
+            current = 0
+        else:
+            return None
+    return result + current
+
+
 def shopping_request(text, previous=None):
     previous = previous or {}
+    text = text.strip()
     family = next((v for v in FAMILIES if v in text), None)
-    explicit = bool(
+    if re.search(
+        r"退货|退款|换货|维修|工单|售后|订单|物流|购物车|购买记录|购买历史|已购|买过",
+        text,
+    ) and not re.search(r"想买|推荐|选购", text):
+        return None
+    broad = bool(
         re.search(
-            r"推荐|选购|想买|要买|买个|买一|购买|有卖|(?:有|卖).{1,60}(?:吗|么)|在售|有没有|商城有|店里有|你们有|什么价格|多少钱|便宜",
+            r"(?:想|要|准备|打算)?买(?:个|点|些|一点|一些|点儿)?(?:东西|啥|什么)|随便(?:看看|逛逛|推荐|选)|不知道买|有什么(?:好物|好东西)|逛一逛|想逛逛",
+            text,
+        )
+    )
+    explicit = broad or bool(
+        re.search(
+            r"预算|推荐|选购|想买|要买|买个|买一|购买|有卖|(?:有|卖).{1,60}(?:吗|么)|在售|有没有|商城有|店里有|你们有|什么价格|多少钱|便宜",
             text,
         )
     )
     follow = bool(
         previous
-        and re.search(
-            r"这些|这个|那款|游戏|办公|预算|便宜|贵|以内|以下|块|元|有吗|有没有|推荐|哪款",
-            text,
+        and (
+            family
+            or re.search(
+                r"这些|这个|那款|游戏|办公|预算|便宜|贵|以内|以下|块|元|有吗|有没有|哪款|送人|家用|看看",
+                text,
+            )
         )
     )
-    if re.search(
-        r"退货|退款|换货|维修|工单|售后|订单|物流|购买记录|购买历史|已购|买过", text
-    ) and not re.search(r"想买|推荐|选购", text):
+    if not (explicit or follow or family and re.search(r"游戏|电竞|办公", text)):
         return None
-    if not (explicit or follow or (family and re.search(r"游戏|电竞|办公", text))):
-        return None
-    keyword = family or previous.get("keyword", "")
-    # Explicit names must be checked as supplied; do not silently replace a requested brand.
+    keyword = "" if broad else family or previous.get("keyword", "")
     named = re.search(
         r"(?:有没有|有卖|想买|要买|买个|购买|推荐)(?:一[个件款]|个|件|款)?([^，,。！？?！]{1,60})",
         text,
@@ -68,35 +107,65 @@ def shopping_request(text, previous=None):
         r"^(.{1,60}?)(?:你们|你们商城|商城|店里)?(?:有吗|有卖吗|能买吗)[？?]?$", text
     )
     named = named or re.search(r"^有\s*(.{1,60}?)\s*吗[？?]?$", text)
-    if named and not re.search(r"什么|推荐|这些|这个|你们|商城", named.group(1)):
+    numeral = r"[0-9零一二两三四五六七八九十百千万]{1,8}"
+    if (
+        named
+        and not broad
+        and not re.search(
+            r"什么|推荐|这些|这个|你们|商城|随便|东西|好物|合适|好用|哪款|怎么样|看看",
+            named.group(1),
+        )
+    ):
         candidate = named.group(1).strip().removesuffix("吗").removesuffix("么")
         candidate = re.sub(
-            r"\d{1,6}\s*(?:元|块)?(?:以内|以下|左右)的?", "", candidate
+            numeral + r"\s*(?:元|块)?(?:以内|以下|左右)的?", "", candidate
         ).strip()
-        keyword = (
-            family
-            if family
-            and candidate in {"游戏" + family, "电竞" + family, "办公" + family}
-            else candidate
+        candidate = re.sub(
+            r"^(?:一?个|一?款|一?件|一副|一把|一些|点儿?|些)", "", candidate
         )
-    budget = re.search(r"(?:预算|不超过|最多)\s*(\d{1,6})", text) or re.search(
-        r"(\d{1,6})\s*(?:元|块)?(?:以内|以下|左右)", text
-    )
+        candidate = re.sub(
+            r"(?:送人|送朋友|给朋友|给爸妈|给家人|自己用).*$", "", candidate
+        ).strip()
+        if candidate and not re.fullmatch(
+            r"(?:的|一?下|点|些|给我|我|你|好|一些|一下子|好用的|合适的|普通的(?:就行了)?|便宜的|便宜一点的|性价比高的)",
+            candidate,
+        ):
+            keyword = (
+                family
+                if family
+                and candidate in {"游戏" + family, "电竞" + family, "办公" + family}
+                else candidate
+            )
+    # A short category reply fills the previous question; changing category retains an explicit budget.
+    budget = re.search(
+        r"(?:预算|不超过|最多|别超过|不高于)\s*(" + numeral + r")", text
+    ) or re.search(r"(" + numeral + r")\s*(?:元|块)?(?:以内|以下|左右)", text)
     cap = (
-        int(budget.group(1)) * 100
+        chinese_number(budget.group(1)) * 100
         if budget
-        else (
-            previous.get("max_price_cents")
-            if not family or family == previous.get("keyword")
-            else None
-        )
+        else previous.get("max_price_cents")
     )
+    if re.search(r"不限预算|预算不限|不限制价格|不看价格", text):
+        cap = None
     usage = (
         "游戏"
         if re.search(r"游戏|电竞", text)
-        else ("办公" if "办公" in text else previous.get("usage", ""))
+        else "办公"
+        if "办公" in text
+        else "送人"
+        if re.search(r"送人|送礼|送朋友", text)
+        else "家用"
+        if "家用" in text
+        else previous.get("usage", "")
     )
-    return {"keyword": keyword[:80], "max_price_cents": cap, "usage": usage}
+    return {
+        "keyword": keyword[:80],
+        "max_price_cents": cap,
+        "usage": usage,
+        "browse": broad
+        or not keyword
+        and bool(re.search(r"推荐|看看|逛|不知道", text)),
+    }
 
 
 def product_reply(result, request):

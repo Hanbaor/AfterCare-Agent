@@ -54,7 +54,7 @@ def dsh():
 
     try:
         names = receive()["names"]
-        assert len(names) == 22
+        assert len(names) == 25
         assert {
             "search_products", "get_product", "cancel_return_draft",
             "create_service_request",

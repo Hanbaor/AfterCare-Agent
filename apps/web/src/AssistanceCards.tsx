@@ -114,28 +114,43 @@ export function CartAddition({
     sessionStorage.setItem(slot, JSON.stringify(value));
     save(value);
   }
-  async function recover(intent: Row) {
-    const cart = await api("tools/get_cart", {});
-    const actual =
-      cart.lines.find((l: Row) => l.sku === intent.sku)?.quantity || 0;
-    if (actual === intent.target) {
-      persist({ ...intent, state: "done" });
-      E("");
-      N("购物车已核对，该规格数量为 " + actual + " 件。");
-      window.dispatchEvent(new Event("bag-change"));
-    } else
-      N(
-        "当前该规格为 " +
-          actual +
-          " 件，无法确认刚才的写入结果。请打开购物车核对，避免重复加入。",
-      );
+  const [checking, setChecking] = useState(true);
+  function accept(outcome: Row, intent?: Row) {
+    if (outcome.state !== "APPLIED") return false;
+    const edit = outcome.receipt.changes[0];
+    const current = outcome.cart.lines.find((l: Row) => l.sku === edit.sku)?.quantity || 0;
+    persist({ ...intent, state: "done", operation: outcome.receipt.operation, receipt: outcome.receipt });
+    E("");
+    N("商城已确认此前的加入操作（加入后 " + edit.quantity + " 件）。本次核对该规格" +
+      (current ? "为 " + current + " 件。" : "已不在购物车中。"));
+    return true;
+  }
+  async function recover(intent?: Row) {
+    const outcome = await api("shopping/cart-commands/event/" + eventId);
+    if (accept(outcome, intent)) return;
+    if (outcome.state === "CONFLICT") {
+      persist({state:"conflict", operation:outcome.operation});
+      N(outcome.message);
+      return;
+    }
+    if (outcome.state === "UNCONFIRMED" && !intent) {
+      // Legacy browser receipts are not merchant transaction evidence.
+      if (saved) {
+        N("这是一张旧版操作卡，未保存商城事务回执。请打开购物车核对当前内容。");
+      }
+      return;
+    }
+    if (outcome.state === "PENDING") persist({ ...intent, operation: outcome.operation, state:"pending" });
+    N("原操作尚未取得成功回执，请稍后再核对。不要重复添加。");
   }
   useEffect(() => {
-    if (saved?.state === "pending")
-      void recover(saved).catch(() => N("暂时无法核对，请稍后查询购物车。"));
+    void recover().catch(() => E("暂时无法读取原操作记录，请重新查询后再操作。")).finally(() => setChecking(false));
+    const refresh = () => { void recover().catch(() => E("暂时无法核对最新购物车，请稍后重试。")); };
+    window.addEventListener("bag-change", refresh);
+    return () => window.removeEventListener("bag-change", refresh);
   }, []);
   async function prepare() {
-    if (busyRef.current) return;
+    if (busyRef.current || checking) return;
     busyRef.current = true;
     B(true);
     E("");
@@ -170,31 +185,28 @@ export function CartAddition({
     busyRef.current = true;
     B(true);
     E("");
-    const intent: Row = { ...review, state: "pending" };
+    const intent: Row = { ...review, operation: crypto.randomUUID(), state: "pending" };
     persist(intent);
     try {
-      const cart = await api("shopping/cart", {
+      const outcome = await api("shopping/cart-commands", {
+        operation: intent.operation,
+        source_event: eventId,
         sku: intent.sku,
         previous: intent.previous,
         quantity: intent.target,
       });
-      persist({ ...intent, state: "done" });
-      N(
-        "已加入购物车，当前该规格共 " +
-          (cart.lines.find((l: Row) => l.sku === intent.sku)?.quantity || 0) +
-          " 件。",
-      );
+      if (!accept(outcome, intent)) await recover(intent);
       window.dispatchEvent(new Event("bag-change"));
     } catch (e) {
       E((e as Error).message);
       if ([409, 422].includes((e as any).status)) {
-        sessionStorage.removeItem(slot);
-        save(null);
-        R(undefined);
+        persist({ ...intent, state: "conflict" });
+        N("原数量或库存已变化，请重新打开一张商品核对卡。");
         return;
       }
       try {
         await recover(intent);
+        window.dispatchEvent(new Event("bag-change"));
       } catch {
         N("写入结果暂未确认，请查询原购物车，暂不重复添加。");
       }
@@ -207,12 +219,12 @@ export function CartAddition({
     <div className="cart-assistance">
       <h3>加入购物车</h3>
       <b>{p.name}</b>
-      {saved ? (
+      {checking ? <p role="status">正在读取原操作记录…</p> : saved ? (
         <div>
           <p role="status">
             {notice ||
               (saved.state === "done"
-                ? "此前已完成加入操作，可打开购物车核对。"
+                ? "此前操作有本地记录，正在查询商城回执。"
                 : "正在核对上次加入结果…")}
           </p>
           {saved.state === "pending" && (
@@ -222,7 +234,7 @@ export function CartAddition({
                 void recover(saved).catch(() => N("暂时无法查询，请稍后再试。"))
               }
             >
-              查询购物车状态
+              查询原操作结果
             </button>
           )}
           <a className="care-primary" href="/bag">
@@ -319,4 +331,18 @@ export function ServiceOptions({
       </details>
     </div>
   );
+}
+
+export function CartCommandResult({ data }: { data: Row }) {
+  if (data.state !== "APPLIED") return <div className="assistance-card" role="status">原操作结果待核对，请勿重复修改。</div>;
+  return <div className="assistance-card">
+    <small>商城操作回执 · {new Date(data.receipt.applied_at).toLocaleTimeString("zh-CN")}</small>
+    <h3>购物车已更新</h3>
+    {data.receipt.changes.map((l: Row) => <p key={l.sku}>
+      <b>{l.name} · {l.variant_label}</b>
+      <span>{l.quantity === 0 ? "已移除" : l.previous + " 件 → " + l.quantity + " 件"}</span>
+    </p>)}
+    <span>本次操作后共 {data.cart.lines.reduce((n: number, l: Row) => n + l.quantity, 0)} 件</span>
+    <a href="/bag" className="care-primary">查看当前购物车</a>
+  </div>;
 }

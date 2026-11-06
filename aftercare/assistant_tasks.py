@@ -3,6 +3,7 @@
 import re
 from .db import db, emit
 from .conversation import declines_service
+from .cart_dialogue import handle as handle_cart
 
 
 def candidates(st):
@@ -77,7 +78,7 @@ def reply_for(name, result):
         return (
             "已为 "
             + d["product"]["name"]
-            + " 打开购物车核对卡。请选具体规格与数量，再点“确认加入购物车”；目前还没有修改购物车。"
+            + " 打开了购物车核对卡。请在卡片中选择规格和数量，核对后确认加入；操作进度以卡片中的商城回执为准。"
         )
     if name == "get_cart":
         if not d["lines"]:
@@ -105,6 +106,10 @@ def reply_for(name, result):
 async def handle(job, st, s, selected, read_tool):
     text = st["goal"].strip()
     hint = job.get("customer_intent")
+    if not hint:
+        cart_result = await handle_cart(job, st, s, read_tool)
+        if cart_result is not None:
+            return cart_result
     items = candidates(st)
     ids = references(text, items)
     name, args, topic = None, {}, None
@@ -160,7 +165,7 @@ async def handle(job, st, s, selected, read_tool):
             "shopping",
         )
     elif "购物车" in text:
-        name, args, topic = "get_cart", {}, "shopping"
+        name, args, topic = "get_cart", {}, "cart"
     elif re.search(r"物流|发货|配送|自提|订单状态|订单.*到哪", text) and not re.search(
         r"催单|催发货|催配送|投诉", text
     ):
@@ -255,6 +260,8 @@ async def handle(job, st, s, selected, read_tool):
                 )
     if name is None:
         return None
+    if name == "prepare_cart_addition":
+        topic = "cart"
     result = await read_tool(name, args)
     fresh = {name: result}
     reply = (

@@ -183,3 +183,30 @@ def orders(
             )
         )
     return result
+
+
+class CartCommand(Change):
+    operation: UUID
+    source_event: int = Field(gt=0)
+
+
+@router.post("/cart-commands")
+def cart_command(command: CartCommand, s=Depends(shopper)):
+    from . import cart_commands
+
+    payload = {
+        **command.model_dump(exclude={"operation", "source_event"}),
+        "mode": "set",
+        "version": None,
+    }
+    operation = cart_commands.prepare(
+        s, command.operation, payload, source_event=command.source_event
+    )
+    return {"operation": str(operation), **cart_commands.execute(s, operation)}
+
+
+@router.get("/cart-commands/event/{event}")
+def cart_event(event: int, s=Depends(shopper)):
+    from .cart_commands import by_event
+
+    return by_event(s, event)

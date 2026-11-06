@@ -2548,3 +2548,7 @@ button.quiet {
   font-size: 10px;
   padding-top: 8px;
 }
+
+/* Keep cart receipt totals and actions separate at narrow viewports. */
+.assistance-card > .care-primary { display: flex; width: fit-content; margin-top: 12px; }
+.assistance-card > span { display: block; margin-top: 10px; }
