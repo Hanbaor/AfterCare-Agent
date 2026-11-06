@@ -14,8 +14,9 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.responses import JSONResponse
 
-from . import actions, policy, service_cases, catalog
+from . import actions, policy, service_cases, catalog, assistance
 from .auth import verify_token
+from .service_options import options as service_options
 from .commerce import Shop
 from .contracts import BusinessError, Intent, ReasonCode, Result, Search, ToolError
 from .db import Scope, db, ticket, scope as bound_scope
@@ -151,6 +152,51 @@ def cancel_return_draft(action_ref: UUID) -> Result:
 
 
 @tool()
+def compare_products(
+    product_ids: Annotated[
+        list[Annotated[int, Field(gt=0)]], Field(min_length=2, max_length=3)
+    ],
+) -> Result:
+    """比较 2—3 件当前商店商品的真实价格、库存与已维护规格；缺失性能不得补造。"""
+    return assistance.compare(current.get(), product_ids)
+
+
+@tool()
+def get_cart() -> Result:
+    """读取本人的购物车、数量、库存和实时合计，不下单、不付款。"""
+    return assistance.cart(current.get())
+
+
+@tool()
+def prepare_cart_addition(
+    product_id: Annotated[int, Field(gt=0)],
+    quantity: Annotated[int, Field(ge=1, le=99)] = 1,
+) -> Result:
+    """返回加入购物车的商品规格核对卡。仅准备选项，必须由顾客网页选择并确认；本工具不写购物车。"""
+    return assistance.cart_preview(current.get(), product_id, quantity)
+
+
+@tool()
+def get_order_service_status(
+    order_ref: Ref | None = None, order_item_ref: Ref | None = None
+) -> Result:
+    """查询本人订单状态、履约方式与后续操作。当前不提供快递轨迹，不猜测送达时间。二选一提供订单或明细引用。"""
+    return assistance.order_status(current.get(), order_ref, order_item_ref)
+
+
+@tool(False)
+def append_service_message(
+    ticket_ref: UUID,
+    message: Annotated[str, Field(min_length=1, max_length=1500)],
+    message_key: UUID,
+) -> Result:
+    """按顾客明确原话补充本人工单；固定消息标识去重，已结束的工单可重新打开。不得擅自代写诉求。"""
+    if not message.strip():
+        raise BusinessError("INVALID_ARGUMENT", "请填写补充内容")
+    return service_cases.reply(current.get(), ticket_ref, message, message_key)
+
+
+@tool()
 def get_shop_capabilities() -> Result:
     """读取当前商店支持的服务。"""
     s = current.get()
@@ -158,6 +204,7 @@ def get_shop_capabilities() -> Result:
         return {
             **Shop(s).call("/capabilities"),
             "catalog": {"search": True, "details": True},
+            **service_options(s.shop),
         }
     capabilities = Shop(s).call("/features")
     return {
@@ -166,6 +213,7 @@ def get_shop_capabilities() -> Result:
         + (["track"] if capabilities["can_track"] else []),
         "backend": "reference",
         "catalog": {"search": False, "details": False},
+        **service_options(s.shop),
     }
 
 

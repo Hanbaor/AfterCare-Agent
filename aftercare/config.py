@@ -38,7 +38,7 @@ allowed = ROLE_KEYS.get(os.getenv("AFTERCARE_ROLE"))
 for raw in (ROOT / ".env").read_text().splitlines() if (ROOT / ".env").exists() else ():
     if raw.strip() and not raw.startswith("#"):
         key, value = raw.split("=", 1)
-        if key == "BRIDGE_SECRET" and (allowed is None or allowed == ROLE_KEYS["web"]):
+        if key == "BRIDGE_SECRET" and (allowed is None or allowed in (ROLE_KEYS["web"], ROLE_KEYS["mcp_service"])):
             os.environ["SHOPPING_KEY"] = hmac.digest(
                 value.encode(), b"retail-shopping-v1", "sha256"
             ).hex()

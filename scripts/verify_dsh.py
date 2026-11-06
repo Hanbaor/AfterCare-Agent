@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+from uuid import uuid4
 
 from aftercare.config import ROOT
 from aftercare.dsh_runtime import runtime
@@ -53,7 +54,7 @@ def dsh():
 
     try:
         names = receive()["names"]
-        assert len(names) == 17
+        assert len(names) == 22
         assert {
             "search_products", "get_product", "cancel_return_draft",
             "create_service_request",
@@ -103,6 +104,13 @@ def main():
         assert catalog["ok"] and catalog["data"]["items"]
         product = use("get_product", product_id=catalog["data"]["items"][0]["id"])
         assert product["ok"] and product["data"]["variants"]
+        comparison=use("compare_products",product_ids=[p["id"] for p in catalog["data"]["items"]])
+        assert comparison["ok"] and len(comparison["data"]["items"])==2
+        before=use("get_cart")["data"]
+        prepared=use("prepare_cart_addition",product_id=product["data"]["id"],quantity=1)["data"]
+        assert prepared["requires_customer_selection"] and use("get_cart")["data"]["version"]==before["version"]
+        status=use("get_order_service_status",order_ref=order)["data"]
+        assert status["tracking_available"] is False
         assert (
             use("search_orders", keyword="QA" + order)["data"][0]["order_ref"] == order
         )
@@ -171,6 +179,10 @@ def main():
             use("get_service_request", ticket_ref=t["ticket_ref"])["data"]["status"]
             == "OPEN"
         )
+        key=str(uuid4())
+        supplement=use("append_service_message",ticket_ref=t["ticket_ref"],message="请补充核对处理说明",message_key=key)
+        repeated=use("append_service_message",ticket_ref=t["ticket_ref"],message="请补充核对处理说明",message_key=key)
+        assert supplement["ok"] and repeated["data"]["version"]==supplement["data"]["version"]
         assert use("get_action", action_ref=ref)["data"]["application"] == receipt
         assert (
             use("list_after_sales", order_ref=order)["data"]["applications"][0][

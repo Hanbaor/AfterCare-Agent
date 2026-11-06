@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 from . import item_request
 from .entry import return_keyword
+from .assistant_tasks import handle as handle_assistance, reply_for as assistance_reply
 from .conversation import cancels_return, greeting, shopping_request, product_reply
 from .review import needs_review
 from .client import client
@@ -41,6 +42,7 @@ SYSTEM = """你是商城客服，服务范围包括售前选购、在售商品�
 create_service_request 仅登记待人工处理的服务单，未执行换货出库、维修、开票、赔付或快递查询。查询已有服务单用 list_service_requests/get_service_request。
 search_orders 的空数组表示本次条件没有匹配，不代表用户从未购买。说明本次结果，建议订单页选商品或放宽关键词。
 原因必须保留完整原话，不能删除异常内容。出现骗钱、伪造、空包等明确表述时停止自动退货并交给 RETURN_REVIEW 人工核查；普通不想要了不能被视为欺诈。
+服务能力以 get_shop_capabilities 为准。不要承诺未接入的优惠券、价保、在线付款、退款打款、快递轨迹或开票履约。商品对比用 compare_products，购物车读取用 get_cart，加入前只准备 prepare_cart_addition，由顾客在网页核对执行。工单补充必须保留顾客明确原话。
 先前失败的回复不是业务失败证据，应参考持久化失败事件与本轮工具，不能猜测其原因。"""
 
 
@@ -69,6 +71,7 @@ class State(TypedDict, total=False):
     topic: str
     shopping: dict
     selection_released: bool
+    active_products: list
 
 
 class ModelRateLimited(RuntimeError):
@@ -279,6 +282,15 @@ def grounded_reply(text, evidence, item_question=""):
         r = evidence.get(name, {})
         return r.get("data") if r.get("ok") else None
 
+    for name in (
+        "compare_products",
+        "get_cart",
+        "prepare_cart_addition",
+        "get_order_service_status",
+        "append_service_message",
+    ):
+        if evidence.get(name):
+            return assistance_reply(name, evidence[name])
     if data("search_products"):
         return product_reply(evidence["search_products"], {})
     if data("get_product"):
@@ -470,6 +482,8 @@ async def run(job, variant="full"):
                                 "category",
                                 "ticket_ref",
                                 "product_id",
+                                "product_ids",
+                                "quantity",
                                 "max_price_cents",
                                 "limit",
                             }
@@ -747,6 +761,7 @@ async def run(job, variant="full"):
             facts = dict(st.get("evidence", {}))
             observed = dict(st.get("observed", {}))
             count = st["tools_used"]
+            active_products = st.get("active_products")
             for call in st["calls"]:
                 name = call["function"]["name"]
                 if count >= 16 or time.monotonic() - start >= 180:
@@ -783,6 +798,28 @@ async def run(job, variant="full"):
                             chat,
                         )
                     continue
+                if name == "append_service_message":
+                    prefix = re.search(
+                        r"补充(?:工单|说明|内容|材料)?[：:]\s*(.+)", st["goal"], re.S
+                    )
+                    if not prefix or args.get("message") != prefix.group(1):
+                        value = {
+                            "ok": False,
+                            "error": {
+                                "code": "CUSTOMER_MESSAGE_REQUIRED",
+                                "message": "请顾客明确提供要补充的原话。",
+                            },
+                        }
+                        msgs.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": call["id"],
+                                "content": json.dumps(value, ensure_ascii=False),
+                            }
+                        )
+                        count += 1
+                        continue
+                    args["message_key"] = str(job["id"])
                 if name == "cancel_return_draft" and not cancels_return(st["goal"]):
                     value = {
                         "ok": False,
@@ -841,6 +878,22 @@ async def run(job, variant="full"):
                         args["case_ref"] = str(chat)
                     value = await read_tool(name, args)
                     count += 1
+                if name in (
+                    "search_products",
+                    "compare_products",
+                    "get_product",
+                    "prepare_cart_addition",
+                ):
+                    d = value.get("data") or {}
+                    active_products = (
+                        d.get("items", [])
+                        if name in ("search_products", "compare_products")
+                        else [d.get("product")]
+                        if name == "prepare_cart_addition" and value.get("ok")
+                        else [d]
+                        if value.get("ok")
+                        else []
+                    )
                 if variant == "full":
                     facts[name] = value
                     observed[name] = value
@@ -854,6 +907,7 @@ async def run(job, variant="full"):
             return {
                 "messages": msgs,
                 "tools_used": count,
+                "active_products": active_products,
                 "evidence": facts,
                 "observed": observed,
             }
@@ -921,6 +975,8 @@ async def run(job, variant="full"):
 
         async def context_gate(st):
             evidence = st.get("evidence", {})
+            if variant == "full" and job.get("customer_intent"):
+                return await handle_assistance(job, st, s, selected, read_tool)
             if needs_review(st["goal"]):
                 previous_quote = (
                     evidence.get("check_return_eligibility", {}).get("data") or {}
@@ -944,6 +1000,10 @@ async def run(job, variant="full"):
                     "item_handled": True,
                     "tools_used": 1,
                 }
+            if variant == "full":
+                assisted = await handle_assistance(job, st, s, selected, read_tool)
+                if assisted is not None:
+                    return assisted
             if variant == "full" and cancels_return(st["goal"]):
                 last_action = (
                     evidence.get("prepare_return_application", {}).get("data") or {}
@@ -1062,6 +1122,9 @@ async def run(job, variant="full"):
                 return {
                     "topic": "shopping",
                     "selection_released": True,
+                    "active_products": (
+                        fresh.get("search_products", {}).get("data") or {}
+                    ).get("items", []),
                     "shopping": request,
                     "observed": fresh,
                     "evidence": {**evidence, **fresh},
@@ -1284,6 +1347,7 @@ async def run(job, variant="full"):
             "topic": snap.values.get("topic", "after_sales"),
             "shopping": snap.values.get("shopping", {}),
             "selection_released": snap.values.get("selection_released", False),
+            "active_products": snap.values.get("active_products"),
             "item_handled": False,
             "resume_ref": pending_ref
             if not job.get("draft_reason_code")

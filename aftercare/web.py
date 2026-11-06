@@ -8,7 +8,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import Field
+from pydantic import Field, model_validator
+from psycopg.types.json import Jsonb
 
 from . import actions, auth, service_cases
 from .shopping import router as shopping_router
@@ -70,7 +71,9 @@ def default_shop():
 def login(data: Login, request: Request, response: Response):
     response.set_cookie(
         "aftercare",
-        auth.login(data.name, data.password, data.shop, request.cookies.get("aftercare")),
+        auth.login(
+            data.name, data.password, data.shop, request.cookies.get("aftercare")
+        ),
         httponly=True,
         samesite="strict",
         max_age=28800,
@@ -91,6 +94,7 @@ def logout(req: Request, response: Response, user=Depends(auth.session)):
 @app.get("/api/model-status")
 def model_status(user=Depends(auth.session)):
     from .model_status import status
+
     return status()
 
 
@@ -131,6 +135,11 @@ async def tool(name: str, body: dict, s: Scope = Depends(customer)):
     allow = {
         "search_orders",
         "search_products",
+        "compare_products",
+        "get_cart",
+        "prepare_cart_addition",
+        "get_order_service_status",
+        "append_service_message",
         "get_product",
         "cancel_return_draft",
         "get_order",
@@ -259,6 +268,33 @@ def ops_service_update(ref: UUID, d: ServiceUpdate, u=Depends(operator)):
     )
 
 
+class Feedback(StrictModel):
+    event_id: int = Field(gt=0)
+    rating: Literal[-1, 1]
+    comment: str = Field(default="", max_length=500)
+
+
+@app.post("/api/feedback")
+def customer_feedback(d: Feedback, s: Scope = Depends(customer)):
+    from .feedback import save
+
+    return save(s, d.event_id, d.rating, d.comment)
+
+
+@app.get("/api/chats/{chat}/feedback")
+def read_feedback(chat: UUID, s: Scope = Depends(customer)):
+    from .feedback import listing
+
+    return listing(s, chat)
+
+
+@app.get("/api/ops/quality")
+def service_quality(u=Depends(operator)):
+    from .feedback import quality
+
+    return quality()
+
+
 @app.get("/api/chats")
 def chats(s: Scope = Depends(customer)):
     with db() as c:
@@ -268,7 +304,25 @@ def chats(s: Scope = Depends(customer)):
         ).fetchall()
 
 
+class CustomerIntent(StrictModel):
+    kind: Literal["compare", "cart_preview", "product_detail"]
+    product_ids: list[int] = Field(min_length=1, max_length=3)
+    quantity: int = Field(default=1, ge=1, le=99)
+
+    @model_validator(mode="after")
+    def selection(self):
+        ids = self.product_ids
+        if any(i <= 0 for i in ids) or len(set(ids)) != len(ids):
+            raise ValueError("商品选择无效")
+        if (self.kind == "compare" and len(ids) < 2) or (
+            self.kind != "compare" and len(ids) != 1
+        ):
+            raise ValueError("请核对选择的商品数量")
+        return self
+
+
 class Message(StrictModel):
+    customer_intent: CustomerIntent | None = None
     message: str = Field(min_length=1, max_length=1500)
     message_id: UUID
     draft_reason_code: ReasonCode | None = None
@@ -307,8 +361,14 @@ def message(m: Message, s: Scope = Depends(customer)):
                 (chat, s.owner, s.shop, m.message[:32], m.order_item_ref),
             )
         c.execute(
-            "INSERT INTO job(id,chat,input,draft_reason_code) VALUES(%s,%s,%s,%s)",
-            (m.message_id, chat, m.message, m.draft_reason_code),
+            "INSERT INTO job(id,chat,input,draft_reason_code,customer_intent) VALUES(%s,%s,%s,%s,%s)",
+            (
+                m.message_id,
+                chat,
+                m.message,
+                m.draft_reason_code,
+                Jsonb(m.customer_intent.model_dump()) if m.customer_intent else None,
+            ),
         )
         emit(
             c,

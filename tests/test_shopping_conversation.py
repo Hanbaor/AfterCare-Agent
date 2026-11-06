@@ -236,7 +236,7 @@ def test_unsupported_model_performance_claim_is_replaced_by_catalog(monkeypatch)
 
     monkeypatch.setattr(agent, "completion", fabricated)
     reply = asyncio.run(
-        agent.run({**job, "id": uuid4(), "input": "比较一下这两款，不要查订单"})
+        agent.run({**job, "id": uuid4(), "input": "哪一个更适合我，不用查订单"})
     )
     assert "99999" not in reply and "虚构品牌" not in reply
     assert "缺少可核实的游戏性能参数" in reply
