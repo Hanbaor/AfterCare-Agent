@@ -3,6 +3,14 @@ import { ShopIcon } from "./ShopNav";
 import { OrderPicker } from "./OrderPicker";
 import { ModelRecovery } from "./ModelRecovery";
 import { CatalogCards } from "./CatalogCards";
+import {
+  ComparisonCard,
+  CartSummary,
+  CartAddition,
+  OrderServiceCard,
+  ServiceOptions,
+} from "./AssistanceCards";
+import { ResponseFeedback } from "./Feedback";
 const SafeAnswer = lazy(() =>
   import("./SafeAnswer").then((m) => ({ default: m.SafeAnswer })),
 );
@@ -116,6 +124,7 @@ export function Chat({
     context,
   );
   const [picking, setPicking] = useState(false);
+  const [feedback, setFeedback] = useState<Record<number, Row>>({});
   const storeKey =
     "aftercare:conversation:" +
     JSON.stringify([
@@ -224,6 +233,22 @@ export function Chat({
     if (feed.current) observer.observe(feed.current);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    let active = true;
+    setFeedback({});
+    if (chat)
+      void api("chats/" + chat + "/feedback")
+        .then((rows) => {
+          if (active)
+            setFeedback(
+              Object.fromEntries(rows.map((r: Row) => [r.event_id, r])),
+            );
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [chat]);
   const mode = [...events].reverse().find((e) => e.kind === "conversation_mode")
     ?.body.topic;
   const ctx =
@@ -239,8 +264,11 @@ export function Chat({
         .filter(Boolean)
         .join(" · ")
     : "";
-  async function send() {
-    if (!msg.trim() || busy || (!drafting && !me.model_ready)) return;
+  async function send(
+    text = msg,
+    customerIntent?: { kind: string; product_ids: number[]; quantity?: number },
+  ) {
+    if (!text.trim() || busy || (!drafting && !me.model_ready)) return;
     following.current = true;
     B(true);
     E("");
@@ -252,7 +280,8 @@ export function Chat({
       const r = await api("messages", {
         message_id: requestId.current,
         draft_reason_code: drafting ? reasonCode : undefined,
-        message: prefix + msg.trim(),
+        message: prefix + text.trim(),
+        customer_intent: customerIntent,
         chat: chat || null,
         order_item_ref: !chat ? ctx?.item : undefined,
       });
@@ -423,6 +452,13 @@ export function Chat({
                   人工服务
                 </a>
               </div>
+              <button
+                className="more-service-entry"
+                disabled={busy}
+                onClick={() => void send("你能提供哪些服务？")}
+              >
+                查看全部客服服务 →
+              </button>
               <div className="care-common">
                 <b>猜你想问</b>
                 {[
@@ -452,18 +488,66 @@ export function Chat({
                 <div key={e.id} className="conversation-mode" role="status">
                   {e.body.topic === "shopping"
                     ? "正在咨询在售商品"
-                    : "已停止本次退货办理"}
+                    : e.body.reason === "return_cancelled"
+                      ? "已停止本次退货办理"
+                      : e.body.reason === "get_shop_capabilities"
+                        ? "服务能力与办理方式"
+                        : e.body.topic === "service"
+                          ? "正在跟进人工服务"
+                          : "正在核对订单服务"}
                 </div>
               );
             if (e.kind === "service_entry")
               return (
                 <div key={e.id} className="action-bubble service-entry">
-                  <b>选择要办理的商品</b>
+                  <b>
+                    {e.body.kind === "order_status"
+                      ? "选择要查询的订单"
+                      : "选择要办理的商品"}
+                  </b>
                   <span>订单、规格和申请资格会从商城核对。</span>
                   <button onClick={() => setPicking(true)}>选择订单</button>
                   <a href="/returns">查看已有售后</a>
                 </div>
               );
+            if (e.kind === "tool" && e.body.result?.ok) {
+              if (e.body.name === "get_shop_capabilities" && d.services)
+                return (
+                  <ServiceOptions
+                    key={e.id}
+                    data={d}
+                    onAsk={(text) => {
+                      M(text);
+                      input.current?.focus();
+                    }}
+                  />
+                );
+              if (e.body.name === "compare_products")
+                return <ComparisonCard key={e.id} data={d} />;
+              if (e.body.name === "get_cart")
+                return <CartSummary key={e.id} data={d} />;
+              if (e.body.name === "prepare_cart_addition")
+                return (
+                  <CartAddition
+                    key={e.id}
+                    data={d}
+                    api={api}
+                    me={me}
+                    eventId={e.id}
+                  />
+                );
+              if (e.body.name === "get_order_service_status")
+                return <OrderServiceCard key={e.id} data={d} />;
+              if (e.body.name === "append_service_message")
+                return (
+                  <div key={e.id} className="action-bubble">
+                    <b>补充已保存到原服务单</b>
+                    <a href={"/support?ticket=" + d.ticket_ref}>
+                      查看回复与处理记录
+                    </a>
+                  </div>
+                );
+            }
             if (
               e.kind === "tool" &&
               ["search_products", "get_product"].includes(e.body.name) &&
@@ -473,6 +557,12 @@ export function Chat({
                 <CatalogCards
                   key={e.id}
                   result={d}
+                  onAction={(text, intent) => {
+                    if (!busy) {
+                      requestId.current = "";
+                      void send(text, intent);
+                    }
+                  }}
                   onAsk={(text) => {
                     M(text);
                     requestId.current = "";
@@ -540,6 +630,16 @@ export function Chat({
                           )
                         : content}
                     </p>
+                  )}
+                  {e.kind === "assistant" && (
+                    <ResponseFeedback
+                      api={api}
+                      eventId={e.id}
+                      value={feedback[e.id]}
+                      onSaved={(value) =>
+                        setFeedback((v) => ({ ...v, [e.id]: value }))
+                      }
+                    />
                   )}
                 </div>
               );
@@ -786,7 +886,7 @@ export function Chat({
               (!drafting && !me.model_ready) ||
               (drafting && msg.trim().length > 200)
             }
-            onClick={send}
+            onClick={() => void send()}
           >
             {drafting ? "生成退货方案" : "发送"}
           </button>

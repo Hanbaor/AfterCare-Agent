@@ -10,6 +10,7 @@ import { Account, BottomNav, ShopIcon } from "./ShopNav";
 import { SignalMark } from "./Stage";
 import { Chat, Modal } from "./Chat";
 import { Support } from "./Support";
+import { QualityConsole } from "./Feedback";
 import { AfterSales, ReturnConfirmation } from "./AfterSales";
 import "./commerce-ui.css";
 import {
@@ -917,6 +918,10 @@ function Console({ api }: { api: Api }) {
     [pending, setPending] = useState(true);
   const generation = useRef(0);
   async function load(t: string) {
+    if (t === "quality") {
+      setPending(false);
+      return;
+    }
     const request = ++generation.current;
     setPending(true);
     try {
@@ -943,6 +948,7 @@ function Console({ api }: { api: Api }) {
           tickets: "人工工单",
           events: "任务记录",
           reports: "评测报告",
+          quality: "顾客反馈",
         }).map(([k, v]) => (
           <button
             key={k}
@@ -963,7 +969,7 @@ function Console({ api }: { api: Api }) {
       </nav>
       {error && <p role="alert">{error}</p>}
       {pending && <p role="status">正在加载记录…</p>}
-      {!pending && !error && !rows.length && (
+      {tab !== "quality" && !pending && !error && !rows.length && (
         <section>
           {tab === "reports" ? "尚无正式评测结果。" : "暂无记录。"}
         </section>
@@ -1013,6 +1019,7 @@ function Console({ api }: { api: Api }) {
           </article>
         ))}
       {tab === "tickets" && <Support api={api} operator />}
+      {tab === "quality" && <QualityConsole api={api} />}
       {tab === "events" &&
         rows.map((r, i) => (
           <article key={r.id ?? i}>
