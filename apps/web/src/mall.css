@@ -2213,3 +2213,45 @@ button.quiet {
   margin-right: auto;
   white-space: nowrap;
 }
+
+.model-recovery {
+  background: #fff7ef;
+  border: 1px solid #f0dccc;
+  border-radius: 6px;
+  padding: 12px;
+  margin: 8px 0;
+  font-size: 13px;
+  color: #745038;
+}
+.model-recovery p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.model-recovery > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.model-recovery button,
+.model-recovery a {
+  font-size: 12px;
+  padding: 7px 9px;
+  text-decoration: none;
+}
+.model-recovery a {
+  background: #fff;
+  color: #98522f;
+  border-radius: 5px;
+  border: 1px solid #ead9ca;
+}
+.model-recovery .plain {
+  color: #8b705e;
+  background: transparent;
+}
+.service-entry button {
+  background: var(--shop-accent);
+}
+.service-entry span {
+  font-size: 12px;
+  color: #888;
+}

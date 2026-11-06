@@ -1,6 +1,7 @@
 import { SignalMark } from "./Stage";
 import { ShopIcon } from "./ShopNav";
 import { OrderPicker } from "./OrderPicker";
+import { ModelRecovery } from "./ModelRecovery";
 const SafeAnswer = lazy(() =>
   import("./SafeAnswer").then((m) => ({ default: m.SafeAnswer })),
 );
@@ -427,9 +428,18 @@ export function Chat({
               </div>
             </div>
           )}
-          {events.map((e) => {
+          {events.map((e, eventIndex) => {
             if (e.kind === "user") shownPolicies.clear();
             const d = e.body.result?.data;
+            if (e.kind === "service_entry")
+              return (
+                <div key={e.id} className="action-bubble service-entry">
+                  <b>选择要办理的商品</b>
+                  <span>订单、规格和申请资格会从商城核对。</span>
+                  <button onClick={() => setPicking(true)}>选择订单</button>
+                  <a href="/returns">查看已有售后</a>
+                </div>
+              );
             if (!["user", "assistant", "tool"].includes(e.kind)) return null;
             if (e.kind !== "tool") {
               let content = String(e.body.message || "");
@@ -442,6 +452,12 @@ export function Chat({
                       .replace("核对：上方方案卡", "核对上方方案卡");
                 }
               }
+              const failure =
+                e.kind === "assistant" &&
+                e.body.status === "FAILED" &&
+                events[eventIndex - 1]?.kind === "failure"
+                  ? events[eventIndex - 1].body
+                  : null;
               return (
                 <div
                   key={e.id}
@@ -458,6 +474,19 @@ export function Chat({
                       </time>
                     )}
                   </div>
+                  {failure &&
+                    [
+                      "MODEL_RATE_LIMIT",
+                      "MODEL_QUEUE_BUSY",
+                      "MODEL_BUDGET",
+                    ].includes(failure.code) && (
+                      <ModelRecovery
+                        api={api}
+                        failure={failure}
+                        item={ctx?.item}
+                        onChoose={() => setPicking(true)}
+                      />
+                    )}
                   {e.kind === "assistant" ? (
                     <Suspense fallback={<p>{content}</p>}>
                       <SafeAnswer text={content} />

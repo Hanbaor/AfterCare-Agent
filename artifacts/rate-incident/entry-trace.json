@@ -1,0 +1,73 @@
+[
+  {
+    "id": 2530,
+    "kind": "user",
+    "body": {
+      "message": "我想退个航母"
+    },
+    "created": "2026-11-06T02:29:38.852756+00:00"
+  },
+  {
+    "id": 2531,
+    "kind": "tool",
+    "body": {
+      "ms": 108,
+      "name": "search_orders",
+      "result": {
+        "ok": true,
+        "data": [],
+        "error": null,
+        "trace_id": "e85522c4-a2a1-4fb9-bcf3-672e58f31dae",
+        "observed_at": "2026-11-06T02:29:39.511461Z"
+      },
+      "arguments": {
+        "keyword": "航母"
+      }
+    },
+    "created": "2026-11-06T02:29:39.534347+00:00"
+  },
+  {
+    "id": 2532,
+    "kind": "service_entry",
+    "body": {
+      "kind": "return",
+      "keyword": "航母"
+    },
+    "created": "2026-11-06T02:29:39.555828+00:00"
+  },
+  {
+    "id": 2533,
+    "kind": "assistant",
+    "body": {
+      "status": "DONE",
+      "message": "按“航母”搜索，没有找到匹配的本人订单。请核对商品名称，或点「选择订单」查看已购商品。"
+    },
+    "created": "2026-11-06T02:29:39.595044+00:00"
+  },
+  {
+    "id": 2534,
+    "kind": "user",
+    "body": {
+      "message": "我想退货"
+    },
+    "created": "2026-11-06T02:29:41.806513+00:00"
+  },
+  {
+    "id": 2535,
+    "kind": "service_entry",
+    "body": {
+      "kind": "return",
+      "keyword": ""
+    },
+    "created": "2026-11-06T02:29:42.829410+00:00"
+  },
+  {
+    "id": 2536,
+    "kind": "assistant",
+    "body": {
+      "status": "DONE",
+      "message": "可以先帮你找到要退的商品。请点「选择订单」，选中对应商品后填写退货原因；核对并确认申请后才会提交。"
+    },
+    "created": "2026-11-06T02:29:42.872956+00:00"
+  }
+]

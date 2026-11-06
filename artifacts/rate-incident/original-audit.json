@@ -1,0 +1,25 @@
+{
+  "attempts": [
+    {
+      "id": 1283,
+      "attempt_at": "2026-11-05 15:15:32.434723+00:00",
+      "task": "8f3dce97-bad8-4642-b960-55d0082d9a9a",
+      "outcome": "RATE_LIMITED",
+      "tokens": 10022,
+      "estimated": true
+    }
+  ],
+  "failures": [
+    {
+      "job_id": "df39bf4d-c1d3-40c9-adc1-d72821fb7b5b",
+      "code": "MODEL_RATE_LIMIT",
+      "created": "2026-11-05 15:15:33.807892+00:00"
+    },
+    {
+      "job_id": "0fb5590c-1acb-4ad0-a876-e44a1f7c1046",
+      "code": "MODEL_RATE_LIMIT",
+      "created": "2026-11-05 15:15:44.235117+00:00"
+    }
+  ],
+  "note": "original provider error body was not retained; specific limit unknown"
+}
