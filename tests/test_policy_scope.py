@@ -315,3 +315,27 @@ def test_java_transaction_rejects_stale_scope_even_without_python_guard(field, v
     body = payload(shop, item)
     assert post(shop, {**body, field: value}).json() == {"error": "PROPOSAL_STALE"}
     assert shop.applications(order) == []
+
+
+def test_unknown_without_merchant_receipt_does_not_bypass_invalid_policy():
+    order, item = fixture_order("mall")
+    s = scope("demo6", "mall")
+    p = actions.prepare(
+        s, Intent(order_item_ref=item, reason_code="QUALITY", reason="等待核对原操作")
+    )
+    actions.decide(s, p["action_ref"], p["version"], p["hash"], True)
+    with db() as c:
+        c.execute(
+            "UPDATE action SET state='UNKNOWN',proposal=jsonb_set(proposal,'{sources}','[]'),lease=now() WHERE id=%s",
+            (p["action_ref"],),
+        )
+    recovered = actions.commit(s, p["action_ref"])
+    assert recovered["state"] == "UNKNOWN"
+    assert recovered["last_error"]["code"] == "PROPOSAL_STALE"
+    assert Shop(s).applications(order) == []
+    # Guard is retained: a new prepare cannot evade the pending operation.
+    repeated = actions.prepare(
+        s,
+        Intent(order_item_ref=item, reason_code="QUALITY", reason="换一种说法重新办理"),
+    )
+    assert repeated["action_ref"] == p["action_ref"]

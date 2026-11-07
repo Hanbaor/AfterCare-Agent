@@ -204,8 +204,9 @@ def commit(s, ref):
                 if exc.code != "NOT_FOUND":
                     raise
         if application is None:
-            if previous == "APPROVED":
-                validate_sources(s.shop, r["proposal"], shop.quote(r["item"]))
+            # A missing operation can be an in-flight transaction. Revalidate before any
+            # new send, retain UNKNOWN on disagreement, and keep checking the original key.
+            validate_sources(s.shop, r["proposal"], shop.quote(r["item"]))
             application = shop.submit(r)
         proof = shop.application(application)
         if (
