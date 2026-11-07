@@ -915,7 +915,7 @@ function Console({ api }: { api: Api }) {
     [pending, setPending] = useState(true);
   const generation = useRef(0);
   async function load(t: string) {
-    if (t === "quality") {
+    if (t === "quality" || t === "tickets") {
       setPending(false);
       return;
     }
@@ -966,11 +966,15 @@ function Console({ api }: { api: Api }) {
       </nav>
       {error && <p role="alert">{error}</p>}
       {pending && <p role="status">正在加载记录…</p>}
-      {tab !== "quality" && !pending && !error && !rows.length && (
-        <section>
-          {tab === "reports" ? "尚无正式评测结果。" : "暂无记录。"}
-        </section>
-      )}
+      {tab !== "quality" &&
+        tab !== "tickets" &&
+        !pending &&
+        !error &&
+        !rows.length && (
+          <section>
+            {tab === "reports" ? "尚无正式评测结果。" : "暂无记录。"}
+          </section>
+        )}
       {tab === "reports" &&
         rows.map((r, i) => (
           <article key={i}>

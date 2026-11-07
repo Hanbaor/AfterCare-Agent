@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "mode": "real API + customer/operator browser UI + official MCP client; no model",
+  "customer_total": 107,
+  "loaded_unique": 107,
+  "reference_total": 95,
+  "history_search_ticket": "2ec741d4-907e-4269-a50b-ca82b89f0415",
+  "mcp": {
+    "status": "passed",
+    "tools_discovered": 26,
+    "total": 107,
+    "two_distinct_pages": true,
+    "schema": "017",
+    "postgresql": "16.12 (Debian 16.12-1.pgdg12+1)"
+  },
+  "checks": [
+    "all existing 100+ customer tickets reachable",
+    "unique stable cursor pages",
+    "old record searchable by id",
+    "filter keeps unsent reply",
+    "mobile defaults to record list",
+    "operator shop filter",
+    "full public message search",
+    "literal percent and underscore query",
+    "foreign customer cannot find messages",
+    "cross-owner cursor rejected",
+    "operator endpoint denies customer"
+  ]
+}

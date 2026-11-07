@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import functools
 import inspect
 from contextvars import ContextVar
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 import httpx
@@ -410,8 +410,29 @@ def create_service_request(
 
 
 @tool()
+def search_service_requests(
+    keyword: Annotated[str, Field(max_length=80)] = "",
+    status: Literal["ALL", "OPEN", "IN_PROGRESS", "RESOLVED"] = "ALL",
+    category: Annotated[str, Field(max_length=32)] = "ALL",
+    cursor: Annotated[str, Field(max_length=1024)] | None = None,
+    limit: Annotated[int, Field(ge=1, le=50)] = 10,
+) -> Result:
+    """全量查询本人工单：按编号/问题/公开沟通内容搜索，可按状态或服务类型过滤。next_cursor 续查；按创建时间倒序，摘要不是完整对话。"""
+    from .ticket_inbox import page
+
+    return page(
+        current.get(),
+        keyword=keyword,
+        status=status,
+        category=category,
+        cursor=cursor,
+        limit=limit,
+    )
+
+
+@tool()
 def list_service_requests() -> Result:
-    """读取本人服务单列表及真实处理进度。"""
+    """兼容入口：读取本人最近 100 条服务单。全量筛选和后续分页使用 search_service_requests。"""
     return service_cases.listing(current.get())
 
 

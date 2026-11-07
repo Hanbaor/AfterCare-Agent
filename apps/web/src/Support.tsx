@@ -61,7 +61,31 @@ export function Support({
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("IN_PROGRESS");
   const [review, setReview] = useState("PENDING");
-  const [filter, setFilter] = useState("ALL");
+  const [filter, setFilter] = useState(params.get("filter_state") || "ALL");
+  const [query, setQuery] = useState(params.get("q") || "");
+  const [keyword, setKeyword] = useState(query);
+  const [serviceFilter, setServiceFilter] = useState(
+    params.get("filter_category") || "ALL",
+  );
+  const [shopFilter, setShopFilter] = useState(params.get("shop") || "");
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [total, setTotal] = useState(0);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [moreLoading, setMoreLoading] = useState(false);
+  const [listError, setListError] = useState("");
+  const listSequence = useRef(0);
+  const filters = useRef({
+    keyword,
+    status: filter,
+    category: serviceFilter,
+    shop: shopFilter,
+  });
+  filters.current = {
+    keyword,
+    status: filter,
+    category: serviceFilter,
+    shop: shopFilter,
+  };
   const [loading, setLoading] = useState(true);
   const [waiting, setWaiting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -69,7 +93,9 @@ export function Support({
   const [notice, setNotice] = useState("");
   const [product, setProduct] = useState<Row | null>(null);
   const item = params.get("item");
-  const [composer, showComposer] = useState(!operator && !selected);
+  const [composer, showComposer] = useState(
+    !operator && !selected && (params.has("category") || params.has("item")),
+  );
   const [loadingOlder, setLoadingOlder] = useState(false);
   async function loadOlder() {
     if (!detail?.messages_before || loadingOlder) return;
@@ -78,7 +104,9 @@ export function Support({
     setLoadingOlder(true);
     try {
       const page = await api(
-        detailPath(selectedId) + "/messages?before=" + encodeURIComponent(cursor),
+        detailPath(selectedId) +
+          "/messages?before=" +
+          encodeURIComponent(cursor),
       );
       setDetail((current) =>
         current?.ticket_ref === selectedId && current.messages_before === cursor
@@ -86,7 +114,10 @@ export function Support({
               ...current,
               messages: [
                 ...new Map(
-                  [...page.items, ...current.messages].map((m: Row) => [m.id, m]),
+                  [...page.items, ...current.messages].map((m: Row) => [
+                    m.id,
+                    m,
+                  ]),
                 ).values(),
               ],
               messages_before: page.next_before,
@@ -105,13 +136,46 @@ export function Support({
     setText(v);
     messageKey.current = crypto.randomUUID();
   };
-  const listPath = operator ? "ops/tickets" : "tickets";
+  const listPath = operator ? "ops/ticket-inbox" : "ticket-inbox";
   const detailPath = (id: string) =>
     (operator ? "ops/ticket/" : "tickets/") + id;
-  async function refreshList() {
-    const next = await api(listPath);
-    setItems(next);
-    setLoading(false);
+  async function refreshList(nextCursor?: string) {
+    const sequence = ++listSequence.current;
+    const current = filters.current;
+    const search = new URLSearchParams({
+      keyword: current.keyword,
+      status: current.status,
+      category: current.category,
+      limit: "20",
+    });
+    if (operator && current.shop) search.set("shop", current.shop);
+    if (nextCursor) search.set("cursor", nextCursor);
+    nextCursor ? setMoreLoading(true) : setLoading(true);
+    setListError("");
+    try {
+      const result = await api(listPath + "?" + search);
+      if (sequence !== listSequence.current) return;
+      setItems((previous) =>
+        nextCursor
+          ? [
+              ...new Map(
+                [...previous, ...result.items].map((row: Row) => [row.id, row]),
+              ).values(),
+            ]
+          : result.items,
+      );
+      setCounts(result.counts);
+      setTotal(result.total);
+      setCursor(result.next_cursor);
+    } catch (error) {
+      if (sequence === listSequence.current)
+        setListError((error as Error).message);
+    } finally {
+      if (sequence === listSequence.current) {
+        setLoading(false);
+        setMoreLoading(false);
+      }
+    }
   }
   async function refreshDetail(id = selected) {
     if (!id) return;
@@ -125,7 +189,6 @@ export function Support({
         setReview(next.review_decision || "PENDING");
         setNote(next.note || "");
         setError("");
-        await refreshList();
       }
     } catch (e) {
       if (sequence === generation.current) setError(String(e));
@@ -134,25 +197,29 @@ export function Support({
     }
   }
   useEffect(() => {
-    let active = true;
-    api(listPath)
-      .then((v) => {
-        if (active) {
-          setItems(v);
-          setLoading(false);
-        }
-      })
-      .catch((e) => {
-        if (active) {
-          setError(String(e));
-          setLoading(false);
-        }
-      });
+    setItems([]);
+    setCounts({});
+    setTotal(0);
+    setCursor(null);
+    void refreshList();
+    const current = new URLSearchParams(location.search);
+    for (const [key, value] of [
+      ["q", keyword],
+      ["filter_state", filter === "ALL" ? "" : filter],
+      ["filter_category", serviceFilter === "ALL" ? "" : serviceFilter],
+      ["shop", operator ? shopFilter : ""],
+    ]) {
+      value ? current.set(key, value) : current.delete(key);
+    }
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (current.size ? "?" + current : ""),
+    );
     return () => {
-      active = false;
-      generation.current++;
+      listSequence.current++;
     };
-  }, [operator]);
+  }, [keyword, filter, serviceFilter, shopFilter, operator]);
   useEffect(() => {
     if (selected) void refreshDetail();
     return () => {
@@ -180,12 +247,13 @@ export function Support({
     setNotice("");
     setError("");
     showComposer(false);
+    const link = new URLSearchParams(location.search);
+    link.set("ticket", id);
+    link.delete("category");
     history.replaceState(
       null,
       "",
-      (operator ? "/console" : "/support") +
-        "?ticket=" +
-        encodeURIComponent(id),
+      (operator ? "/console" : "/support") + "?" + link,
     );
   }
   function newRequest(kind = "GENERAL") {
@@ -248,7 +316,7 @@ export function Support({
       setBusy(false);
     }
   }
-  const visible = items.filter((r) => filter === "ALL" || r.status === filter);
+  const visible = items;
   return (
     <div
       className={
@@ -308,10 +376,62 @@ export function Support({
             <h2>{operator ? "待办服务" : "我的服务记录"}</h2>
             <button
               className="quiet"
-              onClick={() => refreshList().catch((e) => setError(String(e)))}
+              disabled={loading || moreLoading}
+              onClick={() => void refreshList()}
             >
               刷新
             </button>
+          </div>
+          <form
+            className="support-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (keyword === query.trim()) void refreshList();
+              else setKeyword(query.trim());
+            }}
+          >
+            <label htmlFor="service-search">查找服务记录</label>
+            <div>
+              <input
+                id="service-search"
+                value={query}
+                maxLength={80}
+                placeholder="编号、问题或沟通内容"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <button type="submit">搜索</button>
+            </div>
+          </form>
+          <div className="support-select-filters">
+            <label>
+              服务类型
+              <select
+                aria-label="筛选服务类型"
+                value={serviceFilter}
+                onChange={(event) => setServiceFilter(event.target.value)}
+              >
+                <option value="ALL">全部类型</option>
+                {Object.entries(serviceLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {operator && (
+              <label>
+                商店
+                <select
+                  aria-label="筛选商店"
+                  value={shopFilter}
+                  onChange={(event) => setShopFilter(event.target.value)}
+                >
+                  <option value="">全部商店</option>
+                  <option value="mall">拾物商城</option>
+                  <option value="reference">独立参考商店</option>
+                </select>
+              </label>
+            )}
           </div>
           <div className="support-filters" aria-label="工单状态">
             {[
@@ -326,16 +446,42 @@ export function Support({
                 onClick={() => setFilter(v)}
               >
                 {label}
+                {counts[v] !== undefined && <small>{counts[v]}</small>}
               </button>
             ))}
           </div>
+          {listError && (
+            <div className="support-error" role="alert">
+              <p>{listError}</p>
+              <button onClick={() => void refreshList()}>重新读取列表</button>
+            </div>
+          )}
           {loading ? (
             <p role="status">正在读取服务记录…</p>
           ) : !visible.length ? (
             <div className="support-empty">
               <ShopIcon name="message" />
-              <b>这里还没有服务记录</b>
-              <p>提出的问题和客服回复会保存在这里。</p>
+              <b>
+                {listError
+                  ? "服务记录暂时无法读取"
+                  : keyword || filter !== "ALL" || serviceFilter !== "ALL"
+                    ? "没有符合条件的服务记录"
+                    : "这里还没有服务记录"}
+              </b>
+              <p>可按工单编号、问题或历史沟通内容查询。</p>
+              {(keyword || filter !== "ALL" || serviceFilter !== "ALL") && (
+                <button
+                  className="quiet"
+                  onClick={() => {
+                    setQuery("");
+                    setKeyword("");
+                    setFilter("ALL");
+                    setServiceFilter("ALL");
+                  }}
+                >
+                  清除筛选
+                </button>
+              )}
             </div>
           ) : (
             <div className="support-case-list">
@@ -352,15 +498,37 @@ export function Support({
                     <em data-state={r.status}>{states[r.status]}</em>
                   </span>
                   <p>{r.subject}</p>
+                  {r.latest_message && (
+                    <p className="case-message-preview">
+                      {r.latest_role === "operator" ? "客服：" : operator ? "顾客：" : "我："}
+                      {r.latest_message}
+                    </p>
+                  )}
+                  <small className="case-reference">
+                    编号 {String(r.id).slice(0, 8).toUpperCase()}
+                  </small>
                   <small>
-                    {formatTime(r.updated || r.created)}
+                    创建 {formatTime(r.created)}
                     {operator ? " · " + r.owner + " / " + r.shop : ""}
                   </small>
                 </button>
               ))}
             </div>
           )}
-          <small className="support-list-note">显示最近 100 条记录</small>
+          {!loading && !listError && (
+            <small className="support-list-note">
+              已显示 {items.length} / {total} 条 · 按创建时间从新到旧
+            </small>
+          )}
+          {cursor && !loading && (
+            <button
+              className="support-load-more"
+              disabled={moreLoading}
+              onClick={() => void refreshList(cursor)}
+            >
+              {moreLoading ? "正在加载…" : "加载更多服务记录"}
+            </button>
+          )}
           {!operator && (
             <button className="support-new" onClick={() => newRequest()}>
               ＋ 发起新的咨询
@@ -519,7 +687,15 @@ export function Support({
               )}
 
               <div className="support-thread" aria-label="服务沟通记录">
-                {detail.messages_before && <button className="care-outline" disabled={loadingOlder} onClick={()=>void loadOlder()}>{loadingOlder ? "正在读取…" : "查看更早的沟通记录"}</button>}
+                {detail.messages_before && (
+                  <button
+                    className="care-outline"
+                    disabled={loadingOlder}
+                    onClick={() => void loadOlder()}
+                  >
+                    {loadingOlder ? "正在读取…" : "查看更早的沟通记录"}
+                  </button>
+                )}
                 {!detail.messages.length && (
                   <div className="support-message customer">
                     <b>原始问题</b>

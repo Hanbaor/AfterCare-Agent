@@ -488,35 +488,38 @@
 }
 @media (max-width: 760px) {
   .support-page {
-    padding: 20px 14px 100px;
+    padding: 14px 14px 100px;
   }
   .support-hero {
-    padding: 24px 22px;
+    padding: 16px 18px;
     border-radius: 12px;
+    margin-bottom: 12px;
   }
   .support-hero h1 {
     font-size: 24px;
-    line-height: 1.5;
-    margin-top: 10px;
+    line-height: 1.35;
+    margin: 6px 0;
   }
   .support-hero p {
     font-size: 12px;
     line-height: 1.8;
-    max-width: 240px;
+    max-width: none;
+    margin: 6px 0 0;
   }
   .support-hero-icon {
     display: none;
   }
   .support-entries {
     gap: 7px;
-    margin-bottom: 22px;
+    margin-bottom: 14px;
   }
   .support-entries > a,
   .support-entries > button {
-    flex-direction: column;
+    flex-direction: row;
+    justify-content: center;
     text-align: center;
-    gap: 9px;
-    padding: 15px 4px;
+    gap: 6px;
+    padding: 11px 4px;
     border-radius: 9px;
     font-size: 12px;
   }
@@ -631,3 +634,16 @@
 .compose .suggestions[hidden] { display: none; }
 .chat-service-case .latest-customer-note { border-top: 1px solid #e9edf1; margin-top: .8rem; padding-top: .7rem; }
 .chat-service-case .latest-customer-note > small { font-size: .7rem; color: #6d7684; }
+
+.support-search { margin: .7rem 0; }
+.support-search label, .support-select-filters label { display: block; font-size: .72rem; color: #596579; }
+.support-search > div { display: flex; gap: .4rem; margin-top: .35rem; }
+.support-search input { min-width: 0; width: 100%; border: 1px solid #dbe1e8; border-radius: .4rem; padding: .6rem; background: #fff; color: #263447; font-size: .8rem; }
+.support-search button { flex-shrink: 0; padding: .5rem .7rem; }
+.support-select-filters { display: flex; gap: .6rem; margin-bottom: .7rem; }
+.support-select-filters label { flex: 1; min-width: 0; }
+.support-select-filters select { display: block; width: 100%; margin-top: .3rem; padding: .45rem; background: #fff; border: 1px solid #dbe1e8; border-radius: .35rem; color: #344054; font-size: .75rem; }
+.support-filters button small { margin-left: .25rem; color: inherit; opacity: .75; font-size: .65rem; }
+.support-case .case-message-preview { font-size: .72rem; color: #758094; margin-top: .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.support-case .case-reference { display: block; color: #758094; font-size: .65rem; margin-bottom: .25rem; }
+.support-load-more { width: 100%; margin: .5rem 0; padding: .6rem; border: 1px solid #dbe1e8; background: #fff; color: #475467; border-radius: .4rem; }

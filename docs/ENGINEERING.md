@@ -16,7 +16,7 @@
 1. 从 apps/web/src/main.tsx 的页面路由、Store.tsx、Chat.tsx 和 Confirm 开始。顾客从本人会话获取数据，前端不保存授权会员编号。确认页从服务端重读方案。退出及切换账号使旧请求失效。
 2. aftercare/web.py 与 auth.py 处理网页 cookie、CSRF、角色与所有权。db.py 中的 binding 表把用户和商店映射为后端会员。CLI 受控种子使用不同数据库凭据，worker 不加载商城执行凭据。
 3. 消息写入 chat、job 与 event。worker.py 领取持久化工作，agent.py 的 decision 和 tools 节点决定是否追问、查询政策、查看原行动、提交或交接。图实例按会话读 PostgreSQL checkpoint。相同 job 的重投会读取已有 checkpoint。client.py 用官方 Client 协商 Streamable HTTP。
-4. mcp_service.py 注册 25 个业务工具。inspect 的参数白名单与官方 SDK 的类型校验共同拒绝注入身份、金额或任意地址。结构化结果具有 trace_id、业务数据或错误代码。工具层不 import Agent 图。
+4. mcp_service.py 注册 26 个业务工具。inspect 的参数白名单与官方 SDK 的类型校验共同拒绝注入身份、金额或任意地址。结构化结果具有 trace_id、业务数据或错误代码。工具层不 import Agent 图。
 5. commerce.py 根据已验证的商店选择 HTTP 适配，保留原始状态，未知状态返回需核查。mall 使用数字订单和明细，参考商店使用 BUY、L 前缀及单独的申请状态。商店端核算整项金额，Python 传递整数分。
 6. policy.py 先按商店、版本、日期及范围过滤。中文词项交集与余弦向量各取前八条，RRF 使用 1/(60+rank) 融合，返回三条来源。词法词序未作 BM25 加权。BGE 中文 small v1.5 使用固定的 Xenova 量化 ONNX 导出，校验 tokenizer 和模型 SHA-256，取 CLS 并归一化。
 7. actions.py 中 prepare 锁定商品 guard，原内容匹配则复用，变化则创建新版本。decide 锁 action 并核验内容哈希，按 owner 记录决定与唤醒事件。当外部评测驱动拥有会话时，它负责推进两个对照版本，避免额外唤醒导致不公平调用。
@@ -45,3 +45,5 @@
 - ChatServiceCase.tsx/service_cases.py：工单最近消息、历史分页、独立最新人工回复和版本更新。主输入框的人工留言调用受身份保护的原文消息接口；它不是模型工具执行，不进行订单或购物车操作。
 - Chat.tsx：Agent 输入与人工留言的接收方显式区分。待确认的人工留言保存原消息 ID，用户重试同一操作不会重复落库。商品页、订单页与商城导航共用同一真实 Agent 入口。
 - 政策的品类、业务时钟、必要来源和提交前复核已更新，具体实现及当前证据见 POLICY_SCOPE.md。上述早期流转说明中的三条来源是普通检索路径，准备申请时另附必要的窗口、数量、金额和适用类别条款。
+
+- ticket_inbox.py：按服务单创建时间与 UUID 分页，服务端状态统计、类型/正文检索和每次查询的主体隔离。页面使用新 inbox 接口，Agent 可使用 search_service_requests；旧数组列表仅用于兼容。详见 SERVICE_INBOX.md。

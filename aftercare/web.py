@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, model_validator
 from psycopg.types.json import Jsonb
 
-from . import actions, auth, service_cases
+from . import actions, auth, service_cases, ticket_inbox
 from .shopping import router as shopping_router
 from .attachments import router as attachments_router
 from .storefront import router as catalog_router
@@ -195,6 +195,43 @@ def service_categories():
         for key, value in service_cases.CATEGORIES.items()
         if key != "RETURN_REVIEW"
     ]
+
+
+@app.get("/api/ticket-inbox")
+def own_inbox(
+    keyword: str = Query(default="", max_length=80),
+    status: ticket_inbox.Status = "ALL",
+    category: str = Query(default="ALL", max_length=32),
+    cursor: str | None = Query(default=None, max_length=1024),
+    limit: int = Query(default=20, ge=1, le=50),
+    s: Scope = Depends(customer),
+):
+    return ticket_inbox.page(
+        s, keyword=keyword, status=status, category=category, cursor=cursor, limit=limit
+    )
+
+
+@app.get("/api/ops/ticket-inbox")
+def operator_inbox(
+    keyword: str = Query(default="", max_length=80),
+    status: ticket_inbox.Status = "ALL",
+    category: str = Query(default="ALL", max_length=32),
+    shop: Literal["mall", "reference"] | None = None,
+    owner: str | None = Query(default=None, min_length=1, max_length=64),
+    cursor: str | None = Query(default=None, max_length=1024),
+    limit: int = Query(default=20, ge=1, le=50),
+    u=Depends(operator),
+):
+    return ticket_inbox.page(
+        None,
+        keyword=keyword,
+        status=status,
+        category=category,
+        cursor=cursor,
+        limit=limit,
+        shop=shop,
+        owner=owner,
+    )
 
 
 @app.get("/api/tickets")
