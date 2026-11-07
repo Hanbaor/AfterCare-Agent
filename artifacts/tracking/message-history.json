@@ -6,5 +6,12 @@
   "older_page": 27,
   "unique_messages": 77,
   "latest_operator_outside_window_visible": true,
-  "foreign_customer_denied": true
+  "foreign_customer_denied": true,
+  "verified_source_commit": "519950ed0989a7558df934cb708fbeaf2ce9cfba",
+  "execution_environment": {
+    "distribution": "Ubuntu",
+    "wsl_version": 2,
+    "project": "/mnt/d/AfterCare-Agent"
+  },
+  "evidence_type": "targeted product verification; not a full-model evaluation"
 }

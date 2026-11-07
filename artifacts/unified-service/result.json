@@ -15,5 +15,12 @@
     "foreign customer denied",
     "refresh reopens same conversation and reply",
     "no cart mutation"
-  ]
+  ],
+  "verified_source_commit": "d973f0831dcacb8bf68978c748a850979e8a6cbf",
+  "execution_environment": {
+    "distribution": "Ubuntu",
+    "wsl_version": 2,
+    "project": "/mnt/d/AfterCare-Agent"
+  },
+  "evidence_type": "targeted product verification; not a full-model evaluation"
 }

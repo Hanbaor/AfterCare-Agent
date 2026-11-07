@@ -50,5 +50,12 @@
     "no cart mutation until customer confirmation",
     "actual merchant cart has chosen SKU twice",
     "unsupported Bluetooth not invented"
-  ]
+  ],
+  "verified_source_commit": "5763203a12d7b1deebe24f25d66fd18b538aaf45",
+  "execution_environment": {
+    "distribution": "Ubuntu",
+    "wsl_version": 2,
+    "project": "/mnt/d/AfterCare-Agent"
+  },
+  "evidence_type": "targeted product verification; not a full-model evaluation"
 }

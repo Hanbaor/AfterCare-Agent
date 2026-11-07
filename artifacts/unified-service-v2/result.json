@@ -20,5 +20,12 @@
     "staff message response dropped after commit",
     "reload preserves uncertain message and nonce",
     "retry saves exactly one message"
-  ]
+  ],
+  "verified_source_commit": "e94d1322a83aa3155fae308974d3f1fbf0f12b99",
+  "execution_environment": {
+    "distribution": "Ubuntu",
+    "wsl_version": 2,
+    "project": "/mnt/d/AfterCare-Agent"
+  },
+  "evidence_type": "targeted product verification; not a full-model evaluation"
 }
