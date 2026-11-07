@@ -452,6 +452,12 @@ async def run(job, variant="full"):
     chat = job["chat"]
     model_task.set(str(chat))
     start = time.monotonic()
+    product_hint = (job.get("customer_intent") or {}) if variant == "full" else {}
+    if product_hint.get("kind") == "product_question":
+        # This context is a public catalogue hint, never an owned order or authority to write.
+        job = {**job, "customer_intent": None}
+    else:
+        product_hint = {}
     async with (
         client(s.owner, s.shop) as sdk,
         AsyncPostgresSaver.from_conn_string(dsn()) as saver,
@@ -525,6 +531,49 @@ async def run(job, variant="full"):
                 result = await read_tool(name, args)
                 return result, 2
             return result, 1
+
+        async def load_product_context(st):
+            nonlocal selected
+            value = await read_tool(
+                "get_product", {"product_id": product_hint["product_ids"][0]}
+            )
+            fresh = {"get_product": value}
+            if not value.get("ok"):
+                return {
+                    "item_handled": True,
+                    "reply": value.get("error", {}).get(
+                        "message", "这件商品暂时无法读取，请重新选择。"
+                    ),
+                    "observed": fresh,
+                    "tools_used": 1,
+                }
+            p = value["data"]
+            selected = None
+            variant_row = next(
+                (v for v in p["variants"] if v["sku"] == product_hint.get("sku")), None
+            )
+            focus = {"id": p["id"], "name": p["name"]}
+            with db() as c:
+                emit(
+                    c,
+                    s,
+                    "conversation_mode",
+                    {"topic": "shopping", "product": focus},
+                    chat,
+                )
+            return {
+                "topic": "shopping",
+                "selection_released": True,
+                "focused_product": focus,
+                "active_products": [p],
+                "product_question": {
+                    "kind": "summary",
+                    "variant": variant_row["label"] if variant_row else "",
+                },
+                "observed": fresh,
+                "evidence": {**st.get("evidence", {}), **fresh},
+                "tools_used": 1,
+            }
 
         async def load_item(st):
             # Treat the browser selection as a hint. The connector rechecks the session member.
@@ -1342,6 +1391,7 @@ async def run(job, variant="full"):
 
         graph = StateGraph(State)
         graph.add_node("context_gate", context_gate)
+        graph.add_node("product_context", load_product_context)
         graph.add_node("decision", decide)
         graph.add_node("tools", execute)
         graph.add_node("resume_action", resume_action)
@@ -1361,7 +1411,12 @@ async def run(job, variant="full"):
             ),
             ["item_request", END],
         )
-        graph.add_edge(START, "context_gate")
+        graph.add_edge(START, "product_context" if product_hint else "context_gate")
+        graph.add_conditional_edges(
+            "product_context",
+            lambda st: END if st.get("item_handled") else "context_gate",
+            [END, "context_gate"],
+        )
         graph.add_conditional_edges(
             "context_gate",
             lambda st: (

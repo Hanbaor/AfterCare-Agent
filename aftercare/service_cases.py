@@ -206,6 +206,19 @@ def get(s, ref):
         return public(c, detail(c, ref, s.owner, s.shop))
 
 
+def updates(s, ref, version):
+    with db() as c:
+        row = c.execute(
+            "SELECT version FROM ticket WHERE id=%s AND owner=%s AND shop=%s",
+            (ref, s.owner, s.shop),
+        ).fetchone()
+        if not row:
+            raise BusinessError("NOT_FOUND", "未找到本人工单")
+        if row["version"] == version:
+            return {"changed": False, "version": row["version"]}
+        return {"changed": True, "ticket": public(c, detail(c, ref, s.owner, s.shop))}
+
+
 def review_hold(c, s, item):
     return c.execute(
         """SELECT * FROM ticket WHERE owner=%s AND shop=%s AND item=%s AND category='RETURN_REVIEW'

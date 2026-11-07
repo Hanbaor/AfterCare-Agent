@@ -468,7 +468,7 @@ function App() {
             客服
           </button>
         )}
-      {support?.context?.productId && !support.service && (
+      {support?.context?.productId && !support.service && !me && (
         <Modal drawer name="商品咨询" onClose={closeSupport}>
           <ProductHelp
             context={support.context}
@@ -479,24 +479,21 @@ function App() {
           />
         </Modal>
       )}
-      {support &&
-        (!support.context?.productId || support.service) &&
-        me?.role === "customer" &&
-        me.bound.includes(me.shop) && (
-          <Modal drawer name="在线客服" onClose={closeSupport}>
-            <Chat
-              key={JSON.stringify([identityKey, support])}
-              api={api}
-              me={me}
-              context={
-                me.shop === "reference" && !protectedPage
-                  ? undefined
-                  : support.context
-              }
-              initialChat={support.chat}
-            />
-          </Modal>
-        )}
+      {support && me?.role === "customer" && me.bound.includes(me.shop) && (
+        <Modal drawer name="在线客服" onClose={closeSupport}>
+          <Chat
+            key={JSON.stringify([identityKey, support])}
+            api={api}
+            me={me}
+            context={
+              me.shop === "reference" && !protectedPage
+                ? undefined
+                : support.context
+            }
+            initialChat={support.chat}
+          />
+        </Modal>
+      )}
       {login && !me && (
         <Modal
           name={support ? "登录后继续咨询" : "会员登录"}

@@ -275,6 +275,19 @@ export function Chat({
   const shoppingFocus = ["shopping", "cart"].includes(mode)
     ? lastMode?.product
     : null;
+  const latestService = [...events]
+    .reverse()
+    .find(
+      (event) =>
+        event.kind === "tool" &&
+        event.body.result?.ok &&
+        event.body.result.data?.ticket_ref &&
+        [
+          "create_handoff",
+          "create_service_request",
+          "prepare_return_application",
+        ].includes(event.body.name),
+    )?.body.result.data.ticket_ref;
   const ctx =
     selectedContext &&
     attached &&
@@ -309,14 +322,24 @@ export function Chat({
     E("");
     N("");
     const prefix =
-      ctx && !ctx.item && !chat ? "正在咨询：" + label + "。\n" : "";
+      ctx && !ctx.item && !ctx.productId && !chat
+        ? "正在咨询：" + label + "。\n"
+        : "";
     requestId.current ||= crypto.randomUUID();
     try {
       const r = await api("messages", {
         message_id: requestId.current,
         draft_reason_code: drafting ? reasonCode : undefined,
         message: prefix + text.trim(),
-        customer_intent: customerIntent,
+        customer_intent:
+          customerIntent ||
+          (!chat && ctx?.productId
+            ? {
+                kind: "product_question",
+                product_ids: [ctx.productId],
+                sku: ctx.sku,
+              }
+            : undefined),
         chat: chat || null,
         order_item_ref: !chat ? ctx?.item : undefined,
       });
@@ -749,6 +772,7 @@ export function Chat({
                   key={"case-" + d.ticket_ref}
                   api={api}
                   ticket={d.ticket_ref}
+                  live={d.ticket_ref === latestService}
                 />
               );
             if (e.body.name === "check_return_eligibility" && d)

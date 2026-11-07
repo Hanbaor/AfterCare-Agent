@@ -57,6 +57,8 @@ def answer(product, q):
             else f"{name} 的商品资料还没有提供品牌信息，我不能确认品牌。"
         )
     if kind in {"price", "stock", "color"}:
+        if not chosen and not variants:
+            return f"{name} 还没有可核对的规格资料，暂时不能确认价格和库存。"
         if not chosen:
             available_labels = "、".join(v["label"] for v in variants) or "尚未提供"
             return f"{name} 的目录暂未列出你问的“{hint}”规格；目前列出的规格是：{available_labels}。"
@@ -147,7 +149,12 @@ async def handle(job, st, s, read_tool):
             "item_handled": True,
             "reply": "你想问列表里的哪一款？可以说“第一款”，也可以点商品卡上的“问此商品”，我再按那一款核对。",
         }
-    value = await read_tool("get_product", {"product_id": ids[0]})
+    current = st.get("observed", {}).get("get_product", {})
+    value = (
+        current
+        if current.get("ok") and current["data"]["id"] == ids[0]
+        else await read_tool("get_product", {"product_id": ids[0]})
+    )
     fresh = {"get_product": value}
     if value.get("ok"):
         p = value["data"]

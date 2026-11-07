@@ -207,6 +207,15 @@ def own_ticket(ref: UUID, s: Scope = Depends(customer)):
     return service_cases.get(s, ref)
 
 
+@app.get("/api/tickets/{ref}/updates")
+def ticket_updates(
+    ref: UUID,
+    version: int = Query(default=0, ge=0, le=2147483647),
+    s: Scope = Depends(customer),
+):
+    return service_cases.updates(s, ref, version)
+
+
 @app.get("/api/tickets/{ref}/messages")
 def ticket_history(
     ref: UUID,
@@ -328,8 +337,9 @@ def chats(s: Scope = Depends(customer)):
 
 
 class CustomerIntent(StrictModel):
-    kind: Literal["compare", "cart_preview", "product_detail"]
+    kind: Literal["compare", "cart_preview", "product_detail", "product_question"]
     product_ids: list[int] = Field(min_length=1, max_length=3)
+    sku: str | None = Field(default=None, min_length=1, max_length=64)
     quantity: int = Field(default=1, ge=1, le=99)
 
     @model_validator(mode="after")

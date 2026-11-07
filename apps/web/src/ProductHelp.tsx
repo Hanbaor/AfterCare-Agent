@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Art } from "./Art";
 import { money, type Enquiry } from "./retail-types";
 type Turn = { q: string; a: string };
-type Variant = { sku: string; price_cents: number; stock: number };
+type Variant = {
+  sku: string;
+  label?: string;
+  price_cents: number;
+  stock: number;
+};
 export function ProductHelp({
   context,
   onService,
@@ -31,7 +36,7 @@ export function ProductHelp({
       const variant = variants.find((v) => v.sku === context.sku);
       if (/退|售后|保修|订单|换货|人工/.test(q))
         a =
-          "买过这件商品？点下方「咨询售后客服」，可以查你的订单、退货资格或联系人工。";
+          "买过这件商品？点下方「登录咨询客服」，可以查你的订单、退货资格或联系人工。";
       else if (/自提|发货|运费|配送|送到|快递/.test(q))
         a =
           "体验店提供到店自提，运费为 0 元。下单后打开「我的订单」，在对应订单点「确认提货」。";
@@ -46,7 +51,7 @@ export function ProductHelp({
           rows
             .map(
               (v) =>
-                v.sku +
+                (v.label || v.sku) +
                 "　" +
                 money(v.price_cents) +
                 "，" +
@@ -55,7 +60,7 @@ export function ProductHelp({
             .join("\n");
       } else
         a =
-          "当前商品资料可核对规格、售价、可购数量和自提方式。这个问题还需要客服协助，请点下方「咨询售后客服」。";
+          "当前商品资料可核对规格、售价、可购数量和自提方式。这个问题还需要客服协助，请点下方「登录咨询客服」。";
     } catch {
       a = "商品目录暂时无法读取，可以稍后再问。";
     }
@@ -76,9 +81,11 @@ export function ProductHelp({
       </div>
       <div className="chat-feed" ref={feed} role="log">
         <div className="welcome-care">
-          <small>PRODUCT GUIDE　/　商品导购</small>
-          <h3>挑选时，有什么想了解的？</h3>
-          <p>可以直接问价格、现货和提货方式。</p>
+          <small>商品信息速查</small>
+          <h3>先看看这件商品</h3>
+          <p>
+            这里可速查公开价格与库存。登录后可继续咨询商城客服、比较商品或核对本人订单。
+          </p>
         </div>
         {turns.map((t, i) => (
           <div key={i}>
@@ -87,7 +94,7 @@ export function ProductHelp({
               <p>{t.q}</p>
             </div>
             <div className="bubble">
-              <small>拾物商品助理</small>
+              <small>商品信息</small>
               <p>{t.a}</p>
             </div>
           </div>
@@ -121,7 +128,7 @@ export function ProductHelp({
         />
         <div className="send-row">
           <button className="plain" onClick={onService}>
-            咨询售后客服
+            登录咨询客服
           </button>
           <button disabled={busy || !text.trim()} onClick={() => ask(text)}>
             发送
