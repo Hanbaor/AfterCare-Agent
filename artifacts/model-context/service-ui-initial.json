@@ -1,0 +1,5 @@
+{
+  "status": "failed",
+  "mode": "UI event replay of actual MCP query response; actual worker/MCP selection; no model",
+  "error": "Error: expect(received).toBeTruthy()\n\nReceived: false"
+}

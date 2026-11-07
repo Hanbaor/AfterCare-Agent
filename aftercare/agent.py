@@ -18,7 +18,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 
 from pydantic import ValidationError
-from . import item_request
+from . import item_request, model_context
 from .entry import return_keyword
 from .conversation import declines_service
 from .assistant_tasks import handle as handle_assistance, reply_for as assistance_reply
@@ -40,7 +40,7 @@ SYSTEM = """你是商城客服，服务范围包括售前选购、在售商品�
 未知结果用原行动核对。确认提交后回查申请。遇到无法核实的问题创建人工交接。
 申请登记、商家审核、收到退货、实际退款到账是不同阶段。SUCCEEDED 仅表示申请登记，不能说已批准退款。已有申请不得再次要求提交。
 维修、换货、发票、配送、投诉的明确人工处理诉求调用 create_service_request；仅咨询先说明能力和所需信息，不能默认办理退货。
-create_service_request 仅登记待人工处理的服务单，未执行换货出库、维修、开票、赔付或快递查询。查询已有服务单用 search_service_requests（可按关键词、类型与状态分页）和 get_service_request；只查到摘要时不推断完整处理结论。
+create_service_request 仅登记待人工处理的服务单，未执行换货出库、维修、开票、赔付或快递查询。顾客问此前反馈、维修咨询或客服答复时，先用 search_service_requests 按商品名或问题核心短词定位；用户没有说明服务种类时 category 用 ALL，不把“反馈”猜成 COMPLAINT。查空不等于没有历史记录，可放宽关键词/分类，再用 get_service_request 核对具体回复。用户改问另一件商品时重新定位，不沿用前一条工单。有多个候选时按问题摘要让顾客选择，不向顾客索要内部 UUID。只查到摘要时不推断完整处理结论。search_recovery 中放宽后获得的候选不代表符合原筛选条件，须按顾客问题核对后再说明。
 search_orders 的空数组表示本次条件没有匹配，不代表用户从未购买。说明本次结果，建议订单页选商品或放宽关键词。
 原因必须保留完整原话，不能删除异常内容。出现骗钱、伪造、空包等明确表述时停止自动退货并交给 RETURN_REVIEW 人工核查；普通不想要了不能被视为欺诈。
 服务能力以 get_shop_capabilities 为准。不要承诺未接入的优惠券、价保、在线付款、退款打款、快递轨迹或开票履约。商品对比用 compare_products，购物车读取用 get_cart，加入前只准备 prepare_cart_addition，由顾客在网页核对执行。工单补充必须保留顾客明确原话。
@@ -78,7 +78,14 @@ class State(TypedDict, total=False):
     selection_released: bool
     active_products: list
     focused_product: dict | None
+    expanded_searches: list
+    grounding_repairs: int
+    needs_grounding: bool
     product_question: dict
+
+
+class ModelContextLimit(ValueError):
+    """The request is too large; this does not mean the project budget is exhausted."""
 
 
 class ModelRateLimited(RuntimeError):
@@ -133,7 +140,7 @@ async def completion(messages, tools):
     # Bound UTF-8 bytes conservatively before each HTTP attempt, including schema and output.
     reserve = len(json.dumps(body, ensure_ascii=False).encode()) + 1024
     if reserve > 65000:
-        raise ValueError("当前上下文超过预算")
+        raise ModelContextLimit("当前会话上下文超过单次请求限制")
     interval = max(0, min(30, float(os.getenv("MODEL_MIN_INTERVAL", "0"))))
     wait_seconds = 0.0
     with db() as c:
@@ -145,7 +152,9 @@ async def completion(messages, tools):
                 "SELECT next_call_at,greatest(0,extract(epoch FROM next_call_at-now())) delay FROM model_budget WHERE campaign='project-v1' FOR UPDATE"
             ).fetchone()
             wait_seconds = float(reservation["delay"])
-            if wait_seconds > 30:
+            # A small allowance avoids rejecting the next sequential request when
+            # VM/database wall clocks move by a fraction of a second.
+            if wait_seconds > 35:
                 raise ModelRateLimited(
                     "本地调用队列繁忙",
                     source="local_queue",
@@ -246,42 +255,7 @@ async def completion(messages, tools):
 
 
 def compact_evidence(evidence):
-    priorities = [
-        "get_action",
-        "get_after_sales_application",
-        "commit_return_application",
-        "prepare_return_application",
-        "create_service_request",
-        "get_service_request",
-        "check_return_eligibility",
-        "search_after_sales_policy",
-        "get_order",
-        "search_orders",
-    ]
-    result = {}
-    for key in dict.fromkeys([*priorities, *evidence]):
-        value = evidence.get(key)
-        if not value:
-            continue
-        encoded = json.dumps(value, ensure_ascii=False, default=str)
-        # Receipts and quote summaries fit. Large candidate sets are shortened structurally.
-        if len(encoded) > 1800:
-            data = value.get("data")
-            if isinstance(data, list):
-                value = {**value, "data": data[:3], "context_truncated": True}
-            elif isinstance(data, dict):
-                value = {
-                    **value,
-                    "data": {
-                        k: v
-                        for k, v in data.items()
-                        if k not in ("sources", "messages", "verified_steps")
-                    },
-                }
-        result[key] = value
-        if len(json.dumps(result, ensure_ascii=False, default=str)) > 7500:
-            result.pop(key)
-    return result
+    return model_context.snapshot(evidence)
 
 
 def grounded_reply(text, evidence, item_question=""):
@@ -320,35 +294,8 @@ def grounded_reply(text, evidence, item_question=""):
             + str(service["ticket_ref"])
             + "，等待客服处理。可以在「服务记录」补充说明、查看回复；登记不代表换货、维修、开票或退款已经完成。"
         )
-    service_detail = data("get_service_request")
-    if service_detail:
-        labels = {
-            "OPEN": "等待受理",
-            "IN_PROGRESS": "客服处理中",
-            "RESOLVED": "处理已结束",
-        }
-        latest_reply = service_detail.get("latest_operator_message")
-        replies = (
-            [latest_reply["body"]]
-            if latest_reply
-            else [
-                m["body"]
-                for m in service_detail.get("messages", [])
-                if m["role"] == "operator"
-            ]
-        )
-        return (
-            "工单 "
-            + service_detail["ticket_ref"]
-            + "："
-            + labels.get(service_detail["status"], "待核实")
-            + "。"
-            + (
-                "客服最近回复：" + replies[-1]
-                if replies
-                else "当前还没有客服回复，可以在服务记录补充问题。"
-            )
-        )
+    if data("get_service_request"):
+        return assistance_reply("get_service_request", evidence["get_service_request"])
     handoff = data("create_handoff")
     if handoff and handoff.get("ticket_ref"):
         return (
@@ -516,6 +463,8 @@ async def run(job, variant="full"):
                                 "variant_hint",
                                 "command_ref",
                                 "limit",
+                                "status",
+                                "cursor",
                             }
                         },
                         "ms": round((time.monotonic() - started) * 1000),
@@ -739,9 +688,14 @@ async def run(job, variant="full"):
         async def decide(st):
             msgs = st["messages"]
             system = system_context(job)
+            model_messages, represented = model_context.messages_for_model(msgs)
             if variant == "full":
-                system += "\n本案已核实的引用与最近工具结果：" + json.dumps(
-                    compact_evidence(st.get("evidence", {})), ensure_ascii=False
+                memory = model_context.snapshot(
+                    st.get("evidence", {}), st.get("observed", {}), represented
+                )
+                system += (
+                    "\n会话记忆（current_turn 为本轮读取；previous_turn 是历史结果，状态、价格和资格需重新核对；reference_only 只有定位引用）。不把历史成功或批准当作本轮的新操作授权："
+                    + model_context.dump(memory)
                 )
             if variant == "full" and st.get("focused_product"):
                 system += (
@@ -750,9 +704,154 @@ async def run(job, variant="full"):
                 )
             if selected:
                 system += "\n本会话固定在顾客选中的商品。直接使用本轮 check_return_eligibility 的名称、规格、数量、资格及金额回答，并结合检索条款。顾客可以直接描述问题，不用重复订单号。不要在回复中展示内部 ID。"
-            msg = await completion(
-                [{"role": "system", "content": system}, *msgs], schemas
+            model_schemas = model_context.schemas_for_model(schemas)
+            request_messages = [{"role": "system", "content": system}, *model_messages]
+            if st.get("needs_grounding"):
+                request_messages[0]["content"] += (
+                    "\n本轮尚未读取要回答的服务单完整公开回复。现在必须调用 get_service_request 核对那条记录；不能把候选摘要、顾客留言或前一张工单的客服回复写成当前处理建议。无法唯一定位时只请求顾客选择。"
+                )
+            original_system = system_context(job)
+            if variant == "full":
+                original_system += "\n本案完整结果：" + model_context.dump(
+                    st.get("evidence", {})
+                )
+            before = len(
+                model_context.dump(
+                    {
+                        "messages": [
+                            {"role": "system", "content": original_system},
+                            *msgs,
+                        ],
+                        "tools": schemas,
+                    }
+                ).encode()
             )
+            after = len(
+                model_context.dump(
+                    {"messages": request_messages, "tools": model_schemas}
+                ).encode()
+            )
+            with db() as c:
+                emit(
+                    c,
+                    s,
+                    "model_context",
+                    {
+                        "job_id": str(job["id"]),
+                        "decision": st["decisions"] + 1,
+                        "full_result_request_bytes": before,
+                        "prepared_request_bytes": after,
+                        "deduplicated_tool_results": len(represented),
+                        "tool_count": len(model_schemas),
+                    },
+                    chat,
+                )
+            msg = await completion(request_messages, model_schemas)
+            if variant == "full" and not msg.get("tool_calls"):
+                evidence = st.get("evidence", {})
+                candidates = (
+                    (evidence.get("search_service_requests") or {}).get("data") or {}
+                ).get("items", [])
+                known = {str(row["id"]) for row in candidates}
+                prior_service = (evidence.get("get_service_request") or {}).get(
+                    "data"
+                ) or {}
+                if prior_service.get("ticket_ref"):
+                    known.add(prior_service["ticket_ref"])
+                draft = msg.get("content") or ""
+                named = [ref for ref in known if ref in draft]
+                fresh_service = (
+                    st.get("observed", {}).get("get_service_request") or {}
+                ).get("data") or {}
+                # Resolve only an explicit reference already supplied by an owned
+                # tool result. The MCP service rechecks ownership on this read.
+                if len(named) == 1 and named[0] != fresh_service.get("ticket_ref"):
+                    if st["tools_used"] >= 16:
+                        return {
+                            "item_handled": True,
+                            "calls": [],
+                            "needs_grounding": False,
+                            "reply": "本轮已经查询较多记录，还未核对这条工单的完整回复。请在服务卡中点“查看回复”继续。",
+                            "decisions": st["decisions"] + 1,
+                        }
+                    value = await read_tool(
+                        "get_service_request", {"ticket_ref": named[0]}
+                    )
+                    observed = {**st.get("observed", {}), "get_service_request": value}
+                    reply = assistance_reply("get_service_request", value)
+                    with db() as c:
+                        emit(
+                            c,
+                            s,
+                            "model_grounding",
+                            {
+                                "job_id": str(job["id"]),
+                                "reason": "verify_selected_service",
+                                "ticket_ref": named[0],
+                            },
+                            chat,
+                        )
+                    return {
+                        "topic": "service",
+                        "observed": observed,
+                        "evidence": {**evidence, **observed},
+                        "item_handled": True,
+                        "calls": [],
+                        "needs_grounding": False,
+                        "reply": reply,
+                        "decisions": st["decisions"] + 1,
+                        "tools_used": st["tools_used"] + 1,
+                        "messages": [*msgs, {"role": "assistant", "content": reply}],
+                    }
+                service_answer = (
+                    known
+                    and not fresh_service
+                    and (
+                        "search_service_requests" in st.get("observed", {})
+                        or st.get("topic") == "service"
+                        and not st.get("observed")
+                        and re.search(
+                            r"服务单|工单|维修|修好|费用|客服.*回复|处理结果",
+                            draft + st["goal"],
+                        )
+                    )
+                )
+                if service_answer:
+                    if (
+                        len(named) > 1
+                        or st.get("grounding_repairs", 0) >= 1
+                        or st["decisions"] >= 7
+                    ):
+                        reply = "找到了可能相关的服务记录，还需要选中具体记录核对客服原话。请在服务卡中点“查看回复”，不会把其他记录的答复用到这件事上。"
+                        return {
+                            "item_handled": True,
+                            "needs_grounding": False,
+                            "calls": [],
+                            "reply": reply,
+                            "decisions": st["decisions"] + 1,
+                            "messages": [
+                                *msgs,
+                                {"role": "assistant", "content": reply},
+                            ],
+                        }
+                    with db() as c:
+                        emit(
+                            c,
+                            s,
+                            "model_grounding",
+                            {
+                                "job_id": str(job["id"]),
+                                "reason": "missing_service_detail",
+                                "unpublished_draft": draft,
+                            },
+                            chat,
+                        )
+                    return {
+                        "grounding_repairs": 1,
+                        "needs_grounding": True,
+                        "calls": [],
+                        "decisions": st["decisions"] + 1,
+                    }
             if (
                 variant == "full"
                 and not msg.get("tool_calls")
@@ -835,6 +934,7 @@ async def run(job, variant="full"):
                 "messages": [*msgs, clean],
                 "decisions": st["decisions"] + 1,
                 "calls": msg.get("tool_calls", []),
+                "needs_grounding": False,
                 "reply": msg.get("content") or "",
             }
 
@@ -843,6 +943,8 @@ async def run(job, variant="full"):
             facts = dict(st.get("evidence", {}))
             observed = dict(st.get("observed", {}))
             count = st["tools_used"]
+            expanded_searches = list(st.get("expanded_searches", []))
+            topic = st.get("topic")
             active_products = st.get("active_products")
             focused_product = st.get("focused_product")
             for call in st["calls"]:
@@ -999,6 +1101,50 @@ async def run(job, variant="full"):
                         args["case_ref"] = str(chat)
                     value = await read_tool(name, args)
                     count += 1
+                if (
+                    variant == "full"
+                    and name == "search_service_requests"
+                    and value.get("ok")
+                    and not value["data"]["items"]
+                    and not args.get("cursor")
+                    and (
+                        args.get("keyword")
+                        or args.get("status", "ALL") != "ALL"
+                        or args.get("category", "ALL") != "ALL"
+                    )
+                    and name not in expanded_searches
+                    and count < 16
+                ):
+                    expanded_searches.append(name)
+                    expanded = await read_tool("search_service_requests", {"limit": 10})
+                    count += 1
+                    if expanded.get("ok"):
+                        value = {
+                            **expanded,
+                            "search_recovery": {
+                                "original_filters": args,
+                                "original_total": 0,
+                                "note": "原条件没有匹配；以下为本人近期候选，不代表符合原筛选条件。可按问题辨认后读取详情，或继续分页。",
+                            },
+                        }
+                    with db() as c:
+                        emit(
+                            c,
+                            s,
+                            "lookup_recovery",
+                            {
+                                "job_id": str(job["id"]),
+                                "tool": name,
+                                "original_filters": args,
+                                "expanded_ok": expanded.get("ok", False),
+                            },
+                            chat,
+                        )
+                if name in {
+                    "search_service_requests",
+                    "get_service_request",
+                } and value.get("ok"):
+                    topic = "service"
                 if name in (
                     "search_products",
                     "compare_products",
@@ -1034,11 +1180,15 @@ async def run(job, variant="full"):
                 "tools_used": count,
                 "active_products": active_products,
                 "focused_product": focused_product,
+                "expanded_searches": expanded_searches,
+                "topic": topic,
                 "evidence": facts,
                 "observed": observed,
             }
 
         def route(st):
+            if st.get("needs_grounding"):
+                return "decision"
             if not st["calls"]:
                 return END
             if st["decisions"] >= 8 or time.monotonic() - start >= 180:
@@ -1447,7 +1597,7 @@ async def run(job, variant="full"):
             [END, "resume_action", "load_item", "decision"],
         )
         graph.add_edge("resume_action", END)
-        graph.add_conditional_edges("decision", route, ["tools", END])
+        graph.add_conditional_edges("decision", route, ["tools", "decision", END])
         graph.add_conditional_edges(
             "tools",
             lambda st: END if st.get("item_handled") else "decision",
@@ -1522,6 +1672,9 @@ async def run(job, variant="full"):
             "focused_product": snap.values.get("focused_product"),
             "product_question": snap.values.get("product_question", {}),
             "item_handled": False,
+            "expanded_searches": [],
+            "grounding_repairs": 0,
+            "needs_grounding": False,
             "resume_ref": pending_ref
             if not job.get("draft_reason_code")
             and pending_ref

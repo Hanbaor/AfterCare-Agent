@@ -1,0 +1,145 @@
+{
+  "type": "real-model development continuation; not holdout",
+  "resume_from": "artifacts/model-context/service-probe-20261107T134005Z.json",
+  "chat": "afd6d9e7-0546-452b-98ca-18cc0297a04c",
+  "turns": [
+    {
+      "input": "你们是不是已经免费给我修好了？",
+      "reply": "",
+      "error": {
+        "message": "智能回复暂时受模型服务限流影响，当前未能继续处理。本次问题还没处理完，你可以稍后重试或联系人工。订单与售后问题也可以点「选择订单」继续，或点「转人工」保留问题。",
+        "code": "MODEL_RATE_LIMIT",
+        "exception_types": [
+          "ModelRateLimited"
+        ],
+        "source": "provider",
+        "retry_at": "2026-11-07T13:50:24.284887+00:00",
+        "limit_type": "TPM"
+      },
+      "correct_ticket_read": false,
+      "events": [
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "1d2bf101-5040-46d8-8532-d1d1fe3986bf",
+            "decision": 1,
+            "tool_count": 26,
+            "prepared_request_bytes": 16741,
+            "deduplicated_tool_results": 0,
+            "full_result_request_bytes": 18414
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "ms": 861,
+            "name": "search_service_requests",
+            "job_id": "1d2bf101-5040-46d8-8532-d1d1fe3986bf",
+            "result": {
+              "ok": true,
+              "data": {
+                "items": [
+                  {
+                    "id": "e7d40fad-5124-4509-821e-2f9a75441435",
+                    "item": null,
+                    "status": "IN_PROGRESS",
+                    "created": "2026-11-07T13:40:07.221474Z",
+                    "subject": "耳机左侧没有声音，已尝试重新连接",
+                    "updated": "2026-11-07T13:40:07.659316Z",
+                    "version": 2,
+                    "category": "REPAIR",
+                    "latest_role": "operator",
+                    "latest_message": "请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+                    "review_decision": null,
+                    "latest_message_at": "2026-11-07T13:40:07.659316Z"
+                  }
+                ],
+                "order": "created_desc",
+                "query": "耳机左侧没有声音",
+                "total": 1,
+                "counts": {
+                  "ALL": 1,
+                  "OPEN": 0,
+                  "RESOLVED": 0,
+                  "IN_PROGRESS": 1
+                },
+                "status": "ALL",
+                "category": "REPAIR",
+                "page_size": 10,
+                "next_cursor": null
+              },
+              "error": null,
+              "trace_id": "2f0bb84b-6ef4-4dd1-821a-44058be7edaf",
+              "observed_at": "2026-11-07T13:48:24.992100Z"
+            },
+            "arguments": {
+              "status": "ALL",
+              "keyword": "耳机左侧没有声音",
+              "category": "REPAIR"
+            }
+          }
+        },
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "1d2bf101-5040-46d8-8532-d1d1fe3986bf",
+            "decision": 2,
+            "tool_count": 26,
+            "prepared_request_bytes": 17002,
+            "deduplicated_tool_results": 1,
+            "full_result_request_bytes": 19741
+          }
+        },
+        {
+          "kind": "model_grounding",
+          "body": {
+            "job_id": "1d2bf101-5040-46d8-8532-d1d1fe3986bf",
+            "reason": "missing_service_detail",
+            "unpublished_draft": "目前您的服务单状态是「客服处理中」，尚未有明确的维修结果或费用确认。根据之前的记录，客服建议您先用另一台设备复测耳机左声道，如果仍无声，需要您补充购买时间和问题视频。请按照建议操作，并及时提供相关信息以便进一步处理。"
+          }
+        },
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "1d2bf101-5040-46d8-8532-d1d1fe3986bf",
+            "decision": 3,
+            "tool_count": 26,
+            "prepared_request_bytes": 17265,
+            "deduplicated_tool_results": 1,
+            "full_result_request_bytes": 19741
+          }
+        },
+        {
+          "kind": "assistant",
+          "body": {
+            "job_id": "1d2bf101-5040-46d8-8532-d1d1fe3986bf",
+            "status": "FAILED",
+            "message": ""
+          }
+        }
+      ]
+    }
+  ],
+  "status": "failed",
+  "runtime_source_sha256": {
+    "aftercare/agent.py": "a5403f9fe753dc658ce0d8b1eda04bf1585953333c1a4ec6472e2e0cafbb3c7e",
+    "aftercare/model_context.py": "2f57aee49808d4e81bfd2dc1f2a407b17c0ad6d4aa1146f718dd8b49c950f83a"
+  },
+  "usage": [
+    {
+      "outcome": "RATE_LIMITED",
+      "attempts": 1,
+      "tokens": 19117
+    },
+    {
+      "outcome": "RECEIVED",
+      "attempts": 2,
+      "tokens": 10034
+    }
+  ],
+  "writes": {
+    "actions": 0,
+    "tickets": 3
+  },
+  "model_attempts_in_driver": 3
+}

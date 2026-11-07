@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "mode": "UI event replay of actual MCP query response; actual worker/MCP selection; no model",
+  "chat": "135dae19-e7bf-46d4-a172-22aa8397bec1",
+  "selected_ticket": "a1dcbaf4-38cf-43ed-8dfb-08ee39361f45",
+  "model_attempts": 0,
+  "selection_saved": true
+}

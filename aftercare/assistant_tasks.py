@@ -65,6 +65,28 @@ def reply_for(name, result):
         return f"购物车当前有 {len(d['lines'])} 种规格、共 {d['quantity']} 件，商品合计 ¥{d['total_cents'] / 100:.2f}。可以在下方查看明细，库存与结算价格仍会重新核对。"
     if name == "get_order_service_status":
         return f"订单 {d['order_sn']} 当前状态：{d['status']}。履约方式：{d['fulfillment']}。\n\n{d['tracking_note']}\n{d['next_step']}"
+    if name == "get_service_request":
+        labels = {
+            "OPEN": "等待受理",
+            "IN_PROGRESS": "客服处理中",
+            "RESOLVED": "处理已结束",
+        }
+        latest = d.get("latest_operator_message")
+        if not latest:
+            latest = next(
+                (m for m in reversed(d.get("messages", [])) if m["role"] == "operator"),
+                None,
+            )
+        return (
+            "这条服务记录目前是「"
+            + labels.get(d["status"], "状态待核实")
+            + "」。"
+            + (
+                "\n\n客服最近回复：" + latest["body"]
+                if latest
+                else "目前没有查到客服的公开回复，可以在记录里继续补充问题。"
+            )
+        )
     if name == "append_service_message":
         return (
             "补充内容已保存到原服务单，客服可以继续查看处理。服务编号："
@@ -146,6 +168,23 @@ async def handoff(job, st, s, selected, read_tool):
 async def handle(job, st, s, selected, read_tool):
     text = st["goal"].strip()
     hint = job.get("customer_intent")
+    if hint and hint.get("kind") == "service_status":
+        result = await read_tool(
+            "get_service_request", {"ticket_ref": hint["record_ref"]}
+        )
+        fresh = {"get_service_request": result}
+        with db() as c:
+            emit(c, s, "conversation_mode", {"topic": "service"}, job["chat"])
+        return {
+            "item_handled": True,
+            "topic": "service",
+            "selection_released": True,
+            "cart_pending": {},
+            "observed": fresh,
+            "evidence": {**st.get("evidence", {}), **fresh},
+            "tools_used": 1,
+            "reply": reply_for("get_service_request", result),
+        }
     if hint and hint.get("kind") == "handoff_request":
         return await handoff(job, st, s, selected, read_tool)
     if not hint and requests_handoff(text):

@@ -1,3 +1,4 @@
+import { ServiceChoices } from "./ServiceChoices";
 import { ChatServiceCase } from "./ChatServiceCase";
 import {
   TrackingChoices,
@@ -378,6 +379,7 @@ export function Chat({
         event.body.result?.ok &&
         event.body.result.data?.ticket_ref &&
         [
+          "get_service_request",
           "create_handoff",
           "create_service_request",
           "prepare_return_application",
@@ -721,6 +723,28 @@ export function Chat({
                     }}
                   />
                 );
+              if (e.body.name === "search_service_requests") {
+                if (
+                  events.some(
+                    (later) =>
+                      later.id > e.id &&
+                      later.body.job_id === e.body.job_id &&
+                      later.body.name === "search_service_requests" &&
+                      later.body.result?.ok,
+                  )
+                )
+                  return null;
+                return (
+                  <ServiceChoices
+                    key={e.id}
+                    data={d}
+                    onChoose={(message, intent) => {
+                      requestId.current = "";
+                      void send(message, intent);
+                    }}
+                  />
+                );
+              }
               if (e.body.name === "compare_products")
                 return <ComparisonCard key={e.id} data={d} />;
               if (
@@ -865,6 +889,7 @@ export function Chat({
             }
             if (
               [
+                "get_service_request",
                 "create_handoff",
                 "create_service_request",
                 "prepare_return_application",
@@ -878,6 +903,7 @@ export function Chat({
                   later.body.result?.ok &&
                   later.body.result.data?.ticket_ref === d.ticket_ref &&
                   [
+                    "get_service_request",
                     "create_handoff",
                     "create_service_request",
                     "prepare_return_application",

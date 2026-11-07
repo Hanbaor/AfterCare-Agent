@@ -1,0 +1,350 @@
+{
+  "type": "real-model development dialogue; not holdout or baseline",
+  "run": "20261107T134005Z",
+  "turns": [
+    {
+      "input": "之前反馈的耳机左边没声音，你们后来给我答复了吗？",
+      "reply": "这条服务记录目前是「客服处理中」。\n\n客服最近回复：请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+      "error": null,
+      "correct_ticket_read": true,
+      "events": [
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "decision": 1,
+            "tool_count": 26,
+            "prepared_request_bytes": 14132,
+            "deduplicated_tool_results": 0,
+            "full_result_request_bytes": 15815
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "ms": 1016,
+            "name": "search_service_requests",
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "result": {
+              "ok": true,
+              "data": {
+                "items": [],
+                "order": "created_desc",
+                "query": "耳机左边没声音",
+                "total": 0,
+                "counts": {
+                  "ALL": 0,
+                  "OPEN": 0,
+                  "RESOLVED": 0,
+                  "IN_PROGRESS": 0
+                },
+                "status": "ALL",
+                "category": "COMPLAINT",
+                "page_size": 10,
+                "next_cursor": null
+              },
+              "error": null,
+              "trace_id": "aaadcd52-89b1-4c69-9585-82c2542f1541",
+              "observed_at": "2026-11-07T13:40:12.010931Z"
+            },
+            "arguments": {
+              "status": "ALL",
+              "keyword": "耳机左边没声音",
+              "category": "COMPLAINT"
+            }
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "ms": 45,
+            "name": "search_service_requests",
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "result": {
+              "ok": true,
+              "data": {
+                "items": [
+                  {
+                    "id": "c0179923-50a5-4d9b-a57c-e33acbb34a7c",
+                    "item": null,
+                    "status": "OPEN",
+                    "created": "2026-11-07T13:40:07.565835Z",
+                    "subject": "请核实上次订单的开票抬头",
+                    "updated": "2026-11-07T13:40:07.565835Z",
+                    "version": 1,
+                    "category": "INVOICE",
+                    "latest_role": "customer",
+                    "latest_message": "请核实上次订单的开票抬头",
+                    "review_decision": null,
+                    "latest_message_at": "2026-11-07T13:40:07.565835Z"
+                  },
+                  {
+                    "id": "b7a92e40-e1b6-4239-9d59-2212d9560437",
+                    "item": null,
+                    "status": "OPEN",
+                    "created": "2026-11-07T13:40:07.385189Z",
+                    "subject": "台灯充不上电，想咨询检修方式",
+                    "updated": "2026-11-07T13:40:07.385189Z",
+                    "version": 1,
+                    "category": "REPAIR",
+                    "latest_role": "customer",
+                    "latest_message": "台灯充不上电，想咨询检修方式",
+                    "review_decision": null,
+                    "latest_message_at": "2026-11-07T13:40:07.385189Z"
+                  },
+                  {
+                    "id": "e7d40fad-5124-4509-821e-2f9a75441435",
+                    "item": null,
+                    "status": "IN_PROGRESS",
+                    "created": "2026-11-07T13:40:07.221474Z",
+                    "subject": "耳机左侧没有声音，已尝试重新连接",
+                    "updated": "2026-11-07T13:40:07.659316Z",
+                    "version": 2,
+                    "category": "REPAIR",
+                    "latest_role": "operator",
+                    "latest_message": "请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+                    "review_decision": null,
+                    "latest_message_at": "2026-11-07T13:40:07.659316Z"
+                  }
+                ],
+                "order": "created_desc",
+                "query": "",
+                "total": 3,
+                "counts": {
+                  "ALL": 3,
+                  "OPEN": 2,
+                  "RESOLVED": 0,
+                  "IN_PROGRESS": 1
+                },
+                "status": "ALL",
+                "category": "ALL",
+                "page_size": 10,
+                "next_cursor": null
+              },
+              "error": null,
+              "trace_id": "73102752-bf1d-4a40-b5b4-1f5963ea6783",
+              "observed_at": "2026-11-07T13:40:13.031067Z"
+            },
+            "arguments": {
+              "limit": 10
+            }
+          }
+        },
+        {
+          "kind": "lookup_recovery",
+          "body": {
+            "tool": "search_service_requests",
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "expanded_ok": true,
+            "original_filters": {
+              "status": "ALL",
+              "keyword": "耳机左边没声音",
+              "category": "COMPLAINT"
+            }
+          }
+        },
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "decision": 2,
+            "tool_count": 26,
+            "prepared_request_bytes": 16502,
+            "deduplicated_tool_results": 1,
+            "full_result_request_bytes": 20458
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "ms": 50,
+            "name": "get_service_request",
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "result": {
+              "ok": true,
+              "data": {
+                "id": "e7d40fad-5124-4509-821e-2f9a75441435",
+                "item": null,
+                "status": "IN_PROGRESS",
+                "created": "2026-11-07T13:40:07.221474Z",
+                "product": null,
+                "subject": "耳机左侧没有声音，已尝试重新连接",
+                "updated": "2026-11-07T13:40:07.659316Z",
+                "version": 2,
+                "category": "REPAIR",
+                "messages": [
+                  {
+                    "id": "607",
+                    "body": "耳机左侧没有声音，已尝试重新连接",
+                    "role": "customer",
+                    "created": "2026-11-07T13:40:07.221474Z"
+                  },
+                  {
+                    "id": "610",
+                    "body": "请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+                    "role": "operator",
+                    "created": "2026-11-07T13:40:07.659316Z"
+                  }
+                ],
+                "ticket_ref": "e7d40fad-5124-4509-821e-2f9a75441435",
+                "attachments": [],
+                "messages_before": null,
+                "review_decision": null,
+                "latest_operator_message": {
+                  "id": "610",
+                  "body": "请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+                  "role": "operator",
+                  "created": "2026-11-07T13:40:07.659316Z"
+                }
+              },
+              "error": null,
+              "trace_id": "75f89f58-d54f-4e1d-b220-6af18631981b",
+              "observed_at": "2026-11-07T13:40:46.352264Z"
+            },
+            "arguments": {
+              "ticket_ref": "e7d40fad-5124-4509-821e-2f9a75441435"
+            }
+          }
+        },
+        {
+          "kind": "model_grounding",
+          "body": {
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "reason": "verify_selected_service",
+            "ticket_ref": "e7d40fad-5124-4509-821e-2f9a75441435"
+          }
+        },
+        {
+          "kind": "assistant",
+          "body": {
+            "job_id": "4ceda55f-f353-4636-9e63-72715fe3b61f",
+            "status": "DONE",
+            "message": "这条服务记录目前是「客服处理中」。\n\n客服最近回复：请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。"
+          }
+        }
+      ]
+    },
+    {
+      "input": "你们是不是已经免费给我修好了？",
+      "reply": "",
+      "error": {
+        "message": "本地智能客服调用队列暂时繁忙。本次问题还没处理完，你可以稍后重试或联系人工。订单与售后问题也可以点「选择订单」继续，或点「转人工」保留问题。",
+        "code": "MODEL_QUEUE_BUSY",
+        "exception_types": [
+          "ModelRateLimited"
+        ],
+        "source": "local_queue",
+        "retry_at": "2026-11-07T13:41:38.869011+00:00",
+        "limit_type": null
+      },
+      "correct_ticket_read": false,
+      "events": [
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "64c7b40a-a7b9-40d6-8852-c379d72edb08",
+            "decision": 1,
+            "tool_count": 26,
+            "prepared_request_bytes": 17786,
+            "deduplicated_tool_results": 0,
+            "full_result_request_bytes": 19459
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "ms": 66,
+            "name": "search_service_requests",
+            "job_id": "64c7b40a-a7b9-40d6-8852-c379d72edb08",
+            "result": {
+              "ok": true,
+              "data": {
+                "items": [
+                  {
+                    "id": "e7d40fad-5124-4509-821e-2f9a75441435",
+                    "item": null,
+                    "status": "IN_PROGRESS",
+                    "created": "2026-11-07T13:40:07.221474Z",
+                    "subject": "耳机左侧没有声音，已尝试重新连接",
+                    "updated": "2026-11-07T13:40:07.659316Z",
+                    "version": 2,
+                    "category": "REPAIR",
+                    "latest_role": "operator",
+                    "latest_message": "请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+                    "review_decision": null,
+                    "latest_message_at": "2026-11-07T13:40:07.659316Z"
+                  }
+                ],
+                "order": "created_desc",
+                "query": "耳机左侧没有声音",
+                "total": 1,
+                "counts": {
+                  "ALL": 1,
+                  "OPEN": 0,
+                  "RESOLVED": 0,
+                  "IN_PROGRESS": 1
+                },
+                "status": "ALL",
+                "category": "REPAIR",
+                "page_size": 10,
+                "next_cursor": null
+              },
+              "error": null,
+              "trace_id": "d8fb0bc8-16da-4bb5-9199-498f2bdb1c5e",
+              "observed_at": "2026-11-07T13:41:08.583454Z"
+            },
+            "arguments": {
+              "status": "ALL",
+              "keyword": "耳机左侧没有声音",
+              "category": "REPAIR"
+            }
+          }
+        },
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "64c7b40a-a7b9-40d6-8852-c379d72edb08",
+            "decision": 2,
+            "tool_count": 26,
+            "prepared_request_bytes": 16894,
+            "deduplicated_tool_results": 1,
+            "full_result_request_bytes": 19633
+          }
+        },
+        {
+          "kind": "assistant",
+          "body": {
+            "job_id": "64c7b40a-a7b9-40d6-8852-c379d72edb08",
+            "status": "FAILED",
+            "message": ""
+          }
+        }
+      ]
+    }
+  ],
+  "status": "failed",
+  "base_commit": "84d868d363b3b99382e6fb78f92adff20da9bbcc",
+  "runtime_source_sha256": {
+    "aftercare/agent.py": "7fb979483be34ada945c6fd6013fc986b062ea0e3f904e5b2e9a3be92c0fbd33",
+    "aftercare/model_context.py": "2f57aee49808d4e81bfd2dc1f2a407b17c0ad6d4aa1146f718dd8b49c950f83a"
+  },
+  "chat": "afd6d9e7-0546-452b-98ca-18cc0297a04c",
+  "owner": "visitor-19ad9b442c2942e9a2e98dc832dd99ab",
+  "fixture_tickets": [
+    "e7d40fad-5124-4509-821e-2f9a75441435",
+    "b7a92e40-e1b6-4239-9d59-2212d9560437",
+    "c0179923-50a5-4d9b-a57c-e33acbb34a7c"
+  ],
+  "usage": [
+    {
+      "outcome": "RECEIVED",
+      "attempts": 3,
+      "tokens": 14590
+    }
+  ],
+  "writes": {
+    "actions": 0,
+    "tickets": 3
+  },
+  "model_attempts_in_driver": 4
+}

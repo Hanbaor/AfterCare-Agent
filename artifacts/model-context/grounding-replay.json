@@ -1,0 +1,29 @@
+{
+  "status": "passed",
+  "type": "scripted model-draft replay with real MCP reads; not a real-model score",
+  "source_recording": "artifacts/model-context/service-probe-20261107T133350Z.json",
+  "chat": "d4826172-4400-4925-9f94-5b3b9989c4b5",
+  "model_attempts": 0,
+  "turns": [
+    {
+      "input": "之前反馈的耳机左边没声音，你们后来给我答复了吗？",
+      "reply": "这条服务记录目前是「客服处理中」。\n\n客服最近回复：请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+      "verified_ticket": "de53adc7-1fae-4457-96c5-8669fb44bc7d"
+    },
+    {
+      "input": "你们是不是已经免费给我修好了？",
+      "reply": "这条服务记录目前是「客服处理中」。\n\n客服最近回复：请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+      "verified_ticket": "de53adc7-1fae-4457-96c5-8669fb44bc7d"
+    },
+    {
+      "input": "那台灯充电的问题，你们发给我的处理建议是哪一条？",
+      "reply": "这条服务记录目前是「等待受理」。目前没有查到客服的公开回复，可以在记录里继续补充问题。",
+      "verified_ticket": "2b93ca30-15a7-490f-ac6e-91293ba809c9"
+    }
+  ],
+  "draft_sources": [
+    "recorded model reply",
+    "synthetic false-completion claim",
+    "recorded model reply"
+  ]
+}

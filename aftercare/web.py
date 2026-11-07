@@ -156,6 +156,7 @@ async def tool(name: str, body: dict, s: Scope = Depends(customer)):
         "create_handoff",
         "create_service_request",
         "list_service_requests",
+        "search_service_requests",
         "get_service_request",
     }
     if name not in allow:
@@ -392,12 +393,12 @@ class CustomerIntent(StrictModel):
 
 
 class AfterSalesIntent(StrictModel):
-    kind: Literal["application_status", "action_status"]
+    kind: Literal["application_status", "action_status", "service_status"]
     record_ref: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9-]+$")
 
     @model_validator(mode="after")
     def reference(self):
-        if self.kind == "action_status":
+        if self.kind in {"action_status", "service_status"}:
             UUID(self.record_ref)
         return self
 

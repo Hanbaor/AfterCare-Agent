@@ -1,0 +1,180 @@
+{
+  "type": "real-model development dialogue; not holdout or baseline",
+  "run": "20261107T132633Z",
+  "turns": [
+    {
+      "input": "之前反馈的耳机左边没声音，你们后来给我答复了吗？",
+      "reply": "关于您之前反馈的耳机左边没声音的问题，目前在系统中没有找到相关的服务单记录。建议您提供更详细的信息或检查是否有其他问题描述，以便我们更好地帮助您。如果需要进一步协助，请随时告知！",
+      "error": null,
+      "correct_ticket_read": false,
+      "events": [
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "c98fd83b-1d2d-460a-aabc-61d60b08fe97",
+            "decision": 1,
+            "tool_count": 26,
+            "prepared_request_bytes": 13791,
+            "deduplicated_tool_results": 0,
+            "full_result_request_bytes": 15474
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "ms": 1044,
+            "name": "search_service_requests",
+            "job_id": "c98fd83b-1d2d-460a-aabc-61d60b08fe97",
+            "result": {
+              "ok": true,
+              "data": {
+                "items": [],
+                "order": "created_desc",
+                "query": "耳机左边没声音",
+                "total": 0,
+                "counts": {
+                  "ALL": 0,
+                  "OPEN": 0,
+                  "RESOLVED": 0,
+                  "IN_PROGRESS": 0
+                },
+                "status": "ALL",
+                "category": "COMPLAINT",
+                "page_size": 10,
+                "next_cursor": null
+              },
+              "error": null,
+              "trace_id": "e4f4cbe8-b301-4a4c-a385-b40170e6b6f1",
+              "observed_at": "2026-11-07T13:26:39.576763Z"
+            },
+            "arguments": {
+              "keyword": "耳机左边没声音",
+              "category": "COMPLAINT"
+            }
+          }
+        },
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "c98fd83b-1d2d-460a-aabc-61d60b08fe97",
+            "decision": 2,
+            "tool_count": 26,
+            "prepared_request_bytes": 14466,
+            "deduplicated_tool_results": 1,
+            "full_result_request_bytes": 16644
+          }
+        },
+        {
+          "kind": "assistant",
+          "body": {
+            "job_id": "c98fd83b-1d2d-460a-aabc-61d60b08fe97",
+            "status": "DONE",
+            "message": "关于您之前反馈的耳机左边没声音的问题，目前在系统中没有找到相关的服务单记录。建议您提供更详细的信息或检查是否有其他问题描述，以便我们更好地帮助您。如果需要进一步协助，请随时告知！"
+          }
+        }
+      ]
+    },
+    {
+      "input": "你们是不是已经免费给我修好了？",
+      "reply": "",
+      "error": "ExceptionGroup",
+      "correct_ticket_read": false,
+      "events": [
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "1f6339d5-4260-4edb-accb-a3e7d94d94d8",
+            "decision": 1,
+            "tool_count": 26,
+            "prepared_request_bytes": 14579,
+            "deduplicated_tool_results": 0,
+            "full_result_request_bytes": 16257
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "ms": 51,
+            "name": "search_service_requests",
+            "job_id": "1f6339d5-4260-4edb-accb-a3e7d94d94d8",
+            "result": {
+              "ok": true,
+              "data": {
+                "items": [],
+                "order": "created_desc",
+                "query": "耳机左边没声音",
+                "total": 0,
+                "counts": {
+                  "ALL": 0,
+                  "OPEN": 0,
+                  "RESOLVED": 0,
+                  "IN_PROGRESS": 0
+                },
+                "status": "ALL",
+                "category": "COMPLAINT",
+                "page_size": 10,
+                "next_cursor": null
+              },
+              "error": null,
+              "trace_id": "1d3311fe-2cae-4c68-96a1-7410d41494f0",
+              "observed_at": "2026-11-07T13:26:54.183115Z"
+            },
+            "arguments": {
+              "keyword": "耳机左边没声音",
+              "category": "COMPLAINT"
+            }
+          }
+        },
+        {
+          "kind": "model_context",
+          "body": {
+            "job_id": "1f6339d5-4260-4edb-accb-a3e7d94d94d8",
+            "decision": 2,
+            "tool_count": 26,
+            "prepared_request_bytes": 14841,
+            "deduplicated_tool_results": 1,
+            "full_result_request_bytes": 17019
+          }
+        },
+        {
+          "kind": "assistant",
+          "body": {
+            "job_id": "1f6339d5-4260-4edb-accb-a3e7d94d94d8",
+            "status": "FAILED",
+            "message": ""
+          }
+        }
+      ]
+    }
+  ],
+  "status": "failed",
+  "base_commit": "84d868d363b3b99382e6fb78f92adff20da9bbcc",
+  "runtime_source_sha256": {
+    "aftercare/agent.py": "cf1869d51a21c98853cf44727994f84d1d6a2c2b101e0596fae9a250483f06dc",
+    "aftercare/model_context.py": "2f57aee49808d4e81bfd2dc1f2a407b17c0ad6d4aa1146f718dd8b49c950f83a"
+  },
+  "chat": "5b4924c1-3829-4813-84e2-0306cfa389ad",
+  "owner": "visitor-a2cb5f97c8f64322aacfac87e488b14d",
+  "fixture_tickets": [
+    "73032583-8542-4b0d-82b8-9bfbd39931c2",
+    "d50cb4a1-f8b5-4a49-8cca-ee4309cef9da",
+    "1d2e1b05-1503-4804-8fed-8f189a99272e"
+  ],
+  "usage": [
+    {
+      "outcome": "RATE_LIMITED",
+      "attempts": 1,
+      "tokens": 16685
+    },
+    {
+      "outcome": "RECEIVED",
+      "attempts": 3,
+      "tokens": 12570
+    }
+  ],
+  "writes": {
+    "actions": 0,
+    "tickets": 3
+  },
+  "model_attempts_in_driver": 4
+}

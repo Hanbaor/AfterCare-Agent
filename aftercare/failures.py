@@ -26,6 +26,11 @@ def describe(exc, job):
                 "MODEL_RATE_LIMIT",
                 "智能回复暂时受模型服务限流影响，当前未能继续处理",
             )
+    elif "ModelContextLimit" in kinds:
+        code, explanation = (
+            "MODEL_CONTEXT_LIMIT",
+            "本轮会话携带的信息较多，暂时无法继续核对。请先选定一条商品或服务记录后继续",
+        )
     elif any(isinstance(e, ValueError) and "预算" in str(e) for e in errors):
         code, explanation = "MODEL_BUDGET", "智能客服本次可用额度或执行时间已用完"
     else:
