@@ -1,0 +1,14 @@
+{
+  "code": "3d913c300cd8e8995652517ad4c919e38ae3690b",
+  "before": {
+    "attempts": 1326,
+    "tokens": 4371376
+  },
+  "after": {
+    "attempts": 1326,
+    "tokens": 4371376
+  },
+  "attempt_delta": 0,
+  "token_delta": 0,
+  "status": "passed"
+}

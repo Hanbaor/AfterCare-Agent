@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "model": "not called; actual merchant and trusted customer UI",
+  "checks": [
+    "real v2 sources and product category",
+    "merchant date displayed",
+    "mobile wrapping without page overflow",
+    "changed merchant category refuses first write",
+    "specific rejection reason persists after refresh",
+    "no return application created"
+  ],
+  "action": "5639cb2c-d3f6-4d77-8f8a-bdc5cb094738",
+  "order": "109639720185971",
+  "error": {
+    "code": "PROPOSAL_STALE",
+    "message": "商品品类已变化，需要重新核对政策并确认",
+    "next_step": "核对当前任务"
+  },
+  "errors": []
+}

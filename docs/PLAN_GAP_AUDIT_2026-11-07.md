@@ -1,5 +1,7 @@
 # 原计划与当前缺口核对（2026-11-07）
 
+进展更新：本审计保留 e98e5cd 之前的基线判断。P0-2 中权威品类/日期、版本与提交证据保护已经修复，见 POLICY_SCOPE.md；新的语义召回评估和 S5/S6 仍未完成。
+
 核对基线为 f1b48df。已完整重读 docs/SPEC.md 777 行，并与用户原附件 C:/Users/LZY/Downloads/AfterCare_Agent_Implementation_Plan_2026-11-04.md 对比，SHA-256 均为 34c9811580359cf34aa5d62747c53350f841fa7b01ee65672e2181e110cfd7d6。任务书不修改为“已经完成”；历史验收继续绑定其原提交。
 
 ## 判断
