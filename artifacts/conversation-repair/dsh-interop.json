@@ -1,0 +1,235 @@
+{
+  "code": "9fcb97ee1e448db3800fd0119a65034d3a42bcfb",
+  "type": "DSH runProfile, scripted tool selection, authenticated HTTP approval",
+  "dsh": "0.2.1-rc.5",
+  "application": "9000010123",
+  "action": "4492c040-1db5-4ce6-9805-9ce43d22b8d3",
+  "trace": [
+    {
+      "host_pid": 56635,
+      "tools": [
+        "mcp__aftercare__search_products",
+        "mcp__aftercare__browse_shopping_ideas",
+        "mcp__aftercare__get_product",
+        "mcp__aftercare__cancel_return_draft",
+        "mcp__aftercare__compare_products",
+        "mcp__aftercare__get_cart",
+        "mcp__aftercare__apply_cart_command",
+        "mcp__aftercare__get_cart_command",
+        "mcp__aftercare__prepare_cart_addition",
+        "mcp__aftercare__get_order_service_status",
+        "mcp__aftercare__append_service_message",
+        "mcp__aftercare__get_shop_capabilities",
+        "mcp__aftercare__search_orders",
+        "mcp__aftercare__get_order",
+        "mcp__aftercare__search_after_sales_policy",
+        "mcp__aftercare__check_return_eligibility",
+        "mcp__aftercare__list_after_sales",
+        "mcp__aftercare__prepare_return_application",
+        "mcp__aftercare__get_action",
+        "mcp__aftercare__commit_return_application",
+        "mcp__aftercare__get_after_sales_application",
+        "mcp__aftercare__create_handoff",
+        "mcp__aftercare__create_service_request",
+        "mcp__aftercare__list_service_requests",
+        "mcp__aftercare__get_service_request"
+      ],
+      "startup_ms": 1381
+    },
+    {
+      "tool": "search_products",
+      "trace_id": "1f13f50e-e9d2-453a-89e1-62d25767eaf1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_product",
+      "trace_id": "2ef7c0cf-cae6-4a9b-a771-ab9784a7c0e4",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "compare_products",
+      "trace_id": "d584c34c-71c4-4da3-919d-fafa1c73cd3b",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "browse_shopping_ideas",
+      "trace_id": "d9e7e4e4-be1e-43af-a89d-c8edc7161588",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_cart_command",
+      "trace_id": "51710c1c-c75a-4a0a-aad6-bef186b4d6d2",
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "没有找到本人的购物车操作",
+        "retryable": false,
+        "next_step": "核对当前任务"
+      }
+    },
+    {
+      "tool": "apply_cart_command",
+      "trace_id": "fb858a8a-2c1e-4767-87c2-793f1f3e4a45",
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "没有找到本人的购物车操作",
+        "retryable": false,
+        "next_step": "核对当前任务"
+      }
+    },
+    {
+      "tool": "get_cart",
+      "trace_id": "7935fa88-9e64-49aa-bdda-844efb2aae09",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "prepare_cart_addition",
+      "trace_id": "110d20b4-e983-48f4-b729-aef059da2896",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_cart",
+      "trace_id": "c6aa08d3-2fa7-4aba-874d-288729624a22",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_order_service_status",
+      "trace_id": "37660c5c-3bf5-4954-9207-b2f70ce1513a",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "search_orders",
+      "trace_id": "3aa215ca-3668-4abb-8abb-0833136ddaa0",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_order",
+      "trace_id": "b998344a-125b-4874-9d18-19cd8bdb15a4",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "prepare_return_application",
+      "trace_id": "99f758fe-216b-44c1-b707-f5169ff71570",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "prepare_return_application",
+      "trace_id": "dcbfd59d-c676-4f83-a61f-75e74978b7b6",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "commit_return_application",
+      "trace_id": "ccfa0a81-3f47-4ce8-b6ef-974f905b4149",
+      "ok": false,
+      "error": {
+        "code": "PROPOSAL_STALE",
+        "message": "请核对并确认当前有效方案",
+        "retryable": false,
+        "next_step": "核对当前任务"
+      }
+    },
+    {
+      "tool": "commit_return_application",
+      "trace_id": "4bf31123-f6df-4839-bc78-b943a43a621b",
+      "ok": false,
+      "error": {
+        "code": "APPROVAL_REQUIRED",
+        "message": "请核对并确认当前有效方案",
+        "retryable": false,
+        "next_step": "核对当前任务"
+      }
+    },
+    {
+      "tool": "commit_return_application",
+      "trace_id": "a697a030-b056-49c1-8670-397edd534ace",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_after_sales_application",
+      "trace_id": "43f5939d-20ff-4380-9227-ca76cfbf452e",
+      "ok": true,
+      "error": null
+    },
+    {
+      "host_pid": 56745,
+      "tools": [
+        "mcp__aftercare__search_products",
+        "mcp__aftercare__browse_shopping_ideas",
+        "mcp__aftercare__get_product",
+        "mcp__aftercare__cancel_return_draft",
+        "mcp__aftercare__compare_products",
+        "mcp__aftercare__get_cart",
+        "mcp__aftercare__apply_cart_command",
+        "mcp__aftercare__get_cart_command",
+        "mcp__aftercare__prepare_cart_addition",
+        "mcp__aftercare__get_order_service_status",
+        "mcp__aftercare__append_service_message",
+        "mcp__aftercare__get_shop_capabilities",
+        "mcp__aftercare__search_orders",
+        "mcp__aftercare__get_order",
+        "mcp__aftercare__search_after_sales_policy",
+        "mcp__aftercare__check_return_eligibility",
+        "mcp__aftercare__list_after_sales",
+        "mcp__aftercare__prepare_return_application",
+        "mcp__aftercare__get_action",
+        "mcp__aftercare__commit_return_application",
+        "mcp__aftercare__get_after_sales_application",
+        "mcp__aftercare__create_handoff",
+        "mcp__aftercare__create_service_request",
+        "mcp__aftercare__list_service_requests",
+        "mcp__aftercare__get_service_request"
+      ],
+      "startup_ms": 928
+    },
+    {
+      "tool": "create_service_request",
+      "trace_id": "0c6082a8-bd5e-4591-8e52-7e8aa0386597",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_service_request",
+      "trace_id": "65138c94-0801-42c7-9431-b8130eb37686",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "append_service_message",
+      "trace_id": "e3230bc9-6087-4e3f-899a-95f387fde36e",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "append_service_message",
+      "trace_id": "e9230071-51bc-44d7-9838-483daf2ffa1e",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "get_action",
+      "trace_id": "850be15a-9088-4859-8797-c62f116cf707",
+      "ok": true,
+      "error": null
+    },
+    {
+      "tool": "list_after_sales",
+      "trace_id": "501d3246-08eb-4e4b-93fb-4e5334c1716a",
+      "ok": true,
+      "error": null
+    }
+  ]
+}

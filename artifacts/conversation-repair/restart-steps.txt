@@ -1,0 +1,18 @@
+Actual merchant committed; coordinator receipt deliberately not persisted. Restart services before verify.
+stopped web,worker,mcp_service,reference
+ Container aftercare-local-portal-1  Restarting
+Error response from daemon: Cannot restart container 07595756d74fbfa43393a5c512e3b43e58daca2fd36d33e0ae92ffea694c3891: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error mounting "/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu/e95acdda11175c689a07a30d8cdc5f348ed0e3636f5ca02d0f45350138fe6d1f" to rootfs at "/app.jar": mount src=/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu/e95acdda11175c689a07a30d8cdc5f348ed0e3636f5ca02d0f45350138fe6d1f, dst=/app.jar, dstFd=/proc/thread-self/fd/8, flags=0x5000: no such file or directory: unknown
+ Container aftercare-local-portal-1  Recreate
+ Container aftercare-local-admin-1  Recreate
+ Container aftercare-local-portal-1  Recreated
+ Container aftercare-local-admin-1  Recreated
+ Container aftercare-local-admin-1  Starting
+ Container aftercare-local-portal-1  Starting
+ Container aftercare-local-portal-1  Started
+ Container aftercare-local-admin-1  Started
+ Container aftercare-local-admin-1  Waiting
+ Container aftercare-local-portal-1  Waiting
+ Container aftercare-local-admin-1  Healthy
+ Container aftercare-local-portal-1  Healthy
+ready web,worker,mcp_service,reference
+{"status": "passed", "code": "9fcb97ee1e448db3800fd0119a65034d3a42bcfb", "operation": "41e5cd1a-3b55-4c83-b4c0-9c8f6d363c99", "method": "Actual Java commit; coordinator receipt discarded; restart MCP/worker/web and Java portal; query same operation then replay", "same_receipt": true, "quantity_after_replay": 2}

@@ -1,0 +1,44 @@
+ Container aftercare-local-rabbit-1  Starting
+ Container aftercare-local-postgres-1  Starting
+ Container aftercare-local-redis-1  Starting
+ Container aftercare-local-mysql-1  Starting
+ Container aftercare-local-mongo-1  Starting
+ Container aftercare-local-mongo-1  Started
+ Container aftercare-local-redis-1  Started
+ Container aftercare-local-rabbit-1  Started
+ Container aftercare-local-mysql-1  Started
+ Container aftercare-local-mysql-1  Waiting
+ Container aftercare-local-mysql-1  Waiting
+ Container aftercare-local-postgres-1  Started
+ Container aftercare-local-mysql-1  Healthy
+ Container aftercare-local-mysql-1  Healthy
+ Container aftercare-local-admin-1  Starting
+ Container aftercare-local-portal-1  Starting
+ Container aftercare-local-admin-1  Started
+ Container aftercare-local-portal-1  Started
+ Container aftercare-local-redis-1  Waiting
+ Container aftercare-local-mongo-1  Waiting
+ Container aftercare-local-rabbit-1  Waiting
+ Container aftercare-local-portal-1  Waiting
+ Container aftercare-local-admin-1  Waiting
+ Container aftercare-local-postgres-1  Waiting
+ Container aftercare-local-mysql-1  Waiting
+ Container aftercare-local-redis-1  Healthy
+ Container aftercare-local-mongo-1  Healthy
+ Container aftercare-local-rabbit-1  Healthy
+ Container aftercare-local-portal-1  Healthy
+ Container aftercare-local-postgres-1  Healthy
+ Container aftercare-local-mysql-1  Healthy
+ Container aftercare-local-admin-1  Healthy
+cart command schema ready
+Traceback (most recent call last):
+  File "/mnt/d/AfterCare-Agent/.venv/bin/aftercare", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/mnt/d/AfterCare-Agent/aftercare/cli.py", line 55, in main
+    run("bash", "scripts/services.sh", "start")
+  File "/mnt/d/AfterCare-Agent/aftercare/cli.py", line 12, in run
+    subprocess.run(args, check=True, cwd=ROOT)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '('bash', 'scripts/services.sh', 'start')' returned non-zero exit status 1.

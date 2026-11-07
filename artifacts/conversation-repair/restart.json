@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "code": "9fcb97ee1e448db3800fd0119a65034d3a42bcfb",
+  "operation": "41e5cd1a-3b55-4c83-b4c0-9c8f6d363c99",
+  "method": "Actual Java commit; coordinator receipt discarded; restart MCP/worker/web and Java portal; query same operation then replay",
+  "same_receipt": true,
+  "quantity_after_replay": 2
+}

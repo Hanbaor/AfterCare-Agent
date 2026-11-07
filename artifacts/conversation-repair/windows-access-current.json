@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-07",
+  "method": "Windows PowerShell Invoke-WebRequest, timeout 10 seconds",
+  "origin": "http://localhost:8780",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/bag",
+      "status": 200
+    },
+    {
+      "path": "/orders",
+      "status": 200
+    },
+    {
+      "path": "/support",
+      "status": 200
+    }
+  ],
+  "scope": "HTTP access only; interactive UI evidence uses WSL Chromium"
+}

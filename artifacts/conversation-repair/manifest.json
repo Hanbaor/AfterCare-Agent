@@ -1,0 +1,127 @@
+{
+  "recorded_at": "2026-11-07T15:26:19.813272+08:00",
+  "code_head_before_evidence_commit": "9fcb97ee1e448db3800fd0119a65034d3a42bcfb",
+  "environment": "Actual local Ubuntu WSL2; /mnt/d/AfterCare-Agent",
+  "evidence": {
+    "baseline-routing.json": {
+      "bytes": 541,
+      "sha256": "278eb8e69fafe8625e929f9bf2d8e3685f35d36da1cb67c57b248169866d2b66"
+    },
+    "browser/added-mobile.png": {
+      "bytes": 69326,
+      "sha256": "8a8dbb78c5b4c217a1b2621d5d868c5f62e81049da537bbfb2bf51c626aa2ed5"
+    },
+    "browser/removed-mobile.png": {
+      "bytes": 64645,
+      "sha256": "a5b472a5bc2c3cd7388c9b520d21ac2188221250817c6a104ffb6c8055b48457"
+    },
+    "browser/restored-desktop.png": {
+      "bytes": 119138,
+      "sha256": "83c22568a7bacfbe275a54fef083526755d18cede936f1cf42ea9cdbce993513"
+    },
+    "browser/result.json": {
+      "bytes": 656,
+      "sha256": "0af860a1c5208d5f68b9968b7d132f09e539f02ed83ef2e77a388e2c629848fa"
+    },
+    "browser/trace.json": {
+      "bytes": 29794,
+      "sha256": "f6fed700793bb398ab624fdf4be10468a98e3194115958a9d0224b872092cb02"
+    },
+    "browser-run.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cart-tests.txt": {
+      "bytes": 100,
+      "sha256": "11e6ad3dec1d3e565989c4823e250f197f576604943cc1b334f8e32cc94aba8f"
+    },
+    "correction-tests.txt": {
+      "bytes": 113,
+      "sha256": "b4887ea9ebe1fb164d5aadfcb521734ed65c57821133139173c5825076ec7a24"
+    },
+    "dialogue-sources.json": {
+      "bytes": 1181,
+      "sha256": "0d8b2d9cb6f797843fc23e61e0c4aa943cf9bdb62ac1475fad34f793db59c26b"
+    },
+    "doctor-current.txt": {
+      "bytes": 854,
+      "sha256": "7517de261dfdd06bbf8e6be63c5b35c36b427e60a76d493dbed8445b2e5c37c4"
+    },
+    "doctor.txt": {
+      "bytes": 854,
+      "sha256": "7517de261dfdd06bbf8e6be63c5b35c36b427e60a76d493dbed8445b2e5c37c4"
+    },
+    "dsh-interop.json": {
+      "bytes": 6925,
+      "sha256": "0f151140f0c32ff6c7d6baa952389da4739ae0da2fa3c2fbfee43eacccf58cad"
+    },
+    "existing-focused.txt": {
+      "bytes": 100,
+      "sha256": "df5a39ab188b5931235fd5fc9aef7cc761789cc879ab3f2df199255b528cfe1f"
+    },
+    "final-focused.txt": {
+      "bytes": 110,
+      "sha256": "2ad8c47d66736d05141f6e68cc93c39752d3e8c403cb92018c04604057eb47a4"
+    },
+    "full-regression.txt": {
+      "bytes": 192,
+      "sha256": "bb04973ed5620a8bd2a177e9cb2acb2b833c69e970f2b52e18c03bfe0a2ff4ff"
+    },
+    "import.txt": {
+      "bytes": 155,
+      "sha256": "d2358bba409b2ddedf616f6d4c3758e11227999e4e78ccbf9b8db5a6e7d46c6b"
+    },
+    "java-build-final.txt": {
+      "bytes": 10432,
+      "sha256": "ab7a350b0dd35297811eef030fcad9d31b4e597fffcc6dbbbef10adb956b6ebe"
+    },
+    "java-build.txt": {
+      "bytes": 10366,
+      "sha256": "37a8558b3a0f2c986a883a084cd77ae3adc714bd5067fccd847424db74b07c0c"
+    },
+    "live/result.json": {
+      "bytes": 573751,
+      "sha256": "3341e98f5b996ab02de1a37837b71887b396c6e9db7a9653941bb19ab2b483ef"
+    },
+    "live-eval.txt": {
+      "bytes": 1572,
+      "sha256": "8783c737b3e4d5de45a95677a6a7b5ca14b08f8f6bee79d6022c3d1b26e5060f"
+    },
+    "live-v2/result.json": {
+      "bytes": 700125,
+      "sha256": "bb4f8907f0da9f57fe7112f0728df26da8ce730c134a3ce2e1e7d356609e9206"
+    },
+    "live-v2-eval.txt": {
+      "bytes": 1621,
+      "sha256": "fb46f0658f72d233d50a3edd9cfb8887890ee078b0283450aaa287474d870a45"
+    },
+    "restart-steps.txt": {
+      "bytes": 1781,
+      "sha256": "c170868bbe096c6194e3f46355de45a55b7bf7ad47cd760543fa5324706c633a"
+    },
+    "restart.json": {
+      "bytes": 326,
+      "sha256": "13862fb175330811e9a96d62b64b513e5211a83b3323a7b5485d3e8b404fd42c"
+    },
+    "services-restart-2026-11-07.txt": {
+      "bytes": 39,
+      "sha256": "cde13f9be7df70fbc569bc3ab445a68958041aaa02f35ae92497c4d2a353286c"
+    },
+    "startup-2026-11-07.txt": {
+      "bytes": 2067,
+      "sha256": "2d9111e3476dad43255491357314222f35445af3ac3bd21ca7ab5c0421088929"
+    },
+    "uv-sync.txt": {
+      "bytes": 57,
+      "sha256": "ca787df7e330baeee7e03a26c32bb64fbad091278057a84aafe0dcb80487da96"
+    },
+    "web-build.txt": {
+      "bytes": 640,
+      "sha256": "5edc18089e02fcb4f1fd9f1eead2dfe58ecf58582ed8dd67fdd64875818ac242"
+    },
+    "windows-access-current.json": {
+      "bytes": 452,
+      "sha256": "8f481242feaa1b136cd24a814e6f2f70ce97faf016c05e35d49c5d49c5334ceb"
+    }
+  }
+}
