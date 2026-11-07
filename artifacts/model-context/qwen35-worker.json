@@ -23,5 +23,11 @@
   "tools": [
     "check_return_eligibility",
     "search_after_sales_policy"
-  ]
+  ],
+  "feature_source_commit": "396b2366bda91d3109ca2690f50a41bc4c535945",
+  "execution_environment": {
+    "distribution": "Ubuntu",
+    "wsl_version": 2,
+    "project": "/mnt/d/AfterCare-Agent"
+  }
 }
