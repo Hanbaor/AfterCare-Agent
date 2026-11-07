@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "mode": "actual customer UI + worker + MCP + mall; no mocked model",
+  "checks": [
+    "owned applications offered as product cards",
+    "click selects actual application",
+    "follow-up keeps selected record",
+    "status does not imply money received",
+    "explicit human request creates one persistent ticket",
+    "repeated request reuses same ticket",
+    "how-to question does not register another",
+    "refresh and reopening restores history",
+    "inline follow-up is stored on the original ticket",
+    "image upload is persisted on the same private service ticket"
+  ],
+  "chat": "3598aa29-b488-4546-82b6-7288d154aef9",
+  "ticket": "43f6e802-00ef-4441-bdbf-3bd5c14d62b2",
+  "model_attempts": 0
+}

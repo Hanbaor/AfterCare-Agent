@@ -1,3 +1,5 @@
+import { ChatServiceCase } from "./ChatServiceCase";
+import { TrackingChoices, TrackingStatus, type TrackingIntent } from "./TrackingCards";
 import { PolicyScope } from "./PolicyScope";
 import { SignalMark } from "./Stage";
 import { ShopIcon } from "./ShopNav";
@@ -256,7 +258,7 @@ export function Chat({
   const mode = [...events].reverse().find((e) => e.kind === "conversation_mode")
     ?.body.topic;
   const ctx =
-    selectedContext && attached && mode !== "shopping" && mode !== "general"
+    selectedContext && attached && mode !== "shopping" && mode !== "general" && mode !== "tracking"
       ? selectedContext
       : undefined;
   const label = ctx
@@ -270,9 +272,9 @@ export function Chat({
     : "";
   async function send(
     text = msg,
-    customerIntent?: { kind: string; product_ids: number[]; quantity?: number },
+    customerIntent?: { kind: string; product_ids: number[]; quantity?: number } | TrackingIntent,
   ) {
-    if (!text.trim() || busy || (!drafting && !me.model_ready)) return;
+    if (!text.trim() || busy || (!customerIntent && !drafting && !me.model_ready)) return;
     following.current = true;
     B(true);
     E("");
@@ -492,6 +494,8 @@ export function Chat({
                 <div key={e.id} className="conversation-mode" role="status">
                   {e.body.topic === "shopping"
                     ? "商品选购"
+                    : e.body.topic === "tracking"
+                      ? "正在查询售后进度"
                     : e.body.topic === "cart"
                       ? "购物车服务"
                     : e.body.reason === "return_cancelled"
@@ -503,6 +507,10 @@ export function Chat({
                           : "正在核对订单服务"}
                 </div>
               );
+            if (e.kind === "after_sales_choices")
+              return <TrackingChoices key={e.id} data={e.body} onChoose={(label,intent)=>{ requestId.current=""; void send(label,intent); }} />;
+            if (e.kind === "after_sales_status")
+              return <TrackingStatus key={e.id} data={e.body} />;
             if (e.kind === "service_entry")
               return (
                 <div key={e.id} className="action-bubble service-entry">
@@ -551,7 +559,7 @@ export function Chat({
               if (e.body.name === "append_service_message")
                 return (
                   <div key={e.id} className="action-bubble">
-                    <b>补充已保存到原服务单</b>
+                    <b>说明已保存到原服务单</b>
                     <a href={"/support?ticket=" + d.ticket_ref}>
                       查看回复与处理记录
                     </a>
@@ -662,18 +670,9 @@ export function Chat({
               ].includes(e.body.name) &&
               d?.ticket_ref
             )
-              return (
-                <div className="action-bubble" key={e.id}>
-                  <small>人工服务工单</small>
-                  <b>已进入客服队列</b>
-                  <span>工单号 {d.ticket_ref}</span>
-                  <a
-                    href={"/support?ticket=" + encodeURIComponent(d.ticket_ref)}
-                  >
-                    查看回复 / 补充说明 →
-                  </a>
-                </div>
-              );
+              return events.some(later=>later.id>e.id && later.kind==="tool" && later.body.result?.ok && later.body.result.data?.ticket_ref===d.ticket_ref &&
+                ["create_handoff","create_service_request","prepare_return_application"].includes(later.body.name)) ? null :
+                <ChatServiceCase key={"case-"+d.ticket_ref} api={api} ticket={d.ticket_ref} />;
             if (e.body.name === "check_return_eligibility" && d)
               return (
                 <div className="quote-card" key={e.id}>

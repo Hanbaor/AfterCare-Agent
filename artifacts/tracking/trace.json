@@ -1,0 +1,363 @@
+[
+  {
+    "id": 4657,
+    "kind": "user",
+    "body": {
+      "message": "我想查一下退款进度"
+    },
+    "created": "2026-11-07T11:47:49.763049+00:00"
+  },
+  {
+    "id": 4658,
+    "kind": "conversation_mode",
+    "body": {
+      "topic": "tracking"
+    },
+    "created": "2026-11-07T11:47:50.993399+00:00"
+  },
+  {
+    "id": 4659,
+    "kind": "tool",
+    "body": {
+      "ms": 168,
+      "name": "list_after_sales",
+      "job_id": "a98a37d6-91aa-460b-b775-62f516c0ecb3",
+      "result": {
+        "ok": true,
+        "data": {
+          "pending": [],
+          "applications": [
+            {
+              "title": "鼠标",
+              "status": "待商家审核",
+              "order_ref": 109639720185978,
+              "raw_status": 0,
+              "amount_cents": 6800,
+              "order_item_ref": 1096397201859080,
+              "application_ref": "9000010169"
+            },
+            {
+              "title": "保温杯",
+              "status": "待商家审核",
+              "order_ref": 109639720185978,
+              "raw_status": 0,
+              "amount_cents": 5200,
+              "order_item_ref": 1096397201859079,
+              "application_ref": "9000010168"
+            }
+          ]
+        },
+        "error": null,
+        "trace_id": "7f9d7673-19cb-448c-a7fe-c46fc4f7b0bb",
+        "observed_at": "2026-11-07T11:47:51.149122Z"
+      },
+      "arguments": {}
+    },
+    "created": "2026-11-07T11:47:51.173961+00:00"
+  },
+  {
+    "id": 4660,
+    "kind": "after_sales_choices",
+    "body": {
+      "items": [
+        {
+          "url": "/returns?application=9000010169",
+          "kind": "application_status",
+          "title": "鼠标",
+          "status": "待商家审核",
+          "record_ref": "9000010169",
+          "amount_cents": 6800
+        },
+        {
+          "url": "/returns?application=9000010168",
+          "kind": "application_status",
+          "title": "保温杯",
+          "status": "待商家审核",
+          "record_ref": "9000010168",
+          "amount_cents": 5200
+        }
+      ],
+      "shown": 2,
+      "has_more": false
+    },
+    "created": "2026-11-07T11:47:51.199006+00:00"
+  },
+  {
+    "id": 4661,
+    "kind": "assistant",
+    "body": {
+      "job_id": "a98a37d6-91aa-460b-b775-62f516c0ecb3",
+      "status": "DONE",
+      "message": "查到了几条本人的售后记录。你想看哪一笔？点对应商品的“查询进度”就行。"
+    },
+    "created": "2026-11-07T11:47:51.258796+00:00"
+  },
+  {
+    "id": 4662,
+    "kind": "user",
+    "body": {
+      "message": "查询“保温杯”的售后进度"
+    },
+    "created": "2026-11-07T11:47:52.806590+00:00"
+  },
+  {
+    "id": 4663,
+    "kind": "conversation_mode",
+    "body": {
+      "topic": "tracking"
+    },
+    "created": "2026-11-07T11:47:53.502802+00:00"
+  },
+  {
+    "id": 4664,
+    "kind": "tool",
+    "body": {
+      "ms": 127,
+      "name": "get_after_sales_application",
+      "job_id": "8a064f98-841f-4fbd-9669-ec01a20af35a",
+      "result": {
+        "ok": true,
+        "data": {
+          "title": "保温杯",
+          "status": "待商家审核",
+          "order_ref": 109639720185978,
+          "action_ref": "1e98d22b-d719-4fad-b222-89f8adeae8df",
+          "raw_status": 0,
+          "amount_cents": 5200,
+          "confirmed_at": "2026-11-07T11:47:47.646801+00:00",
+          "order_item_ref": 1096397201859079,
+          "application_ref": "9000010168",
+          "request_summary": {
+            "sku": "AC-SKU-02",
+            "reason": "QA 商品功能异常",
+            "quantity": 1,
+            "reason_code": "QUALITY",
+            "rule_version": "demo-v2",
+            "variant_label": "森林绿"
+          }
+        },
+        "error": null,
+        "trace_id": "7a70d36a-8c73-413a-9a12-3ef118d2c710",
+        "observed_at": "2026-11-07T11:47:53.615940Z"
+      },
+      "arguments": {
+        "application_ref": "9000010168"
+      }
+    },
+    "created": "2026-11-07T11:47:53.640736+00:00"
+  },
+  {
+    "id": 4665,
+    "kind": "after_sales_status",
+    "body": {
+      "url": "/returns?application=9000010168",
+      "kind": "application_status",
+      "title": "保温杯",
+      "status": "待商家审核",
+      "message": "保温杯 的售后目前为「待商家审核」。申请已经登记，正在等待商家审核，还不是退款获批或到账。",
+      "record_ref": "9000010168"
+    },
+    "created": "2026-11-07T11:47:53.664809+00:00"
+  },
+  {
+    "id": 4666,
+    "kind": "assistant",
+    "body": {
+      "job_id": "8a064f98-841f-4fbd-9669-ec01a20af35a",
+      "status": "DONE",
+      "message": "保温杯 的售后目前为「待商家审核」。申请已经登记，正在等待商家审核，还不是退款获批或到账。"
+    },
+    "created": "2026-11-07T11:47:53.718424+00:00"
+  },
+  {
+    "id": 4667,
+    "kind": "user",
+    "body": {
+      "message": "这个退款到账了吗？"
+    },
+    "created": "2026-11-07T11:47:54.747593+00:00"
+  },
+  {
+    "id": 4668,
+    "kind": "conversation_mode",
+    "body": {
+      "topic": "tracking"
+    },
+    "created": "2026-11-07T11:47:55.980775+00:00"
+  },
+  {
+    "id": 4669,
+    "kind": "tool",
+    "body": {
+      "ms": 118,
+      "name": "get_after_sales_application",
+      "job_id": "07d4431b-6668-4a7e-ba2d-2325c0770e73",
+      "result": {
+        "ok": true,
+        "data": {
+          "title": "保温杯",
+          "status": "待商家审核",
+          "order_ref": 109639720185978,
+          "action_ref": "1e98d22b-d719-4fad-b222-89f8adeae8df",
+          "raw_status": 0,
+          "amount_cents": 5200,
+          "confirmed_at": "2026-11-07T11:47:47.646801+00:00",
+          "order_item_ref": 1096397201859079,
+          "application_ref": "9000010168",
+          "request_summary": {
+            "sku": "AC-SKU-02",
+            "reason": "QA 商品功能异常",
+            "quantity": 1,
+            "reason_code": "QUALITY",
+            "rule_version": "demo-v2",
+            "variant_label": "森林绿"
+          }
+        },
+        "error": null,
+        "trace_id": "ef5ab25d-856a-4503-8501-238b1c5851a3",
+        "observed_at": "2026-11-07T11:47:56.083619Z"
+      },
+      "arguments": {
+        "application_ref": "9000010168"
+      }
+    },
+    "created": "2026-11-07T11:47:56.109763+00:00"
+  },
+  {
+    "id": 4670,
+    "kind": "after_sales_status",
+    "body": {
+      "url": "/returns?application=9000010168",
+      "kind": "application_status",
+      "title": "保温杯",
+      "status": "待商家审核",
+      "message": "保温杯 的售后目前为「待商家审核」。申请已经登记，正在等待商家审核，还不是退款获批或到账。",
+      "record_ref": "9000010168"
+    },
+    "created": "2026-11-07T11:47:56.133936+00:00"
+  },
+  {
+    "id": 4671,
+    "kind": "assistant",
+    "body": {
+      "job_id": "07d4431b-6668-4a7e-ba2d-2325c0770e73",
+      "status": "DONE",
+      "message": "保温杯 的售后目前为「待商家审核」。申请已经登记，正在等待商家审核，还不是退款获批或到账。"
+    },
+    "created": "2026-11-07T11:47:56.185220+00:00"
+  },
+  {
+    "id": 4672,
+    "kind": "user",
+    "body": {
+      "message": "请人工核实这笔售后"
+    },
+    "created": "2026-11-07T11:47:58.723537+00:00"
+  },
+  {
+    "id": 4673,
+    "kind": "tool",
+    "body": {
+      "ms": 98,
+      "name": "create_handoff",
+      "job_id": "2e4dd76d-288a-4c37-9d0c-0f6e95cf5c89",
+      "result": {
+        "ok": true,
+        "data": {
+          "status": "OPEN",
+          "ticket_ref": "43f6e802-00ef-4441-bdbf-3bd5c14d62b2"
+        },
+        "error": null,
+        "trace_id": "07494e38-e149-475a-8ac0-ae3334770ce4",
+        "observed_at": "2026-11-07T11:47:59.506271Z"
+      },
+      "arguments": {}
+    },
+    "created": "2026-11-07T11:47:59.531662+00:00"
+  },
+  {
+    "id": 4674,
+    "kind": "conversation_mode",
+    "body": {
+      "topic": "service",
+      "reason": "create_handoff"
+    },
+    "created": "2026-11-07T11:47:59.558417+00:00"
+  },
+  {
+    "id": 4675,
+    "kind": "assistant",
+    "body": {
+      "job_id": "2e4dd76d-288a-4c37-9d0c-0f6e95cf5c89",
+      "status": "DONE",
+      "message": "已登记你的服务诉求，服务编号：43f6e802-00ef-4441-bdbf-3bd5c14d62b2，等待客服受理。可以继续在这里补充说明，或打开服务记录上传图片；登记不表示已完成履约。"
+    },
+    "created": "2026-11-07T11:47:59.608943+00:00"
+  },
+  {
+    "id": 4676,
+    "kind": "user",
+    "body": {
+      "message": "麻烦帮我联系人工客服"
+    },
+    "created": "2026-11-07T11:48:01.098361+00:00"
+  },
+  {
+    "id": 4677,
+    "kind": "tool",
+    "body": {
+      "ms": 78,
+      "name": "create_handoff",
+      "job_id": "97759b0c-a256-4710-81c2-98ce876684d0",
+      "result": {
+        "ok": true,
+        "data": {
+          "status": "OPEN",
+          "ticket_ref": "43f6e802-00ef-4441-bdbf-3bd5c14d62b2"
+        },
+        "error": null,
+        "trace_id": "0fe71fba-13cd-469b-ac29-138403fe7677",
+        "observed_at": "2026-11-07T11:48:01.931186Z"
+      },
+      "arguments": {}
+    },
+    "created": "2026-11-07T11:48:01.948818+00:00"
+  },
+  {
+    "id": 4678,
+    "kind": "conversation_mode",
+    "body": {
+      "topic": "service",
+      "reason": "create_handoff"
+    },
+    "created": "2026-11-07T11:48:01.969685+00:00"
+  },
+  {
+    "id": 4679,
+    "kind": "assistant",
+    "body": {
+      "job_id": "97759b0c-a256-4710-81c2-98ce876684d0",
+      "status": "DONE",
+      "message": "已登记你的服务诉求，服务编号：43f6e802-00ef-4441-bdbf-3bd5c14d62b2，等待客服受理。可以继续在这里补充说明，或打开服务记录上传图片；登记不表示已完成履约。"
+    },
+    "created": "2026-11-07T11:48:02.013313+00:00"
+  },
+  {
+    "id": 4680,
+    "kind": "user",
+    "body": {
+      "message": "怎么转人工"
+    },
+    "created": "2026-11-07T11:48:03.256398+00:00"
+  },
+  {
+    "id": 4681,
+    "kind": "assistant",
+    "body": {
+      "job_id": "2b8c8abe-d0f4-48b6-b491-52ffad561286",
+      "status": "DONE",
+      "message": "可以点输入框旁的“转人工”，也可以直接告诉我需要人工处理的问题。我会把已核对的信息一起保留到服务单。"
+    },
+    "created": "2026-11-07T11:48:04.323778+00:00"
+  }
+]

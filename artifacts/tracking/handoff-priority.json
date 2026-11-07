@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "chat": "900aaad8-24fc-45fc-86df-4cb5a6252f1a",
+  "cart_quantity": 2,
+  "tickets": 1,
+  "customer_messages": 2,
+  "current_cart_fact_attached": true,
+  "replies": [
+    "已登记你的服务诉求，服务编号：70c3df03-c456-4759-b0b6-a3c8d224ab4f，等待客服受理。可以继续在这里补充说明，或打开服务记录上传图片；登记不表示已完成履约。",
+    "已登记你的服务诉求，服务编号：70c3df03-c456-4759-b0b6-a3c8d224ab4f，等待客服受理。可以继续在这里补充说明，或打开服务记录上传图片；登记不表示已完成履约。"
+  ],
+  "model": "forbidden guard; real MCP and merchant"
+}

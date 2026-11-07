@@ -2,8 +2,9 @@
 
 import re
 from .db import db, emit
-from .conversation import declines_service
+from .conversation import declines_service, requests_handoff
 from .cart_dialogue import handle as handle_cart
+from .tracking_dialogue import handle as handle_tracking, wants_tracking
 
 
 def candidates(st):
@@ -103,9 +104,73 @@ def reply_for(name, result):
     return "已核对最新信息。"
 
 
+async def handoff(job, st, s, selected, read_tool):
+    text = st["goal"].strip()
+    if re.search(r"(?:怎么|如何|在哪里|在哪).{0,6}(?:转人工|联系人工|找客服)", text):
+        return {
+            "item_handled": True,
+            "reply": "可以点输入框旁的“转人工”，也可以直接告诉我需要人工处理的问题。我会把已核对的信息一起保留到服务单。",
+        }
+    fresh = {}
+    mentioned = re.search(r"\b((?:SW|AC|EV|QA|BUY-)[A-Za-z0-9-]{4,64})\b", text)
+    order_args = (
+        {"order_ref": mentioned.group(1)}
+        if mentioned
+        else {"order_item_ref": selected}
+        if selected and not st.get("selection_released")
+        else None
+    )
+    if order_args:
+        value = await read_tool("get_order_service_status", order_args)
+        fresh["get_order_service_status"] = value
+        if value.get("ok") and re.search(r"退|售后", text):
+            fresh["list_after_sales"] = await read_tool(
+                "list_after_sales", {"order_ref": value["data"]["order_ref"]}
+            )
+    elif "购物车" in text:
+        fresh["get_cart"] = await read_tool("get_cart", {})
+    elif wants_tracking(text):
+        fresh["list_after_sales"] = await read_tool("list_after_sales", {})
+    value = await read_tool(
+        "create_handoff", {"case_ref": str(job["chat"]), "issue": text[:300]}
+    )
+    fresh["create_handoff"] = value
+    reply = reply_for("create_handoff", value)
+    if value.get("ok"):
+        saved = await read_tool(
+            "append_service_message",
+            {
+                "ticket_ref": value["data"]["ticket_ref"],
+                "message": text,
+                "message_key": str(job["id"]),
+            },
+        )
+        fresh["append_service_message"] = saved
+        if not saved.get("ok"):
+            reply += "完整补充说明暂未确认保存，可以在原服务单继续补充。"
+
+    with db() as c:
+        emit(c, s, "conversation_mode", {"topic": "service"}, job["chat"])
+    return {
+        "item_handled": True,
+        "topic": "service",
+        "cart_pending": {},
+        "reply": reply,
+        "observed": fresh,
+        "evidence": {**st.get("evidence", {}), **fresh},
+        "tools_used": len(fresh),
+        "messages": [*st["messages"], {"role": "assistant", "content": reply}],
+    }
+
+
 async def handle(job, st, s, selected, read_tool):
     text = st["goal"].strip()
     hint = job.get("customer_intent")
+    if not hint and requests_handoff(text):
+        return await handoff(job, st, s, selected, read_tool)
+    tracked = await handle_tracking(job, st, s, selected, read_tool)
+    if tracked is not None:
+        return tracked
     if not hint:
         cart_result = await handle_cart(job, st, s, read_tool)
         if cart_result is not None:
@@ -204,16 +269,6 @@ async def handle(job, st, s, selected, read_tool):
                 "tools_used": 1,
             }
         topic = "after_sales"
-    if (
-        name is None
-        and re.search(r"转人工|找(?:真人|人工)|人工客服", text)
-        and not declines_service(text)
-    ):
-        name, args, topic = (
-            "create_handoff",
-            {"case_ref": str(job["chat"]), "issue": text[:300]},
-            "service",
-        )
     if name is None:
         supplement = re.fullmatch(
             r"(?:给(?:刚才|原来|这个|该)?(?:的)?(?:服务单|工单))?补充(?:工单|说明|内容|材料)?[：:]\s*(.+)",
@@ -319,6 +374,6 @@ async def handle(job, st, s, selected, read_tool):
         "reply": reply,
         "item_handled": True,
         "cart_pending": {},
-        "tools_used": 1,
+        "tools_used": len(fresh),
         "messages": [*st["messages"], {"role": "assistant", "content": reply}],
     }

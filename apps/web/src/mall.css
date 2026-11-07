@@ -2556,3 +2556,17 @@ button.quiet {
 .policy-scope { display: block; margin-top: 6px; color: #767676; line-height: 1.7; overflow-wrap: anywhere; }
 
 .care-policy .policy-scope, .evidence .policy-scope { color: #626262; font-size: 12px; }
+
+.tracking-choices article { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+.tracking-choices article b { overflow-wrap: anywhere; }
+.tracking-number { display: grid; place-items: center; border-radius: 50%; background: #fff0e8; color: #b74421; width: 22px; height: 22px; }
+.tracking-choices article button { font-size: 12px; padding: 7px 9px; }
+.tracking-choices > a { display: inline-block; margin-top: 12px; }
+
+.chat-service-case .assistance-actions { align-items: center; margin: 12px 0; }
+.chat-service-case form { margin: 10px 0; }
+.chat-service-case textarea { display: block; width: 100%; min-height: 84px; margin: 6px 0 8px; resize: vertical; }
+.chat-service-case blockquote { border-left: 3px solid #e7af98; margin: 12px 0; padding-left: 12px; }
+.chat-service-case .case-recent-messages { background: #fafafa; padding: 8px 10px; margin-top: 12px; }
+.chat-service-case .care-attachments { padding: 8px 0; border: 0; }
+.chat-service-case .care-upload-button { min-height: 82px; }

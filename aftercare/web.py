@@ -1,7 +1,7 @@
 import asyncio
 import json
 import os
-from typing import Literal
+from typing import Literal, Annotated
 from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -324,8 +324,21 @@ class CustomerIntent(StrictModel):
         return self
 
 
+class AfterSalesIntent(StrictModel):
+    kind: Literal["application_status", "action_status"]
+    record_ref: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9-]+$")
+
+    @model_validator(mode="after")
+    def reference(self):
+        if self.kind == "action_status":
+            UUID(self.record_ref)
+        return self
+
+
 class Message(StrictModel):
-    customer_intent: CustomerIntent | None = None
+    customer_intent: (
+        Annotated[CustomerIntent | AfterSalesIntent, Field(discriminator="kind")] | None
+    ) = None
     message: str = Field(min_length=1, max_length=1500)
     message_id: UUID
     draft_reason_code: ReasonCode | None = None

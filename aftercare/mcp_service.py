@@ -365,7 +365,7 @@ def create_handoff(
                 ).fetchone():
                     raise
                 findings = connection.execute(
-                    "SELECT body FROM event WHERE chat=%s AND owner=%s AND shop=%s AND kind='tool' ORDER BY id DESC LIMIT 6",
+                    "SELECT body FROM event WHERE chat=%s AND owner=%s AND shop=%s AND kind='tool' AND body->>'name' NOT IN ('create_handoff','append_service_message','create_service_request') ORDER BY id DESC LIMIT 6",
                     (case_ref, s.owner, s.shop),
                 ).fetchall()
             facts = {
@@ -385,6 +385,13 @@ def create_handoff(
                 (s.shop, s.owner, key),
             ).fetchone()
             if previous:
+                from psycopg.types.json import Jsonb
+
+                latest = Jsonb({**facts, "case_ref": key})
+                c.execute(
+                    "UPDATE ticket SET facts=facts || %s,version=version+1,updated=now() WHERE id=%s AND facts IS DISTINCT FROM facts || %s",
+                    (latest, previous["id"], latest),
+                )
                 return {"ticket_ref": str(previous["id"]), "status": previous["status"]}
             facts = {**facts, "case_ref": key}
         r = ticket(c, s, issue, facts)

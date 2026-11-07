@@ -59,6 +59,8 @@ def system_context(job):
 
 
 class State(TypedDict, total=False):
+    tracking_choices: list
+    tracking_selected: dict | None
     cart_pending: dict
     job_id: str
     messages: list

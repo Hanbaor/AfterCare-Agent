@@ -243,3 +243,19 @@ def declines_service(text):
             text,
         )
     )
+
+
+def requests_handoff(text):
+    if re.search(
+        r"^人工.*(?:进度|状态|多久|费用|服务时间|怎样|怎么)|^请问.{0,10}(?:人工|客服).*(?:几点|时间|费用|收费|流程|能做什么)|转人工了[吗没]",
+        text,
+    ):
+        return False
+    if declines_service(text):
+        return False
+    return bool(
+        re.search(
+            r"转人工|找(?:真人|人工)|人工客服|(?:请|让|找|需要).{0,5}人工.{0,5}(?:核实|核查|处理|帮忙|跟进)|交给客服|(?:帮我|麻烦).{0,5}(?:联系|找).{0,3}客服|^(?:麻烦)?人工(?:帮我)?(?:核实|核查|处理|跟进)",
+            text,
+        )
+    )
