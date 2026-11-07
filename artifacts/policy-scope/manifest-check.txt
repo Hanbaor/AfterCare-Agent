@@ -1,0 +1,1 @@
+{"active_rows": 30, "versions": [{"shop": "mall", "version": "demo-v1", "clauses": 12}, {"shop": "mall", "version": "demo-v2", "clauses": 15}, {"shop": "reference", "version": "reference-v1", "clauses": 12}, {"shop": "reference", "version": "reference-v2", "clauses": 15}]}

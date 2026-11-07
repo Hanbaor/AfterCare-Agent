@@ -1,0 +1,246 @@
+{
+  "code": "cfa2646ac7d2eda25cb4ee5851dad9e3419daf2e",
+  "synthetic": true,
+  "description": "Original demo merchant policy v2. Historical versions retained separately.",
+  "files": {
+    "data/policies/clauses.json": "4c85b74ae27201da033a9cbcebdf7eac43f675db14841a9ba459897940731521",
+    "data/policies/rules.json": "0c4117cbe1ad688d3c30492d1c43d08c15a5030e19f0ccbd16ef8f6c2dd2ef8e",
+    "data/policies/taxonomy.json": "3edcd26e94733436067735d8892ccb22620dd86f7def1dce3d4df532835ace39"
+  },
+  "versions": [
+    {
+      "shop": "mall",
+      "version": "demo-v1",
+      "clauses": 12
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clauses": 15
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v1",
+      "clauses": 12
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clauses": 15
+    }
+  ],
+  "active_rows": 30,
+  "active_content_sha256": "ad6e8dd933b1d9dccd920a2a07483cb370080009a557bd51b44fc4d4760320d7",
+  "active_clauses": [
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P01-1",
+      "category": "*",
+      "content_hash": "57f81c72f51bf2c629818612b0da63b00d5e16f98346f5cdd78df4b31eecd983"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P02-1",
+      "category": "*",
+      "content_hash": "c62b1711eeea3d72b0ecadd17cd4cd71b86a7b797e43f75641585beb49970d63"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P03-1",
+      "category": "*",
+      "content_hash": "453e556597c374d1f2f37d7619c85b2c7669dcc3890a5b2e60ab01d6a457f56b"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P04-1",
+      "category": "*",
+      "content_hash": "9e4ccaee6b650b3ed1a82d392bfd753769986ddaab88f958eb3a2b167919c370"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P05-1",
+      "category": "*",
+      "content_hash": "bdd4fac05bc226a6735906113abf0d63341b1d72c26bd271a2ee88515d482816"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P06-1",
+      "category": "*",
+      "content_hash": "60025228a88a233ce606a0a1d0d8031f3a705cd1f5d9eab68bc4145b4b7420b9"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P07-1",
+      "category": "*",
+      "content_hash": "8d071131c56c4891d4ad23cc23da43654f43e56c1932b854d7749f46c65dd390"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P08-1",
+      "category": "*",
+      "content_hash": "5c532ad8dd430e291953ad8971234396086a3c60e4c2a3ac207a33adfefc8952"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P09-1",
+      "category": "*",
+      "content_hash": "86ac6418fb6b416b71e72fc463c41d26fb27a573338611bcadea7111a0bb13e1"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P10-1",
+      "category": "*",
+      "content_hash": "77adb7f0054933050ba4858552cc696b76e00b24db80f7b5f1401c2b24d05ce6"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P11-1",
+      "category": "*",
+      "content_hash": "c9b7df9cefe9dbb95ea34829ea23fb7b3584e3bdce0818c7f0725fd1da13e056"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P12-1",
+      "category": "*",
+      "content_hash": "858c13c56c8142e90606857b080c8d31a1a25f4143e7b025555955ec9c183025"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P13-1",
+      "category": "digital",
+      "content_hash": "47f19089c68604179302f19ed98d19f483a67b5703b065a20212d11746b085da"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P14-1",
+      "category": "daily",
+      "content_hash": "0dd9e89078672a1fdc4a33286cf7296ca19034dce67bea78031755195f9e2a85"
+    },
+    {
+      "shop": "mall",
+      "version": "demo-v2",
+      "clause": "P15-1",
+      "category": "home",
+      "content_hash": "8aac6f6a4911fc8ad592e165e5244475e1c2ca3df825aac04eb22b1edf172ac3"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P01-1",
+      "category": "*",
+      "content_hash": "babf79e7ec20cc01e79c9a8cf80e2c7af18e4399f692ab54fce959bae6f3d8c3"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P02-1",
+      "category": "*",
+      "content_hash": "4ef0a97e4a76a01adb2ae04bbfc2a8dd2a9e858f77fb9520c7289e6ce93f006d"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P03-1",
+      "category": "*",
+      "content_hash": "4b1ac17097ff9da815a09b442213f882eb1e75797f82a79fb38542987ee51cb8"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P04-1",
+      "category": "*",
+      "content_hash": "387843d002afb01d4e3fd3f63c21f9089c67e9824aad3ba43582243649a42d5b"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P05-1",
+      "category": "*",
+      "content_hash": "bf6c51f6822dcae1ecc6bd682cfe9f98669f6dec80eefe3d4636e616ea643c87"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P06-1",
+      "category": "*",
+      "content_hash": "2541d5ffede1416f4a597f7db2642cdcc3e3b28e07f32c13c82b11d9ff2eee32"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P07-1",
+      "category": "*",
+      "content_hash": "9d092319db7bb9af8e5f1893100c3dbcb636406a0b8048ec6404b41bd12a96df"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P08-1",
+      "category": "*",
+      "content_hash": "3a76778c8a52cafb53f0dd8014d043e966fa1db7af8da5e0a6d79925a08220ce"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P09-1",
+      "category": "*",
+      "content_hash": "b66c60801cfc6254f152ec1c259868058ed9804e9eb19ed3300f807178894aab"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P10-1",
+      "category": "*",
+      "content_hash": "2fc1bbab7a5320647890e707faa7089f4bcd4a3e7fc6facb6c76f4eff63b8f26"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P11-1",
+      "category": "*",
+      "content_hash": "a55ae540d541a6d6d16e6fe36c8f5476817642f8de5f083b7fe8dfe8fd8ca59c"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P12-1",
+      "category": "*",
+      "content_hash": "c15a3380f4fa2ec34f060e38dc776e266422ae29da08f368dae860e0f8b5a996"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P13-1",
+      "category": "digital",
+      "content_hash": "d2ee2c4be298406418fa172cce6cab11a963a94197a25185b1a768f78afe8a91"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P14-1",
+      "category": "daily",
+      "content_hash": "8891ec229552d42f5af9b9a792d73352d48ad3be8879323983480f91d1bac299"
+    },
+    {
+      "shop": "reference",
+      "version": "reference-v2",
+      "clause": "P15-1",
+      "category": "home",
+      "content_hash": "93912968d53b36945579bb9fe24adf3be9c8117ea2b248a857bd87b368a064b9"
+    }
+  ]
+}

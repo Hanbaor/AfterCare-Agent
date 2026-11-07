@@ -11,7 +11,7 @@ dist/index.html                         0.37 kB │ gzip:   0.29 kB
 dist/assets/collection-Dr-amn6x.webp  107.02 kB
 dist/assets/listening-CeQooqn0.webp   125.41 kB
 dist/assets/material-BQZldOLy.webp    198.66 kB
-dist/assets/index-BBeNE53b.css         88.11 kB │ gzip:  18.79 kB
-dist/assets/SafeAnswer-MWDYyY9Y.js    120.05 kB │ gzip:  36.96 kB
-dist/assets/index-q5mTx_ZD.js         339.87 kB │ gzip: 105.81 kB
-✓ built in 8.75s
+dist/assets/index-D3b5awsn.css         88.19 kB │ gzip:  18.81 kB
+dist/assets/SafeAnswer-Ca8IKxtk.js    120.05 kB │ gzip:  36.96 kB
+dist/assets/index-BhYCo6JE.js         339.99 kB │ gzip: 105.86 kB
+✓ built in 11.06s

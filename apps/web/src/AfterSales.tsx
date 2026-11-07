@@ -17,7 +17,7 @@ const phase: Record<string, string> = {
   UNKNOWN: "正在核对结果",
   NEEDS_REVIEW: "人工核查中",
   SUCCEEDED: "申请已登记",
-  REJECTED: "本次申请未受理",
+  REJECTED: "需要重新核对",
   SUPERSEDED: "已更新申请信息",
   EXPIRED: "申请确认已过期",
   CANCELLED: "已撤销草稿",
@@ -915,7 +915,9 @@ export function ReturnConfirmation({
                     ? "请核对商品、数量、申请原因和参考金额。确认后将向商家提交申请。"
                     : ["UNKNOWN", "SUBMITTING"].includes(a.state)
                       ? "正在核对原行动的结果，请勿重新申请。"
-                      : "请查看当前状态；失效或被替代的申请无法继续提交。"}
+                      : a.state === "REJECTED"
+                        ? "本次没有提交新的申请。请重新核对商品与规则，再生成并确认方案。"
+                        : "请查看当前状态；失效或被替代的申请无法继续提交。"}
               </p>
               {a.last_error && <p role="status">{a.last_error.message}</p>}
             </div>

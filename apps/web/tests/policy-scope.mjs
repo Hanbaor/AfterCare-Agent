@@ -32,7 +32,7 @@ try {
  execFileSync("uv",["run","--locked","python","-c",mutate,item,order.order_ref],{cwd:root});
  // The customer approves the old visible snapshot; fresh service validation must refuse the write.
  await page.getByRole("button",{name:/确认.*提交|确认.*申请/}).click();
- await expect(page.locator(".care-status-banner")).toContainText("本次申请未受理",{timeout:45000});
+ await expect(page.locator(".care-status-banner")).toContainText("需要重新核对",{timeout:45000});
  await expect(page.locator(".care-status-banner")).toContainText("品类已变化");
  await page.reload();
  await expect(page.locator(".care-status-banner")).toContainText("品类已变化");

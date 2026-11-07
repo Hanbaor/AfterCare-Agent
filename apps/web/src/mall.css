@@ -2554,3 +2554,5 @@ button.quiet {
 .assistance-card > span { display: block; margin-top: 10px; }
 
 .policy-scope { display: block; margin-top: 6px; color: #767676; line-height: 1.7; overflow-wrap: anywhere; }
+
+.care-policy .policy-scope, .evidence .policy-scope { color: #626262; font-size: 12px; }
