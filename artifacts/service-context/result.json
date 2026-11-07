@@ -1,0 +1,424 @@
+{
+  "status": "passed",
+  "mode": "scripted model choice + actual LangGraph/MCP/PG service flow; not a model score",
+  "chat": "819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+  "owner": "visitor-991cc2533a494a498a62f91ad5749645",
+  "ear": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+  "lamp": "83d09399-dc06-4308-a805-462a95d6bb21",
+  "model_attempts": 0,
+  "scripted_decisions": 2,
+  "turns": [
+    {
+      "input": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+      "reply": "已登记你的服务诉求，服务编号：0d862283-8e60-41b5-9d10-061a3c05fbc7，等待客服受理。可以继续在这里补充说明，或打开服务记录上传图片；登记不表示已完成履约。",
+      "tools": [
+        {
+          "ms": 1118,
+          "name": "create_service_request",
+          "job_id": "c72800fb-f103-412d-b2e1-d8fdf7697649",
+          "result": {
+            "ok": true,
+            "data": {
+              "id": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+              "item": null,
+              "status": "OPEN",
+              "created": "2026-11-07T15:55:18.711603Z",
+              "product": null,
+              "subject": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+              "updated": "2026-11-07T15:55:18.711603Z",
+              "version": 1,
+              "category": "REPAIR",
+              "messages": [
+                {
+                  "id": "624",
+                  "body": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+                  "role": "customer",
+                  "created": "2026-11-07T15:55:18.711603Z"
+                }
+              ],
+              "ticket_ref": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+              "attachments": [],
+              "messages_before": null,
+              "review_decision": null,
+              "latest_operator_message": null
+            },
+            "error": null,
+            "trace_id": "681bccca-a8f5-4893-a726-c837cf361e65",
+            "observed_at": "2026-11-07T15:55:18.740757Z"
+          },
+          "arguments": {
+            "category": "REPAIR",
+            "order_item_ref": null
+          }
+        }
+      ]
+    },
+    {
+      "input": "台灯的维修进度现在怎样了？",
+      "reply": "关于“台灯充不上电，想咨询检修方式”，目前是「等待受理」。目前没有查到客服的公开回复，可以在记录里继续补充问题。",
+      "tools": [
+        {
+          "ms": 62,
+          "name": "get_service_request",
+          "job_id": "4b783569-31de-4830-add8-b4f8a700906a",
+          "result": {
+            "ok": true,
+            "data": {
+              "id": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "item": null,
+              "status": "OPEN",
+              "created": "2026-11-07T15:46:32.910365Z",
+              "product": null,
+              "subject": "台灯充不上电，想咨询检修方式",
+              "updated": "2026-11-07T15:46:32.910365Z",
+              "version": 1,
+              "category": "REPAIR",
+              "messages": [
+                {
+                  "id": "621",
+                  "body": "台灯充不上电，想咨询检修方式",
+                  "role": "customer",
+                  "created": "2026-11-07T15:46:32.910365Z"
+                }
+              ],
+              "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "attachments": [],
+              "messages_before": null,
+              "review_decision": null,
+              "latest_operator_message": null
+            },
+            "error": null,
+            "trace_id": "eb11df2e-c054-4972-bbe1-c257f8948b48",
+            "observed_at": "2026-11-07T15:55:20.153555Z"
+          },
+          "arguments": {
+            "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21"
+          }
+        }
+      ]
+    },
+    {
+      "input": "这个工单有回复吗？",
+      "reply": "关于“台灯充不上电，想咨询检修方式”，目前是「等待受理」。目前没有查到客服的公开回复，可以在记录里继续补充问题。",
+      "tools": [
+        {
+          "ms": 60,
+          "name": "get_service_request",
+          "job_id": "68af619a-c7c8-4da6-891d-3a7fe4636eb3",
+          "result": {
+            "ok": true,
+            "data": {
+              "id": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "item": null,
+              "status": "OPEN",
+              "created": "2026-11-07T15:46:32.910365Z",
+              "product": null,
+              "subject": "台灯充不上电，想咨询检修方式",
+              "updated": "2026-11-07T15:46:32.910365Z",
+              "version": 1,
+              "category": "REPAIR",
+              "messages": [
+                {
+                  "id": "621",
+                  "body": "台灯充不上电，想咨询检修方式",
+                  "role": "customer",
+                  "created": "2026-11-07T15:46:32.910365Z"
+                }
+              ],
+              "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "attachments": [],
+              "messages_before": null,
+              "review_decision": null,
+              "latest_operator_message": null
+            },
+            "error": null,
+            "trace_id": "3c3f08d8-e2be-468f-bf6a-03f2b81eef3c",
+            "observed_at": "2026-11-07T15:55:20.559444Z"
+          },
+          "arguments": {
+            "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21"
+          }
+        }
+      ]
+    },
+    {
+      "input": "补充说明：QA 请核对台灯插头 819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+      "reply": "补充内容已保存到原服务单，客服可以继续查看处理。服务编号：83d09399-dc06-4308-a805-462a95d6bb21。",
+      "tools": [
+        {
+          "ms": 82,
+          "name": "append_service_message",
+          "job_id": "86880b06-1aa2-4304-860f-2ad15d3d9b36",
+          "result": {
+            "ok": true,
+            "data": {
+              "id": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "item": null,
+              "status": "OPEN",
+              "created": "2026-11-07T15:46:32.910365Z",
+              "product": null,
+              "subject": "台灯充不上电，想咨询检修方式",
+              "updated": "2026-11-07T15:55:20.896614Z",
+              "version": 2,
+              "category": "REPAIR",
+              "messages": [
+                {
+                  "id": "621",
+                  "body": "台灯充不上电，想咨询检修方式",
+                  "role": "customer",
+                  "created": "2026-11-07T15:46:32.910365Z"
+                },
+                {
+                  "id": "625",
+                  "body": "QA 请核对台灯插头 819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+                  "role": "customer",
+                  "created": "2026-11-07T15:55:20.896614Z"
+                }
+              ],
+              "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "attachments": [],
+              "messages_before": null,
+              "review_decision": null,
+              "latest_operator_message": null
+            },
+            "error": null,
+            "trace_id": "7d7b70d8-7ff5-490e-a9fe-5cdf70dc0b6c",
+            "observed_at": "2026-11-07T15:55:20.922609Z"
+          },
+          "arguments": {
+            "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21"
+          }
+        }
+      ]
+    },
+    {
+      "input": "查看耳机记录",
+      "reply": "关于“帮我登记新的耳机维修咨询，右侧偶尔断音”，目前是「等待受理」。目前没有查到客服的公开回复，可以在记录里继续补充问题。",
+      "tools": [
+        {
+          "ms": 67,
+          "name": "get_service_request",
+          "job_id": "a5c97e39-f01a-4108-847f-d0c4edf40398",
+          "result": {
+            "ok": true,
+            "data": {
+              "id": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+              "item": null,
+              "status": "OPEN",
+              "created": "2026-11-07T15:55:18.711603Z",
+              "product": null,
+              "subject": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+              "updated": "2026-11-07T15:55:18.711603Z",
+              "version": 1,
+              "category": "REPAIR",
+              "messages": [
+                {
+                  "id": "624",
+                  "body": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+                  "role": "customer",
+                  "created": "2026-11-07T15:55:18.711603Z"
+                }
+              ],
+              "ticket_ref": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+              "attachments": [],
+              "messages_before": null,
+              "review_decision": null,
+              "latest_operator_message": null
+            },
+            "error": null,
+            "trace_id": "28edf13e-92ca-4e12-883e-bb0af700e70b",
+            "observed_at": "2026-11-07T15:55:21.320659Z"
+          },
+          "arguments": {
+            "ticket_ref": "0d862283-8e60-41b5-9d10-061a3c05fbc7"
+          }
+        }
+      ]
+    },
+    {
+      "input": "补充说明：QA 耳机需要进一步检测 819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+      "reply": "补充内容已保存到原服务单，客服可以继续查看处理。服务编号：0d862283-8e60-41b5-9d10-061a3c05fbc7。",
+      "tools": [
+        {
+          "ms": 79,
+          "name": "append_service_message",
+          "job_id": "4e096b56-513f-4422-9cba-6ff933823787",
+          "result": {
+            "ok": true,
+            "data": {
+              "id": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+              "item": null,
+              "status": "OPEN",
+              "created": "2026-11-07T15:55:18.711603Z",
+              "product": null,
+              "subject": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+              "updated": "2026-11-07T15:55:21.695864Z",
+              "version": 2,
+              "category": "REPAIR",
+              "messages": [
+                {
+                  "id": "624",
+                  "body": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+                  "role": "customer",
+                  "created": "2026-11-07T15:55:18.711603Z"
+                },
+                {
+                  "id": "626",
+                  "body": "QA 耳机需要进一步检测 819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+                  "role": "customer",
+                  "created": "2026-11-07T15:55:21.695864Z"
+                }
+              ],
+              "ticket_ref": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+              "attachments": [],
+              "messages_before": null,
+              "review_decision": null,
+              "latest_operator_message": null
+            },
+            "error": null,
+            "trace_id": "173afb78-fd26-43cb-b591-a9d9a6848904",
+            "observed_at": "2026-11-07T15:55:21.717153Z"
+          },
+          "arguments": {
+            "ticket_ref": "0d862283-8e60-41b5-9d10-061a3c05fbc7"
+          }
+        }
+      ]
+    },
+    {
+      "input": "查看我的维修服务记录",
+      "reply": "找到 3 条符合条件的本人服务记录，先展示其中 3 条。可以点“查看回复”，也可以说第几条，我会重新读取那条记录的最新情况。",
+      "tools": [
+        {
+          "ms": 76,
+          "name": "search_service_requests",
+          "job_id": "468172f1-d2b0-4624-a622-a1cebdd5cd21",
+          "result": {
+            "ok": true,
+            "data": {
+              "items": [
+                {
+                  "id": "0d862283-8e60-41b5-9d10-061a3c05fbc7",
+                  "item": null,
+                  "status": "OPEN",
+                  "created": "2026-11-07T15:55:18.711603Z",
+                  "subject": "帮我登记新的耳机维修咨询，右侧偶尔断音",
+                  "updated": "2026-11-07T15:55:21.695864Z",
+                  "version": 2,
+                  "category": "REPAIR",
+                  "latest_role": "customer",
+                  "latest_message": "QA 耳机需要进一步检测 819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+                  "review_decision": null,
+                  "latest_message_at": "2026-11-07T15:55:21.695864Z"
+                },
+                {
+                  "id": "83d09399-dc06-4308-a805-462a95d6bb21",
+                  "item": null,
+                  "status": "OPEN",
+                  "created": "2026-11-07T15:46:32.910365Z",
+                  "subject": "台灯充不上电，想咨询检修方式",
+                  "updated": "2026-11-07T15:55:20.896614Z",
+                  "version": 2,
+                  "category": "REPAIR",
+                  "latest_role": "customer",
+                  "latest_message": "QA 请核对台灯插头 819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+                  "review_decision": null,
+                  "latest_message_at": "2026-11-07T15:55:20.896614Z"
+                },
+                {
+                  "id": "2d1638a8-708c-4112-b3b3-1117d45373a7",
+                  "item": null,
+                  "status": "IN_PROGRESS",
+                  "created": "2026-11-07T15:46:31.474934Z",
+                  "subject": "耳机左侧没有声音，已尝试重新连接",
+                  "updated": "2026-11-07T15:46:33.253747Z",
+                  "version": 2,
+                  "category": "REPAIR",
+                  "latest_role": "operator",
+                  "latest_message": "请先用另一台设备复测耳机左声道；仍无声请补充购买时间和问题视频。当前尚未确认维修费用。",
+                  "review_decision": null,
+                  "latest_message_at": "2026-11-07T15:46:33.253747Z"
+                }
+              ],
+              "order": "created_desc",
+              "query": "",
+              "total": 3,
+              "counts": {
+                "ALL": 3,
+                "OPEN": 2,
+                "RESOLVED": 0,
+                "IN_PROGRESS": 1
+              },
+              "status": "ALL",
+              "category": "REPAIR",
+              "page_size": 10,
+              "next_cursor": null
+            },
+            "error": null,
+            "trace_id": "4d1e76f0-8dc9-4dcd-8937-dc91d70a198a",
+            "observed_at": "2026-11-07T15:55:22.148249Z"
+          },
+          "arguments": {
+            "limit": 10,
+            "category": "REPAIR"
+          }
+        }
+      ]
+    },
+    {
+      "input": "第二条的回复呢？",
+      "reply": "关于“台灯充不上电，想咨询检修方式”，目前是「等待受理」。目前没有查到客服的公开回复，可以在记录里继续补充问题。",
+      "tools": [
+        {
+          "ms": 84,
+          "name": "get_service_request",
+          "job_id": "3f77a13c-c6bd-4140-9182-f6aff8d4f85c",
+          "result": {
+            "ok": true,
+            "data": {
+              "id": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "item": null,
+              "status": "OPEN",
+              "created": "2026-11-07T15:46:32.910365Z",
+              "product": null,
+              "subject": "台灯充不上电，想咨询检修方式",
+              "updated": "2026-11-07T15:55:20.896614Z",
+              "version": 2,
+              "category": "REPAIR",
+              "messages": [
+                {
+                  "id": "621",
+                  "body": "台灯充不上电，想咨询检修方式",
+                  "role": "customer",
+                  "created": "2026-11-07T15:46:32.910365Z"
+                },
+                {
+                  "id": "625",
+                  "body": "QA 请核对台灯插头 819f2ea8-be0f-493a-b7f0-dcfa4994529b",
+                  "role": "customer",
+                  "created": "2026-11-07T15:55:20.896614Z"
+                }
+              ],
+              "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21",
+              "attachments": [],
+              "messages_before": null,
+              "review_decision": null,
+              "latest_operator_message": null
+            },
+            "error": null,
+            "trace_id": "f6fe25a7-8915-487a-ab57-91f6c54540db",
+            "observed_at": "2026-11-07T15:55:22.528576Z"
+          },
+          "arguments": {
+            "ticket_ref": "83d09399-dc06-4308-a805-462a95d6bb21"
+          }
+        }
+      ]
+    },
+    {
+      "input": "第九条呢？",
+      "reply": "当前展示的服务记录中没有这一项，请点对应记录的“查看回复”，或打开完整服务记录继续查找。",
+      "tools": []
+    }
+  ]
+}

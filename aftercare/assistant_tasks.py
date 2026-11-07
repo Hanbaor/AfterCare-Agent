@@ -5,6 +5,7 @@ from .db import db, emit
 from .conversation import declines_service, requests_handoff
 from .cart_dialogue import handle as handle_cart
 from .tracking_dialogue import handle as handle_tracking, wants_tracking
+from . import service_dialogue
 
 
 from .product_context import (
@@ -65,6 +66,10 @@ def reply_for(name, result):
         return f"购物车当前有 {len(d['lines'])} 种规格、共 {d['quantity']} 件，商品合计 ¥{d['total_cents'] / 100:.2f}。可以在下方查看明细，库存与结算价格仍会重新核对。"
     if name == "get_order_service_status":
         return f"订单 {d['order_sn']} 当前状态：{d['status']}。履约方式：{d['fulfillment']}。\n\n{d['tracking_note']}\n{d['next_step']}"
+    if name == "search_service_requests":
+        if not d["items"]:
+            return "本次条件下没有查到本人的服务记录。你可以调整条件，或打开完整服务记录继续查找。"
+        return f"找到 {d['total']} 条符合条件的本人服务记录，先展示其中 {min(10, len(d['items']))} 条。可以点“查看回复”，也可以说第几条，我会重新读取那条记录的最新情况。"
     if name == "get_service_request":
         labels = {
             "OPEN": "等待受理",
@@ -77,8 +82,11 @@ def reply_for(name, result):
                 (m for m in reversed(d.get("messages", [])) if m["role"] == "operator"),
                 None,
             )
+        subject = d.get("subject") or "服务记录"
         return (
-            "这条服务记录目前是「"
+            "关于“"
+            + subject
+            + "”，目前是「"
             + labels.get(d["status"], "状态待核实")
             + "」。"
             + (
@@ -156,6 +164,10 @@ async def handoff(job, st, s, selected, read_tool):
     return {
         "item_handled": True,
         "topic": "service",
+        "selection_released": True,
+        "service_selected": service_dialogue.selected(value["data"])
+        if value.get("ok")
+        else None,
         "cart_pending": {},
         "reply": reply,
         "observed": fresh,
@@ -168,9 +180,32 @@ async def handoff(job, st, s, selected, read_tool):
 async def handle(job, st, s, selected, read_tool):
     text = st["goal"].strip()
     hint = job.get("customer_intent")
-    if hint and hint.get("kind") == "service_status":
+    service_hint = hint or service_dialogue.reference(text, st)
+    if service_hint and service_hint.get("message"):
+        return {"item_handled": True, "reply": service_hint["message"]}
+    if service_hint and service_hint.get("kind") == "service_list":
         result = await read_tool(
-            "get_service_request", {"ticket_ref": hint["record_ref"]}
+            "search_service_requests",
+            {"category": service_hint["category"], "limit": 10},
+        )
+        fresh = {"search_service_requests": result}
+        with db() as c:
+            emit(c, s, "conversation_mode", {"topic": "service"}, job["chat"])
+        return {
+            "item_handled": True,
+            "topic": "service",
+            "selection_released": True,
+            "service_choices": result["data"]["items"][:10] if result.get("ok") else [],
+            "service_selected": None,
+            "cart_pending": {},
+            "observed": fresh,
+            "evidence": {**st.get("evidence", {}), **fresh},
+            "tools_used": 1,
+            "reply": reply_for("search_service_requests", result),
+        }
+    if service_hint and service_hint.get("kind") == "service_status":
+        result = await read_tool(
+            "get_service_request", {"ticket_ref": service_hint["record_ref"]}
         )
         fresh = {"get_service_request": result}
         with db() as c:
@@ -184,6 +219,9 @@ async def handle(job, st, s, selected, read_tool):
             "evidence": {**st.get("evidence", {}), **fresh},
             "tools_used": 1,
             "reply": reply_for("get_service_request", result),
+            "service_selected": service_dialogue.selected(result["data"])
+            if result.get("ok")
+            else None,
         }
     if hint and hint.get("kind") == "handoff_request":
         return await handoff(job, st, s, selected, read_tool)
@@ -308,20 +346,12 @@ async def handle(job, st, s, selected, read_tool):
             re.S,
         )
         if supplement:
-            facts = st.get("evidence", {})
-            ticket = next(
-                (
-                    facts[k].get("data", {}).get("ticket_ref")
-                    for k in (
-                        "append_service_message",
-                        "get_service_request",
-                        "create_service_request",
-                        "create_handoff",
-                    )
-                    if facts.get(k, {}).get("ok")
-                    and facts[k].get("data", {}).get("ticket_ref")
-                ),
-                None,
+            # The selected record is explicit state; an older append result must
+            # not redirect a new message after the customer switched records.
+            ticket = (
+                (st.get("service_selected") or {}).get("ticket_ref")
+                if st.get("topic") == "service"
+                else None
             )
             if not ticket:
                 return {
@@ -404,8 +434,16 @@ async def handle(job, st, s, selected, read_tool):
     return {
         "topic": topic or st.get("topic"),
         "selection_released": True
-        if topic == "shopping"
+        if topic in {"shopping", "service"}
         else st.get("selection_released", False),
+        "service_selected": service_dialogue.selected(result["data"])
+        if name
+        in {"create_service_request", "append_service_message", "get_service_request"}
+        and result.get("ok")
+        else st.get("service_selected"),
+        "service_choices": []
+        if name == "create_service_request" and result.get("ok")
+        else st.get("service_choices", []),
         "observed": fresh,
         "active_products": active,
         "focused_product": focus,

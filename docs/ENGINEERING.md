@@ -51,3 +51,5 @@
 - model_context.py：只投影模型输入，保留原 MCP 事件；区分历史记忆与本轮读取。服务回复核对逻辑见 MODEL_RESPONSE_GROUNDING.md。item_request.py 仅将不相关字段的 null 归入默认值，办理相关枚举仍严格校验。当前模型配置与验证见 MODEL_QWEN35_SWITCH.md。
 
 - after_sales_query.py / SalesList / tracking_dialogue.py：分别分页查询商城申请与 PostgreSQL 办理任务，过期归类、同名商品核对及部分失败提示；通过 MCP 对接 Java /returns/page 与独立参考 /claim-window。迁移 018、商城索引和补丁升级见 AFTER_SALES_PAGINATION.md。
+
+- service_dialogue.py：只解析完整的列表请求、列表序号和已选记录的简短追问；新商品与新问题回到 Agent 定位。service_choices / service_selected 分开保存，补充消息只用当前明确选择，不能由更早的 append 工具结果抢占。详见 SERVICE_CONTEXT.md。

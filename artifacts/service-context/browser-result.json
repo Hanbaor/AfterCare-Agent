@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "mode": "actual browser + worker + MCP; no scripted model, no provider calls",
+  "chat": "49bc35b1-52ca-45fb-aa97-9833f524e2df",
+  "ticket": "65c6a7a9-6d2a-473b-9018-05b6d8fa6771",
+  "model_attempts": 0,
+  "checks": [
+    "list actual repair tickets",
+    "ordinal reads displayed second record",
+    "refresh keeps selected service context",
+    "follow-up re-reads latest owned record",
+    "message saved to current selected ticket"
+  ]
+}

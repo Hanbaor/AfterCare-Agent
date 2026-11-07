@@ -18,7 +18,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 
 from pydantic import ValidationError
-from . import item_request, model_context
+from . import item_request, model_context, service_dialogue
 from .entry import return_keyword
 from .conversation import declines_service
 from .assistant_tasks import handle as handle_assistance, reply_for as assistance_reply
@@ -59,6 +59,8 @@ def system_context(job):
 
 
 class State(TypedDict, total=False):
+    service_choices: list
+    service_selected: dict | None
     tracking_choices: list
     tracking_selected: dict | None
     cart_pending: dict
@@ -676,6 +678,16 @@ async def run(job, variant="full"):
                     )
             else:
                 reply = grounded_reply("", facts, "退货条件")
+            created = (
+                facts.get("create_service_request") or facts.get("create_handoff") or {}
+            ).get("data") or {}
+            service_context = {}
+            if created.get("ticket_ref"):
+                service_context = {
+                    "topic": "service",
+                    "selection_released": True,
+                    "service_selected": service_dialogue.selected(created),
+                }
             return {
                 "reply": reply,
                 "messages": [*st["messages"], {"role": "assistant", "content": reply}],
@@ -684,6 +696,7 @@ async def run(job, variant="full"):
                 "item_handled": True,
                 "decisions": 1,
                 "tools_used": len(facts),
+                **service_context,
             }
 
         async def decide(st):
@@ -754,6 +767,12 @@ async def run(job, variant="full"):
                     (evidence.get("search_service_requests") or {}).get("data") or {}
                 ).get("items", [])
                 known = {str(row["id"]) for row in candidates}
+                for prior_name in ("create_service_request", "create_handoff"):
+                    prior = (evidence.get(prior_name) or {}).get("data") or {}
+                    if prior.get("ticket_ref"):
+                        known.add(str(prior["ticket_ref"]))
+                if (st.get("service_selected") or {}).get("ticket_ref"):
+                    known.add(st["service_selected"]["ticket_ref"])
                 prior_service = (evidence.get("get_service_request") or {}).get(
                     "data"
                 ) or {}
@@ -794,6 +813,10 @@ async def run(job, variant="full"):
                         )
                     return {
                         "topic": "service",
+                        "selection_released": True,
+                        "service_selected": service_dialogue.selected(value["data"])
+                        if value.get("ok")
+                        else None,
                         "observed": observed,
                         "evidence": {**evidence, **observed},
                         "item_handled": True,
@@ -948,6 +971,8 @@ async def run(job, variant="full"):
             topic = st.get("topic")
             active_products = st.get("active_products")
             focused_product = st.get("focused_product")
+            service_choices = st.get("service_choices") or []
+            service_selected = st.get("service_selected")
             for call in st["calls"]:
                 name = call["function"]["name"]
                 if count >= 16 or time.monotonic() - start >= 180:
@@ -1144,8 +1169,17 @@ async def run(job, variant="full"):
                 if name in {
                     "search_service_requests",
                     "get_service_request",
+                    "create_service_request",
+                    "create_handoff",
                 } and value.get("ok"):
                     topic = "service"
+                    if name == "search_service_requests":
+                        service_choices = value["data"]["items"][:10]
+                        service_selected = None
+                    elif value["data"].get("ticket_ref"):
+                        service_selected = service_dialogue.selected(value["data"])
+                        if name in {"create_service_request", "create_handoff"}:
+                            service_choices = []
                 if name in (
                     "search_products",
                     "compare_products",
@@ -1182,6 +1216,11 @@ async def run(job, variant="full"):
                 "active_products": active_products,
                 "focused_product": focused_product,
                 "expanded_searches": expanded_searches,
+                "service_choices": service_choices,
+                "service_selected": service_selected,
+                "selection_released": True
+                if topic == "service"
+                else st.get("selection_released", False),
                 "topic": topic,
                 "evidence": facts,
                 "observed": observed,
@@ -1457,24 +1496,6 @@ async def run(job, variant="full"):
                 or evidence.get("create_handoff", {}).get("data")
                 or {}
             )
-            if (
-                service.get("ticket_ref")
-                and re.search(r"工单|维修|换货|发票|投诉|客服.*回复", st["goal"])
-                and re.search(r"进度|状态|回复|处理|结果|查", st["goal"])
-            ):
-                value = await read_tool(
-                    "get_service_request", {"ticket_ref": service["ticket_ref"]}
-                )
-                fresh = {"get_service_request": value}
-                return {
-                    "observed": fresh,
-                    "evidence": {**evidence, **fresh},
-                    "reply": grounded_reply(
-                        "暂时无法读取工单进度，请在服务记录重试。", fresh
-                    ),
-                    "item_handled": True,
-                    "tools_used": 1,
-                }
             last = evidence.get("prepare_return_application", {}).get("data") or {}
             # A completed application is re-read for follow-up questions, never inferred from chat prose.
             if last.get("action_ref") and re.search(
@@ -1667,6 +1688,8 @@ async def run(job, variant="full"):
         initial = {
             "job_id": str(job["id"]),
             "topic": snap.values.get("topic", "after_sales"),
+            "service_choices": snap.values.get("service_choices", []),
+            "service_selected": snap.values.get("service_selected"),
             "shopping": snap.values.get("shopping", {}),
             "selection_released": snap.values.get("selection_released", False),
             "active_products": snap.values.get("active_products"),
