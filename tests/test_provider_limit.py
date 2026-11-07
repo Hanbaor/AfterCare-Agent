@@ -8,6 +8,7 @@ from aftercare import agent
 from aftercare.db import db
 
 
+@pytest.mark.mock_provider
 def test_429_blocks_the_next_request_without_another_reservation(monkeypatch):
     # Use isolated temporary tables on a single connection. Never alter the project ledger.
     with db() as isolated:

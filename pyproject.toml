@@ -39,3 +39,8 @@ dev = [
     "pytest",
     "ruff>=0.17.3",
 ]
+
+[tool.pytest.ini_options]
+markers = [
+    "mock_provider: exercises the real provider adapter with httpx.MockTransport only; no paid network request",
+]

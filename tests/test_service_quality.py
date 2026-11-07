@@ -137,11 +137,12 @@ def test_failure_is_safe_and_keeps_empty_search_fact():
     jobid, chat = uuid4(), uuid4()
     with db() as c:
         c.execute(
-            "INSERT INTO chat(id,owner,shop,title) VALUES(%s,'demo6','reference','QA failure')",
+            "INSERT INTO chat(id,owner,shop,title,external_driver) VALUES(%s,'demo6','reference','QA failure',true)",
             (chat,),
         )
         c.execute(
-            "INSERT INTO job(id,chat,input) VALUES(%s,%s,'查鼠标')", (jobid, chat)
+            "INSERT INTO job(id,chat,input,state) VALUES(%s,%s,'查鼠标','DONE')",
+            (jobid, chat),
         )
     # Commit job before next transaction: now() is fixed at transaction start.
     with db() as c:
@@ -156,6 +157,17 @@ def test_failure_is_safe_and_keeps_empty_search_fact():
     )
     assert failure["code"] == "UPSTREAM_TIMEOUT"
     assert "没有找到匹配订单" in failure["message"] and "secret" not in str(failure)
+    with db() as c:
+        assert (
+            c.execute("SELECT state FROM job WHERE id=%s", (jobid,)).fetchone()["state"]
+            == "DONE"
+        )
+        assert (
+            c.execute(
+                "SELECT count(*) n FROM usage_attempt WHERE task=%s", (str(chat),)
+            ).fetchone()["n"]
+            == 0
+        )
 
 
 def test_scripted_graph_blocks_risk_before_model(monkeypatch):

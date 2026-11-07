@@ -66,3 +66,18 @@ def case(request):
     order, item = fixture_order(shop)
     with signed("demo6", shop) as a, signed("demo2", shop) as b:
         yield shop, order, item, a, b
+
+
+@pytest.fixture(autouse=True)
+def prohibit_paid_model_in_engineering_tests(monkeypatch, request):
+    """Live campaigns run as separate scripts; engineering decisions must be explicit replays."""
+    if request.node.get_closest_marker("mock_provider"):
+        return
+    from aftercare import agent
+
+    async def forbidden(*args, **kwargs):
+        raise AssertionError(
+            "Engineering tests must not call a real model; use an explicit scripted decision or the separate paid evaluation runner"
+        )
+
+    monkeypatch.setattr(agent, "completion", forbidden)
