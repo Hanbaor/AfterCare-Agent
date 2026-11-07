@@ -1,0 +1,127 @@
+[
+  {
+    "id": 4893,
+    "kind": "user",
+    "body": {
+      "message": "这件商品能退吗？只核对条件，不要生成申请。"
+    },
+    "created": "2026-11-07T14:19:50.162268+00:00"
+  },
+  {
+    "id": 4894,
+    "kind": "tool",
+    "body": {
+      "ms": 1207,
+      "name": "check_return_eligibility",
+      "job_id": "596a227f-6548-4cf5-9f51-e7e8c3fb8b32",
+      "result": {
+        "ok": true,
+        "data": {
+          "sku": "AC-SKU-18",
+          "title": "鼠标",
+          "decision": "ELIGIBLE",
+          "eligible": true,
+          "quantity": 1,
+          "order_ref": "109639720185980",
+          "policy_date": "2026-11-07",
+          "amount_cents": 6800,
+          "category_ref": "83100",
+          "rule_version": "demo-v2",
+          "variant_label": "石墨黑",
+          "order_item_ref": "1096397201859082",
+          "policy_category": "digital",
+          "return_window_days": 7
+        },
+        "error": null,
+        "trace_id": "7eac8959-6961-4cff-96ad-219884388175",
+        "observed_at": "2026-11-07T14:19:51.725537Z"
+      },
+      "arguments": {
+        "order_item_ref": "1096397201859082"
+      }
+    },
+    "created": "2026-11-07T14:19:52.835398+00:00"
+  },
+  {
+    "id": 4895,
+    "kind": "tool",
+    "body": {
+      "ms": 2623,
+      "name": "search_after_sales_policy",
+      "job_id": "596a227f-6548-4cf5-9f51-e7e8c3fb8b32",
+      "result": {
+        "ok": true,
+        "data": [
+          {
+            "doc": "P02",
+            "body": "演示商店允许对有订单明细的实物商品提出退货申请。未付款、未收货和关闭的订单不能办理。",
+            "shop": "mall",
+            "title": "商品与办理范围",
+            "clause": "P02-1",
+            "version": "demo-v2",
+            "category": "*",
+            "content_hash": "c62b1711eeea3d72b0ecadd17cd4cd71b86a7b797e43f75641585beb49970d63",
+            "effective_to": "2030-12-31",
+            "applicability": {
+              "date": "2026-11-07",
+              "basis": "merchant",
+              "category": "digital"
+            },
+            "effective_from": "2026-01-01"
+          },
+          {
+            "doc": "P05",
+            "body": "已受理的同一明细不再重复申请。拒绝后联系人工复核。无法确认商品项的历史记录需要人工核验。",
+            "shop": "mall",
+            "title": "重复与历史记录",
+            "clause": "P05-1",
+            "version": "demo-v2",
+            "category": "*",
+            "content_hash": "bdd4fac05bc226a6735906113abf0d63341b1d72c26bd271a2ee88515d482816",
+            "effective_to": "2030-12-31",
+            "applicability": {
+              "date": "2026-11-07",
+              "basis": "merchant",
+              "category": "digital"
+            },
+            "effective_from": "2026-01-01"
+          },
+          {
+            "doc": "P03",
+            "body": "一次选择一条订单明细，退回该明细的全部购买数量。不同规格的同名商品按 SKU 分开办理。",
+            "shop": "mall",
+            "title": "整项退货数量",
+            "clause": "P03-1",
+            "version": "demo-v2",
+            "category": "*",
+            "content_hash": "453e556597c374d1f2f37d7619c85b2c7669dcc3890a5b2e60ab01d6a457f56b",
+            "effective_to": "2030-12-31",
+            "applicability": {
+              "date": "2026-11-07",
+              "basis": "merchant",
+              "category": "digital"
+            },
+            "effective_from": "2026-01-01"
+          }
+        ],
+        "error": null,
+        "trace_id": "160db53e-2f28-42ac-b160-c08c15175e88",
+        "observed_at": "2026-11-07T14:19:55.441482Z"
+      },
+      "arguments": {
+        "order_item_ref": "1096397201859082"
+      }
+    },
+    "created": "2026-11-07T14:19:55.477566+00:00"
+  },
+  {
+    "id": 4896,
+    "kind": "assistant",
+    "body": {
+      "job_id": "596a227f-6548-4cf5-9f51-e7e8c3fb8b32",
+      "status": "DONE",
+      "message": "你买的鼠标（石墨黑）共 1 件，这一项合计的参考金额是 68.00 元。这件商品目前可以申请整项退货。\n\n《商品与办理范围》P02-1（demo-v2）规定：“演示商店允许对有订单明细的实物商品提出退货申请。未付款、未收货和关闭的订单不能办理。”\n\n如需办理，请回复“帮我申请退货”。你可以在确认页核对商品、原因和金额。"
+    },
+    "created": "2026-11-07T14:19:59.634131+00:00"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "requested_model": "Qwen/Qwen3.5-4B",
+  "models_endpoint_verified": true,
+  "status": "passed",
+  "tool_call": "passed",
+  "model": "Qwen/Qwen3.5-4B",
+  "usage": [
+    {
+      "outcome": "RECEIVED",
+      "tokens": 324,
+      "estimated": false
+    }
+  ]
+}

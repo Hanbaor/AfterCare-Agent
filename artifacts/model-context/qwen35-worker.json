@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "expected_model": "Qwen/Qwen3.5-4B",
+  "type": "actual worker + model + MCP + local mall; simulated purchase, no return submission",
+  "chat": "b247b0ac-774e-432a-9f4b-a13f88a1e45e",
+  "job": "596a227f-6548-4cf5-9f51-e7e8c3fb8b32",
+  "order": "109639720185980",
+  "item": "1096397201859082",
+  "answer": {
+    "job_id": "596a227f-6548-4cf5-9f51-e7e8c3fb8b32",
+    "status": "DONE",
+    "message": "你买的鼠标（石墨黑）共 1 件，这一项合计的参考金额是 68.00 元。这件商品目前可以申请整项退货。\n\n《商品与办理范围》P02-1（demo-v2）规定：“演示商店允许对有订单明细的实物商品提出退货申请。未付款、未收货和关闭的订单不能办理。”\n\n如需办理，请回复“帮我申请退货”。你可以在确认页核对商品、原因和金额。"
+  },
+  "usage": [
+    {
+      "model": "Qwen/Qwen3.5-4B",
+      "outcome": "RECEIVED",
+      "tokens": 351,
+      "estimated": false
+    }
+  ],
+  "new_return_proposals": 0,
+  "tools": [
+    "check_return_eligibility",
+    "search_after_sales_policy"
+  ]
+}

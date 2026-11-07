@@ -1,7 +1,7 @@
 """Interpret customer language only. MCP owns every order fact, reason receipt and permission."""
 
 from typing import Literal
-from pydantic import Field
+from pydantic import Field, model_validator
 from .contracts import StrictModel, ReasonCode
 
 
@@ -12,6 +12,20 @@ class ItemRequest(StrictModel):
     service_category: Literal[
         "GENERAL", "ORDER", "DELIVERY", "EXCHANGE", "REPAIR", "INVOICE", "COMPLAINT"
     ] = "GENERAL"
+
+    @model_validator(mode="before")
+    @classmethod
+    def unused_fields(cls, data):
+        if not isinstance(data, dict):
+            return data
+        values = dict(data)
+        if values.get("reason") is None:
+            values.pop("reason", None)
+        if values.get("reason_code") is None and values.get("intent") != "draft":
+            values.pop("reason_code", None)
+        if values.get("service_category") is None and values.get("intent") != "service":
+            values.pop("service_category", None)
+        return values
 
 
 PROMPT = """你只负责理解已选定订单商品的顾客请求。输出 JSON 对象，必须含 intent、reason、reason_code，可附 service_category。

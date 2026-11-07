@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "model": "Qwen/Qwen3.5-4B",
+  "response_format": "json_object",
+  "parsed_intent": {
+    "intent": "consult",
+    "reason": "",
+    "reason_code": "OTHER",
+    "service_category": "GENERAL"
+  },
+  "usage": [
+    {
+      "model": "Qwen/Qwen3.5-4B",
+      "outcome": "RECEIVED",
+      "tokens": 348,
+      "estimated": false
+    }
+  ]
+}

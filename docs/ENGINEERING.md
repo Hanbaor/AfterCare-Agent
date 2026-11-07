@@ -47,3 +47,5 @@
 - 政策的品类、业务时钟、必要来源和提交前复核已更新，具体实现及当前证据见 POLICY_SCOPE.md。上述早期流转说明中的三条来源是普通检索路径，准备申请时另附必要的窗口、数量、金额和适用类别条款。
 
 - ticket_inbox.py：按服务单创建时间与 UUID 分页，服务端状态统计、类型/正文检索和每次查询的主体隔离。页面使用新 inbox 接口，Agent 可使用 search_service_requests；旧数组列表仅用于兼容。详见 SERVICE_INBOX.md。
+
+- model_context.py：只投影模型输入，保留原 MCP 事件；区分历史记忆与本轮读取。服务回复核对逻辑见 MODEL_RESPONSE_GROUNDING.md。item_request.py 仅将不相关字段的 null 归入默认值，办理相关枚举仍严格校验。当前模型配置与验证见 MODEL_QWEN35_SWITCH.md。
