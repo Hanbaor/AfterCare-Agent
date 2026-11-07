@@ -25,5 +25,12 @@
     "foreign customer cannot find messages",
     "cross-owner cursor rejected",
     "operator endpoint denies customer"
-  ]
+  ],
+  "feature_source_commit": "6ecf3615d293a16e3e856964a7776a043dcd3515",
+  "execution_environment": {
+    "distribution": "Ubuntu",
+    "wsl_version": 2,
+    "project": "/mnt/d/AfterCare-Agent"
+  },
+  "scope_note": "Targeted product/MCP/DSH checks; no full-model evaluation. Final UI wording and mobile spacing were rebuilt and visually inspected after the main browser flow."
 }
