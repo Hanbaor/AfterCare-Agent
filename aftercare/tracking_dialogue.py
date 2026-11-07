@@ -41,6 +41,9 @@ def choices(data):
                 "title": r.get("title") or "售后申请",
                 "status": r["status"],
                 "amount_cents": r.get("amount_cents"),
+                "sku": r.get("variant_label") or r.get("sku"),
+                "quantity": r.get("quantity"),
+                "created": r.get("created_at"),
                 "url": "/returns?application=" + str(r["application_ref"]),
             }
         )
@@ -53,10 +56,13 @@ def choices(data):
                 "title": p["title"],
                 "status": PHASE.get(r["state"], "需要核对"),
                 "amount_cents": p.get("amount_cents"),
+                "sku": p.get("variant_label") or p.get("sku"),
+                "quantity": p.get("quantity"),
+                "created": r.get("created"),
                 "url": "/confirm/" + str(r["action_ref"]),
             }
         )
-    return result
+    return sorted(result, key=lambda row: row["kind"] != "action_status")
 
 
 def describe(kind, data):
@@ -67,7 +73,9 @@ def describe(kind, data):
         if state == "WAITING_APPROVAL":
             message += "请先在确认页核对并确认，之后才会登记申请。"
         elif state in {"UNKNOWN", "SUBMITTING"}:
-            message += "正在核对同一次操作，暂时不能判断是否登记成功，请不要重复申请。"
+            message += (
+                "原操作的结果仍待核对，暂时不能判断是否登记成功，请不要重复申请。"
+            )
         elif state == "NEEDS_REVIEW":
             message += "原操作仍需人工核对，不能当成已经退款。"
         elif state == "REJECTED":
@@ -143,8 +151,11 @@ async def handle(job, st, s, selected, read_tool):
     with db() as c:
         emit(c, s, "conversation_mode", {"topic": "tracking"}, job["chat"])
     fresh = {}
+    reads = 0
 
     async def use(name, args):
+        nonlocal reads
+        reads += 1
         r = await read_tool(name, args)
         fresh[name] = r
         return r
@@ -168,16 +179,29 @@ async def handle(job, st, s, selected, read_tool):
                     "tools_used": 1,
                 }
             params["order_ref"] = q["data"]["order_ref"]
-        result = await use("list_after_sales", params)
-        if not result.get("ok"):
-            return {
-                "item_handled": True,
-                "reply": result["error"]["message"],
-                "observed": fresh,
-                "tools_used": len(fresh),
-            }
+        pages = []
+        for kind, status, size in (
+            ("applications", "all", 10),
+            ("tasks", "todo", 5),
+            ("tasks", "progress", 5),
+        ):
+            pages.append(
+                await use(
+                    "search_after_sales_records",
+                    {**params, "kind": kind, "status": status, "limit": size},
+                )
+            )
+        partial = any(not page.get("ok") for page in pages)
+        applications = (
+            (pages[0].get("data") or {}).get("items", []) if pages[0].get("ok") else []
+        )
+        pending = [
+            row for page in pages[1:] if page.get("ok") for row in page["data"]["items"]
+        ]
+        more = any((page.get("data") or {}).get("next_cursor") for page in pages)
+        result = {"data": {"applications": applications, "pending": pending}}
         known = choices(result["data"])
-        if len(known) == 1:
+        if len(known) == 1 and not more and not partial:
             selection = known[0]
         else:
             with db() as c:
@@ -188,7 +212,8 @@ async def handle(job, st, s, selected, read_tool):
                     {
                         "items": known[:10],
                         "shown": min(10, len(known)),
-                        "has_more": len(known) > 10,
+                        "has_more": bool(more or len(known) > 10),
+                        "partial": partial,
                     },
                     job["chat"],
                 )
@@ -197,6 +222,12 @@ async def handle(job, st, s, selected, read_tool):
                 if known
                 else "这次没有查到本人已有的售后申请或待确认方案。可以从「我的订单」选中商品，我再帮你核对；如果是在其他账号或渠道办理，需要先确认对应记录。"
             )
+            if partial:
+                reply = (
+                    "已读取到下面这些记录，但另有部分信息暂时无法取得，不能据此判断全部申请状态。可以先选一条核对，或稍后刷新。"
+                    if known
+                    else "这次没有完整读取售后记录，不能据此判断有没有申请。请稍后重试，或联系人工核对。"
+                )
             return {
                 "item_handled": True,
                 "topic": "tracking",
@@ -206,7 +237,7 @@ async def handle(job, st, s, selected, read_tool):
                 "reply": reply,
                 "observed": fresh,
                 "evidence": {**st.get("evidence", {}), **fresh},
-                "tools_used": len(fresh),
+                "tools_used": reads,
             }
     kind = selection["kind"]
     ref = selection["record_ref"]
@@ -268,5 +299,5 @@ async def handle(job, st, s, selected, read_tool):
         "reply": reply,
         "observed": fresh,
         "evidence": {**st.get("evidence", {}), **fresh},
-        "tools_used": len(fresh),
+        "tools_used": reads,
     }

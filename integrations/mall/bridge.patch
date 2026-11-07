@@ -2,7 +2,7 @@ diff --git a/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCar
 new file mode 100644
 --- /dev/null
 +++ b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,222 @@
 +package com.macro.mall.portal.controller;
 +
 +import com.fasterxml.jackson.databind.ObjectMapper;
@@ -130,15 +130,59 @@ new file mode 100644
 +    @PostMapping("/returns/eligibility")
 +    public Map<String,Object> eligibility(@RequestBody Selection selection) {return quote(owner(),selection.order_item_ref());}
 +
-+    private static final String RETURNS="SELECT a.id application_ref,a.order_id order_ref,l.order_item_id order_item_ref,a.product_name title,a.status raw_status,a.return_amount*100 amount_cents FROM oms_order_return_apply a JOIN oms_order o ON o.id=a.order_id LEFT JOIN ai_return_item_link l ON l.application_id=a.id WHERE o.member_id=?";
++    private static final String RETURN_FROM=" FROM oms_order_return_apply a JOIN oms_order o ON o.id=a.order_id "+
++        "LEFT JOIN ai_return_item_link l ON l.application_id=a.id "+
++        "LEFT JOIN oms_order_item i ON i.id=l.order_item_id AND i.order_id=a.order_id WHERE o.member_id=?";
++    private static final String RETURNS="SELECT a.id application_ref,a.order_id order_ref,o.order_sn,i.id order_item_ref,"+
++        "a.product_name title,a.status raw_status,a.return_amount*100 amount_cents,a.create_time created_at,"+
++        "i.product_sku_code sku,i.product_attr variant_label,CASE WHEN i.id IS NOT NULL THEN l.quantity ELSE NULL END quantity"+RETURN_FROM;
 +    @GetMapping("/returns")
 +    public List<Map<String,Object>> returns(@RequestParam(required=false) Long order_ref) {
 +        long member=owner();
-+        if(order_ref!=null) return db.queryForList(RETURNS+" AND o.id=? ORDER BY a.id DESC",member,order_ref);
-+        return db.queryForList(RETURNS+" ORDER BY a.id DESC LIMIT 100",member);
++        if(order_ref!=null) return db.queryForList(RETURNS+" AND o.id=? ORDER BY a.id DESC",member,order_ref).stream().map(this::withLabel).toList();
++        return db.queryForList(RETURNS+" ORDER BY a.id DESC LIMIT 100",member).stream().map(this::withLabel).toList();
++    }
++    @GetMapping("/returns/page")
++    @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
++    public Map<String,Object> returnPage(@RequestParam(defaultValue="") String keyword,
++            @RequestParam(defaultValue="all") String state,@RequestParam(defaultValue="20") int size,
++            @RequestParam(required=false) Long before,@RequestParam(required=false) Long order_ref) {
++        long member=owner();
++        if(keyword.length()>80 || size<1 || size>50 || (before!=null && before<1) ||
++                !Set.of("all","todo","progress","done").contains(state))
++            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
++        var params=new ArrayList<Object>();params.add(member);
++        String filter="";
++        if(order_ref!=null) { filter+=" AND o.id=?";params.add(order_ref); }
++        if(!keyword.isBlank()) {
++            String like="%"+keyword.trim().replace("=","==").replace("%","=%").replace("_","=_")+"%";
++            filter+=" AND (a.product_name LIKE ? ESCAPE '=' OR o.order_sn LIKE ? ESCAPE '=' OR CAST(a.id AS CHAR) LIKE ? ESCAPE '=')";
++            params.add(like);params.add(like);params.add(like);
++        }
++        var counts=new LinkedHashMap<String,Long>();
++        for(String k:List.of("all","todo","progress","done")) counts.put(k,0L);
++        for(var row:db.queryForList("SELECT a.status raw_status,COUNT(*) n"+RETURN_FROM+filter+" GROUP BY a.status",params.toArray())) {
++            long n=((Number)row.get("n")).longValue();
++            int code=row.get("raw_status")==null?-1:((Number)row.get("raw_status")).intValue();
++            String group=(code==2 || code==3)?"done":"progress";
++            counts.put(group,counts.get(group)+n);counts.put("all",counts.get("all")+n);
++        }
++        if(state.equals("todo")) filter+=" AND 1=0";
++        if(state.equals("progress")) filter+=" AND (a.status IS NULL OR a.status NOT IN (2,3))";
++        if(state.equals("done")) filter+=" AND a.status IN (2,3)";
++        if(before!=null) {filter+=" AND a.id<?";params.add(before);}
++        params.add(size+1);
++        var rows=db.queryForList(RETURNS+filter+" ORDER BY a.id DESC LIMIT ?",params.toArray());
++        boolean more=rows.size()>size;
++        if(more) rows=new ArrayList<>(rows.subList(0,size));
++        rows.forEach(this::withLabel);
++        var result=new LinkedHashMap<String,Object>();
++        result.put("items",rows);result.put("counts",counts);result.put("total",counts.get(state));
++        result.put("next_before",more?rows.get(rows.size()-1).get("application_ref").toString():null);
++        return result;
 +    }
 +    @GetMapping("/returns/{id}")
-+    public Map<String,Object> application(@PathVariable long id) {return one(RETURNS+" AND a.id=?",owner(),id);}
++    public Map<String,Object> application(@PathVariable long id) {return withLabel(one(RETURNS+" AND a.id=?",owner(),id));}
 +    @GetMapping("/operations/{id}")
 +    public Map<String,Object> operation(@PathVariable UUID id) {
 +        return one("SELECT application_id application_ref FROM ai_return_operation WHERE connector='mall' AND member_id=? AND operation_id=?",owner(),id.toString());

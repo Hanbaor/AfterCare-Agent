@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "scope": "fresh pinned-source patch application, not a complete environment rebuild",
+  "upstream": "dcaa93b3150352e5044708d7211b5bed0af4509f",
+  "bridge_sha256": "988d63db857d14a3f9850def62d88fc39a405794c223a4650a1d3d257ae69925"
+}

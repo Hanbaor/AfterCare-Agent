@@ -211,15 +211,28 @@ class Shop:
                 title=r["article"],
                 amount_cents=r["total"],
                 raw_status=r["stage"],
-                status={"queued": "待商家审核"}.get(r["stage"], "需核查"),
+                status={
+                    "queued": "待商家审核",
+                    "transporting": "退货中",
+                    "settled": "处理完成",
+                    "denied": "商家已拒绝",
+                }.get(r["stage"], "需核查"),
+                sku=r.get("variant"),
+                quantity=r.get("units"),
+                created_at=None,
             )
         return dict(
             r,
             application_ref=str(r["application_ref"]),
+            order_ref=str(r["order_ref"]),
+            order_item_ref=str(r["order_item_ref"])
+            if r.get("order_item_ref") is not None
+            else None,
+            created_at=utc_text(r.get("created_at")),
             amount_cents=int(r["amount_cents"])
             if r.get("amount_cents") is not None
             else None,
-            status=dict(enumerate(RETURN_STATES)).get(r["raw_status"], "需核查"),
+            status=dict(enumerate(RETURN_STATES)).get(r.get("raw_status"), "需核查"),
         )
 
     def applications(self, order=None):
@@ -232,6 +245,30 @@ class Shop:
                 else {},
             )
         ]
+
+    def application_page(
+        self, keyword="", status="all", before=None, limit=20, order=None
+    ):
+        if self.ref:
+            params = {"phrase": keyword, "stage_group": status, "take": limit}
+            if before:
+                params["before_ticket"] = before
+            if order:
+                params["receipt"] = self.key(order)
+            raw = self.call("/claim-window", params=params)
+            return {
+                "items": [self.normalized_claim(r) for r in raw["records"]],
+                "counts": raw["tallies"],
+                "total": raw["total"],
+                "next_before": raw["older_than"],
+            }
+        params = {"keyword": keyword, "state": status, "size": limit}
+        if before:
+            params["before"] = before
+        if order:
+            params["order_ref"] = self.key(order)
+        raw = self.call("/returns/page", params=params)
+        return {**raw, "items": [self.normalized_claim(r) for r in raw["items"]]}
 
     def application(self, ref):
         return self.normalized_claim(

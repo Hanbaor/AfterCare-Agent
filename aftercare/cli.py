@@ -63,6 +63,13 @@ def main():
         run(*compose, "up", "-d", "--wait")
         if args.backend == "mall":
             run("uv", "run", "--locked", "python", "scripts/install-cart-schema.py")
+            run(
+                "uv",
+                "run",
+                "--locked",
+                "python",
+                "scripts/install-return-query-schema.py",
+            )
         run("uv", "run", "--locked", "alembic", "upgrade", "head")
         from .policy import ingest
         from .reference import seed as seed_reference

@@ -16,11 +16,16 @@ patch="$PWD/integrations/mall/bridge.patch"
 if ! git -C "$src" apply --reverse --check "$patch" 2>/dev/null; then
   upgrade="$PWD/integrations/mall/bridge-display-upgrade.patch"
   policy_upgrade="$PWD/integrations/mall/bridge-policy-upgrade.patch"
-  if git -C "$src" apply --check "$policy_upgrade" 2>/dev/null; then
+  query_upgrade="$PWD/integrations/mall/bridge-query-upgrade.patch"
+  if git -C "$src" apply --check "$query_upgrade" 2>/dev/null; then
+    git -C "$src" apply "$query_upgrade"
+  elif git -C "$src" apply --check "$policy_upgrade" 2>/dev/null; then
     git -C "$src" apply "$policy_upgrade"
+    git -C "$src" apply "$query_upgrade"
   elif git -C "$src" apply --check "$upgrade" 2>/dev/null; then
     git -C "$src" apply "$upgrade"
     git -C "$src" apply "$policy_upgrade"
+    git -C "$src" apply "$query_upgrade"
   else
     git -C "$src" apply --check "$patch"
     git -C "$src" apply "$patch"

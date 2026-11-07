@@ -1,0 +1,5 @@
+{
+  "status": "failed",
+  "mode": "actual WSL Chromium UI + worker + MCP; existing demo6 records; no model",
+  "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('a[href=\"/returns?application=27\"]')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for locator('a[href=\"/returns?application=27\"]')\n"
+}

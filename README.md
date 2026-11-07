@@ -2,7 +2,7 @@
 
 当前临时模型：**Qwen/Qwen3.5-4B**（按用户要求切换）。真实 worker 咨询与兼容性证据见 [模型切换](docs/MODEL_QWEN35_SWITCH.md)；此前准确率与失败报告仍属于其原模型。
 
-当前新增能力：[服务记录全量搜索与分页](docs/SERVICE_INBOX.md) · [连续商品咨询与规格衔接](docs/PRODUCT_CONVERSATION.md) · [统一客服入口、人工留言与自动回复更新](docs/UNIFIED_CUSTOMER_SERVICE.md) · [客服内查询售后、人工跟进与补充图片](docs/CUSTOMER_TRACKING.md) · [按品类、日期和版本核对政策](docs/POLICY_SCOPE.md)。
+当前新增能力：[商城申请与办理任务全量查询](docs/AFTER_SALES_PAGINATION.md) · [服务记录全量搜索与分页](docs/SERVICE_INBOX.md) · [连续商品咨询与规格衔接](docs/PRODUCT_CONVERSATION.md) · [统一客服入口、人工留言与自动回复更新](docs/UNIFIED_CUSTOMER_SERVICE.md) · [客服内查询售后、人工跟进与补充图片](docs/CUSTOMER_TRACKING.md) · [按品类、日期和版本核对政策](docs/POLICY_SCOPE.md)。
 
 当前体验与验收入口：[国内商城流程改造与运行说明](docs/CURRENT_STATUS.md) · [官方页面调研](docs/DOMESTIC_COMMERCE_RESEARCH.md) · [持续改进记录](docs/CONTINUOUS_QUALITY.md)。当前工程分支为 codex/service-quality。历史报告按各自提交保存，不代表当前版本整体成绩。
 

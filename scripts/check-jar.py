@@ -7,6 +7,12 @@ with ZipFile(jar) as archive:
         "BOOT-INF/classes/com/macro/mall/portal/controller/AfterCareBridge.class"
         in archive.namelist()
     )
-    assert "BOOT-INF/classes/com/macro/mall/portal/controller/AfterCareShop.class" in archive.namelist()
+    assert b"/returns/page" in archive.read(
+        "BOOT-INF/classes/com/macro/mall/portal/controller/AfterCareBridge.class"
+    )
+    assert (
+        "BOOT-INF/classes/com/macro/mall/portal/controller/AfterCareShop.class"
+        in archive.namelist()
+    )
     assert b"/agent-bridge/v1/**" in archive.read("BOOT-INF/classes/application.yml")
 print("Bridge class and route verified", jar)

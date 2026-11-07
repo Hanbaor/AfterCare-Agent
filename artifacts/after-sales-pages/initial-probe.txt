@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/mnt/d/AfterCare-Agent/scripts/probe-after-sales-pages.py", line 38, in <module>
+    assert any(r[key] == rows[-1][key] for r in exact["items"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

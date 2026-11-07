@@ -1,0 +1,41 @@
+/mnt/d/AfterCare-Agent/apps/web/node_modules/playwright/lib/matchers/expect.js:221
+        return matcher.call(target, ...args);
+                       ^
+
+Je [Error]: expect(locator).toBeVisible() failed
+
+Locator: locator('a[href="/returns?application=27"]')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "to.be.visible" with timeout 5000ms
+  - waiting for locator('a[href="/returns?application=27"]')
+
+    at Proxy.<anonymous> (/mnt/d/AfterCare-Agent/apps/web/node_modules/playwright/lib/matchers/expect.js:221:24)
+    at file:///mnt/d/AfterCare-Agent/apps/web/tests/after-sales-pages-demo.mjs:31:25 {
+  matcherResult: {
+    message: 'expect(locator).toBeVisible() failed\n' +
+      '\n' +
+      `Locator: locator('a[href="/returns?application=27"]')\n` +
+      'Expected: visible\n' +
+      'Timeout: 5000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      '  - Expect "to.be.visible" with timeout 5000ms\n' +
+      `  - waiting for locator('a[href="/returns?application=27"]')\n`,
+    pass: false,
+    actual: undefined,
+    name: 'toBeVisible',
+    expected: 'visible',
+    log: [
+      '  - Expect "to.be.visible" with timeout 5000ms',
+      `  - waiting for locator('a[href="/returns?application=27"]')`
+    ],
+    timeout: 5000
+  }
+}
+
+Node.js v24.21.0

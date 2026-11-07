@@ -190,172 +190,238 @@ export function AfterSales({
   return <SalesList api={api} />;
 }
 function SalesList({ api }: { api: Api }) {
-  const [sales, setSales] = useState<Row | null>(null),
-    [tickets, setTickets] = useState<Row[]>([]),
-    [filter, setFilter] = useState("all"),
-    [keyword, setKeyword] = useState(""),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
+  const params = new URLSearchParams(location.search);
+  const [kind, setKind] = useState(
+    params.get("kind") === "tasks" || params.get("status") === "todo"
+      ? "tasks"
+      : "applications",
+  );
+  const [filter, setFilter] = useState(
+    ["all", "todo", "progress", "done"].includes(params.get("status") || "")
+      ? params.get("status")!
+      : "all",
+  );
+  const [query, setQuery] = useState(params.get("q") || "");
+  const [keyword, setKeyword] = useState(query);
+  const [items, setItems] = useState<Row[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [total, setTotal] = useState(0);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [moreLoading, setMoreLoading] = useState(false);
   const seq = useRef(0);
-  async function load() {
+  async function load(next?: string) {
     const id = ++seq.current;
-    setLoading(true);
+    next ? setMoreLoading(true) : setLoading(true);
     setError("");
-    const [a, b] = await Promise.allSettled([
-      api("tools/list_after_sales", {}),
-      api("tickets"),
-    ]);
-    if (id !== seq.current) return;
-    if (a.status === "fulfilled") setSales(a.value);
-    if (b.status === "fulfilled") setTickets(b.value);
-    setError(
-      [a, b]
-        .filter((x) => x.status === "rejected")
-        .map((x) => String((x as PromiseRejectedResult).reason))
-        .join("；"),
-    );
-    setLoading(false);
+    try {
+      const search = new URLSearchParams({
+        kind,
+        keyword,
+        status: filter,
+        limit: "20",
+      });
+      if (next) search.set("cursor", next);
+      const result = await api("after-sales-page?" + search);
+      if (id !== seq.current) return;
+      const rows = result.items.map((r: Row) =>
+        kind === "tasks"
+          ? {
+              id: r.action_ref,
+              type: "draft",
+              title: r.proposal.title,
+              sku: r.proposal.sku,
+              variant_label: r.proposal.variant_label,
+              quantity: r.proposal.quantity,
+              amount_cents: r.proposal.amount_cents,
+              status: phase[r.state] || "需要核对",
+              state: r.state,
+              created: r.created,
+              todo: r.state === "WAITING_APPROVAL",
+              done: ["EXPIRED", "CANCELLED", "REJECTED"].includes(r.state),
+              href: "/confirm/" + r.action_ref,
+              action:
+                r.state === "WAITING_APPROVAL" ? "核对并确认" : "查看任务",
+            }
+          : {
+              ...r,
+              id: r.application_ref,
+              type: "application",
+              done: ["处理完成", "商家已拒绝"].includes(r.status),
+              href:
+                "/returns?application=" + encodeURIComponent(r.application_ref),
+              action: "查看详情",
+            },
+      );
+      setItems((previous) =>
+        next
+          ? [
+              ...new Map(
+                [...previous, ...rows].map((row) => [row.id, row]),
+              ).values(),
+            ]
+          : rows,
+      );
+      setCounts(result.counts);
+      setTotal(result.total);
+      setCursor(result.next_cursor);
+    } catch (e) {
+      if (id === seq.current) setError((e as Error).message);
+    } finally {
+      if (id === seq.current) {
+        setLoading(false);
+        setMoreLoading(false);
+      }
+    }
   }
   useEffect(() => {
+    setItems([]);
+    setCounts({});
+    setTotal(0);
+    setCursor(null);
     void load();
+    const search = new URLSearchParams({ kind, status: filter });
+    if (keyword) search.set("q", keyword);
+    history.replaceState(null, "", "/returns?" + search);
     return () => {
       seq.current++;
     };
-  }, []);
-  const rows: Row[] = [
-    ...(sales?.pending || []).map((r: Row) => ({
-      id: r.action_ref,
-      type: "draft",
-      title: r.proposal.title,
-      sku: r.proposal.sku,
-      quantity: r.proposal.quantity,
-      amount_cents: r.proposal.amount_cents,
-      status: phase[r.state],
-      todo: r.state === "WAITING_APPROVAL",
-      done: ["EXPIRED", "CANCELLED", "SUPERSEDED", "REJECTED"].includes(
-        r.state,
-      ),
-      href: "/confirm/" + r.action_ref,
-      tag: "退货申请",
-      action: r.state === "WAITING_APPROVAL" ? "核对并确认" : "查看进度",
-    })),
-    ...(sales?.applications || []).map((r: Row) => ({
-      ...r,
-      id: r.application_ref,
-      type: "application",
-      done:
-        [2, 3].includes(r.raw_status) ||
-        ["处理完成", "商家已拒绝"].includes(r.status),
-      href: "/returns?application=" + encodeURIComponent(r.application_ref),
-      tag: "退货申请",
-      action: "查看详情",
-    })),
-    ...tickets.map((r) => ({
-      id: r.id,
-      type: "ticket",
-      title: r.subject,
-      status: caseStates[r.status],
-      done: r.status === "RESOLVED",
-      href: "/support?ticket=" + r.id,
-      tag: caseLabels[r.category] || "人工服务",
-      action: "查看回复",
-      created: r.updated || r.created,
-    })),
-  ];
-  const shown = rows.filter(
-    (r) =>
-      (filter === "all" ||
-        (filter === "todo" && r.todo) ||
-        (filter === "progress" && !r.done) ||
-        (filter === "done" && r.done)) &&
-      (!keyword || [r.title, r.id, r.tag].join(" ").includes(keyword)),
-  );
+  }, [kind, filter, keyword]);
   return (
     <MemberFrame title="退款 / 售后" current="returns">
       <div className="care-intro">
         <div>
           <h2>查看申请，跟进处理</h2>
-          <p>需要办理新的售后？从订单中选择对应商品即可。</p>
+          <p>申请是否登记、商家是否处理完成，都可以在这里核对。</p>
         </div>
         <a className="care-primary" href="/orders">
           申请售后
         </a>
       </div>
+      <nav className="sales-sources" aria-label="售后记录类型">
+        <button
+          aria-pressed={kind === "applications"}
+          onClick={() => {
+            setKind("applications");
+            setFilter("all");
+          }}
+        >
+          商城申请
+        </button>
+        <button
+          aria-pressed={kind === "tasks"}
+          onClick={() => {
+            setKind("tasks");
+            setFilter("all");
+          }}
+        >
+          办理任务
+        </button>
+        <a href="/support">
+          人工服务记录 <span>↗</span>
+        </a>
+      </nav>
       <div className="care-list-panel">
+        <p className="sales-source-note">
+          {kind === "tasks"
+            ? "查看待确认、结果待核对和已结束的方案；成功登记的申请显示在「商城申请」。"
+            : "这里是商城已经登记的退货申请；尚未提交的方案和未决操作在「办理任务」。"}
+        </p>
         <div className="care-tabs" role="tablist" aria-label="售后记录状态">
           {[
             ["all", "全部"],
-            ["todo", "待我确认"],
+            ...(kind === "tasks" ? [["todo", "待我确认"]] : []),
             ["progress", "处理中"],
             ["done", "已结束"],
-          ].map(([k, l]) => (
+          ].map(([key, label]) => (
             <button
-              key={k}
+              key={key}
               role="tab"
-              aria-selected={filter === k}
-              onClick={() => setFilter(k)}
+              aria-selected={filter === key}
+              onClick={() => setFilter(key)}
             >
-              {l}
-              {k === "todo" && rows.filter((r) => r.todo).length > 0 && (
-                <i>{rows.filter((r) => r.todo).length}</i>
-              )}
+              {label}
+              {counts[key] !== undefined && <i>{counts[key]}</i>}
             </button>
           ))}
         </div>
-        <div className="care-search">
+        <form
+          className="care-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (keyword === query.trim()) void load();
+            else setKeyword(query.trim());
+          }}
+        >
           <ShopIcon name="search" />
           <input
             aria-label="搜索售后记录"
-            placeholder="商品名称 / 申请编号 / 服务类型"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="商品名称 / 申请编号 / 订单号"
+            maxLength={80}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
           />
-          <button onClick={load} disabled={loading}>
+          <button type="submit" disabled={loading}>
+            查询
+          </button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading || moreLoading}
+          >
             刷新
           </button>
-        </div>
-        {error && <ErrorBox error={error} retry={load} />}
-        {loading && !rows.length ? (
+        </form>
+        {error && <ErrorBox error={error} retry={() => void load()} />}
+        {loading && !items.length ? (
           <div className="care-loading" role="status">
             正在读取你的售后记录…
           </div>
-        ) : !shown.length && !error ? (
+        ) : !items.length && !error ? (
           <Empty
             message={
-              keyword || filter !== "all" ? "没有符合条件的记录" : undefined
+              keyword || filter !== "all"
+                ? "没有符合条件的记录"
+                : kind === "tasks"
+                  ? "目前没有办理任务"
+                  : "暂时没有已登记的申请"
             }
           />
         ) : (
-          shown.map((r) => (
+          items.map((r) => (
             <article className="care-record" key={r.type + r.id}>
               <div className="care-record-top">
                 <span>
                   <ShopIcon name="orders" />
-                  拾物商城 <i>{r.tag}</i>
+                  {kind === "tasks" ? "办理任务" : "商城申请"}
                 </span>
                 <b className={r.done ? "muted" : ""}>{r.status}</b>
               </div>
-              {r.type === "ticket" ? (
-                <div className="care-case-summary">
-                  <span className="care-case-icon">
-                    <ShopIcon name="help" />
-                  </span>
-                  <div>
-                    <h3>{r.title}</h3>
-                    <p>{dateText(r.created)} · 人工服务</p>
-                  </div>
-                </div>
-              ) : (
-                <ItemSummary p={r} />
-              )}
+              <ItemSummary p={r} />
               <div className="care-record-bottom">
-                <small>
-                  {r.type === "draft"
-                    ? "信息已保存，确认后提交"
-                    : r.type === "application"
+                <div className="sales-record-meta">
+                  <small>
+                    {r.type === "application"
                       ? "申请编号：" + r.id
-                      : "服务编号：" + String(r.id).slice(0, 8).toUpperCase()}
-                </small>
+                      : "任务编号：" + String(r.id).slice(0, 8).toUpperCase()}
+                    {(r.created_at || r.created) && (
+                      <> · {dateText(r.created_at || r.created)}</>
+                    )}
+                  </small>
+                  {r.order_sn && <small>订单 {r.order_sn}</small>}
+                  {r.type === "draft" && (
+                    <small>
+                      {["UNKNOWN", "SUBMITTING", "NEEDS_REVIEW"].includes(
+                        r.state,
+                      )
+                        ? "结果尚未核实，请打开原任务核对，勿重复申请"
+                        : r.todo
+                          ? "核对并确认后才会提交"
+                          : "查看此方案的处理记录"}
+                    </small>
+                  )}
+                </div>
                 <a
                   className={r.todo ? "care-primary" : "care-outline"}
                   href={r.href}
@@ -365,6 +431,21 @@ function SalesList({ api }: { api: Api }) {
               </div>
             </article>
           ))
+        )}
+        {!loading && !error && (
+          <p className="sales-page-summary">
+            已显示 {items.length} / {total} 条 ·{" "}
+            {kind === "tasks" ? "按方案保存时间排列" : "按申请编号排列"}
+          </p>
+        )}
+        {cursor && !loading && (
+          <button
+            className="sales-load-more"
+            disabled={moreLoading}
+            onClick={() => void load(cursor)}
+          >
+            {moreLoading ? "正在加载…" : "加载更多记录"}
+          </button>
         )}
       </div>
       <p className="care-footnote">
@@ -1000,7 +1081,9 @@ export function ReturnConfirmation({
                   返回客服对话
                 </a>
               )}
-              {["EXPIRED", "SUPERSEDED", "CANCELLED", "REJECTED"].includes(a.state) && (
+              {["EXPIRED", "SUPERSEDED", "CANCELLED", "REJECTED"].includes(
+                a.state,
+              ) && (
                 <a className="care-outline" href="/orders">
                   返回订单重新选择
                 </a>

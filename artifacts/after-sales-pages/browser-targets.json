@@ -1,0 +1,128 @@
+{
+  "mall:applications": {
+    "first": {
+      "application_ref": "9000010165",
+      "order_ref": "864914388361",
+      "order_sn": "QA864914388361",
+      "order_item_ref": "864914388361",
+      "title": "验收耳机",
+      "raw_status": 0,
+      "amount_cents": 14700,
+      "created_at": "2026-11-07T11:27:53+00:00",
+      "sku": "QA-BLUE",
+      "quantity": 3,
+      "status": "待商家审核"
+    },
+    "last": {
+      "application_ref": "27",
+      "order_ref": "963251198616",
+      "order_sn": "QA963251198616",
+      "order_item_ref": "963251198616",
+      "title": "验收耳机",
+      "raw_status": 0,
+      "amount_cents": 14700,
+      "created_at": "2026-11-04T08:18:05+00:00",
+      "sku": "QA-BLUE",
+      "quantity": 3,
+      "status": "待商家审核"
+    }
+  },
+  "mall:tasks": {
+    "first": {
+      "action_ref": "61e32799-2a42-4a6b-af90-81d14a076fc7",
+      "state": "EXPIRED",
+      "version": 1,
+      "created": "2026-11-07T11:27:59.528523Z",
+      "expires": "2026-11-07T11:42:59.528523Z",
+      "last_error": null,
+      "proposal": {
+        "order_ref": "56243199904",
+        "order_item_ref": "56243199904",
+        "title": "验收耳机",
+        "sku": "QA-BLUE",
+        "variant_label": null,
+        "quantity": 3,
+        "amount_cents": 14700
+      }
+    },
+    "last": {
+      "action_ref": "671d0841-e10c-4489-9e91-f96f6f118a5f",
+      "state": "EXPIRED",
+      "version": 1,
+      "created": "2026-11-04T08:18:08.742641Z",
+      "expires": "2026-11-04T08:18:07.956451Z",
+      "last_error": null,
+      "proposal": {
+        "order_ref": "827333340946",
+        "order_item_ref": "827333340946",
+        "title": "验收耳机",
+        "sku": "QA-BLUE",
+        "variant_label": null,
+        "quantity": 3,
+        "amount_cents": 14700
+      }
+    }
+  },
+  "reference:applications": {
+    "first": {
+      "application_ref": "60",
+      "order_ref": "QA23423330219",
+      "order_item_ref": "L-23423330219",
+      "title": "验收耳机",
+      "amount_cents": 14700,
+      "raw_status": "queued",
+      "status": "待商家审核",
+      "sku": "QA-BLUE",
+      "quantity": 3,
+      "created_at": null
+    },
+    "last": {
+      "application_ref": "1",
+      "order_ref": "QA203026178443",
+      "order_item_ref": "L-203026178443",
+      "title": "验收耳机",
+      "amount_cents": 14700,
+      "raw_status": "queued",
+      "status": "待商家审核",
+      "sku": "QA-BLUE",
+      "quantity": 3,
+      "created_at": null
+    }
+  },
+  "reference:tasks": {
+    "first": {
+      "action_ref": "e6d4ceb0-8349-4e3f-b77f-f9ca8aab1545",
+      "state": "CANCELLED",
+      "version": 1,
+      "created": "2026-11-07T11:27:54.280235Z",
+      "expires": "2026-11-07T11:42:54.280235Z",
+      "last_error": null,
+      "proposal": {
+        "order_ref": "QA23423330219",
+        "order_item_ref": "L-23423330219",
+        "title": "验收耳机",
+        "sku": "QA-BLUE",
+        "variant_label": null,
+        "quantity": 3,
+        "amount_cents": 14700
+      }
+    },
+    "last": {
+      "action_ref": "63b9c0ea-9d6e-4b64-8ff5-dd5e5de1380b",
+      "state": "EXPIRED",
+      "version": 1,
+      "created": "2026-11-04T08:18:07.561153Z",
+      "expires": "2026-11-04T08:18:06.769426Z",
+      "last_error": null,
+      "proposal": {
+        "order_ref": "QA301898751293",
+        "order_item_ref": "L-301898751293",
+        "title": "验收耳机",
+        "sku": "QA-BLUE",
+        "variant_label": null,
+        "quantity": 3,
+        "amount_cents": 14700
+      }
+    }
+  }
+}

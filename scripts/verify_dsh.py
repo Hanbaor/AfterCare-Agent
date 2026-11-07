@@ -54,7 +54,7 @@ def dsh():
 
     try:
         names = receive()["names"]
-        assert len(names) == 26
+        assert len(names) == 27
         assert {
             "search_products",
             "get_product",
@@ -62,6 +62,7 @@ def dsh():
             "create_service_request",
             "list_service_requests",
             "search_service_requests",
+            "search_after_sales_records",
             "get_service_request",
         } <= {name.removeprefix("mcp__aftercare__") for name in names}
         TRACE.append(

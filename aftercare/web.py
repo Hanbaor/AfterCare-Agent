@@ -147,6 +147,7 @@ async def tool(name: str, body: dict, s: Scope = Depends(customer)):
         "cancel_return_draft",
         "get_order",
         "list_after_sales",
+        "search_after_sales_records",
         "get_after_sales_application",
         "search_after_sales_policy",
         "prepare_return_application",
@@ -196,6 +197,43 @@ def service_categories():
         for key, value in service_cases.CATEGORIES.items()
         if key != "RETURN_REVIEW"
     ]
+
+
+@app.get("/api/after-sales-page")
+async def after_sales_page(
+    kind: Literal["applications", "tasks"] = "applications",
+    keyword: str = Query(default="", max_length=80),
+    status: Literal["all", "todo", "progress", "done"] = "all",
+    cursor: str | None = Query(default=None, max_length=1024),
+    limit: int = Query(default=20, ge=1, le=50),
+    order_ref: str | None = Query(default=None, min_length=1, max_length=64),
+    s: Scope = Depends(customer),
+):
+    try:
+        result = await call(
+            s.owner,
+            s.shop,
+            "search_after_sales_records",
+            {
+                "kind": kind,
+                "keyword": keyword,
+                "status": status,
+                "cursor": cursor,
+                "limit": limit,
+                "order_ref": order_ref,
+            },
+        )
+    except (ValueError, ExceptionGroup) as exc:
+        raise HTTPException(503, "售后记录暂时无法读取，请稍后重试") from exc
+    if not result.get("ok"):
+        error = result.get("error") or {}
+        if error.get("retryable"):
+            raise HTTPException(503, error.get("message", "商城暂时无法读取"))
+        raise BusinessError(
+            error.get("code", "READ_FAILURE"),
+            error.get("message", "暂时无法读取售后记录"),
+        )
+    return result["data"]
 
 
 @app.get("/api/ticket-inbox")

@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "mode": "actual WSL Chromium UI + worker + MCP; existing demo6 records; no model",
+  "chat": "fb204111-b74e-423b-a117-30a3e2e2cb98",
+  "model_attempts": 0,
+  "old_application": "27",
+  "old_task": "671d0841-e10c-4489-9e91-f96f6f118a5f",
+  "checks": [
+    "merchant and task next pages",
+    "record beyond old 100/50 snapshot searchable",
+    "merchant detail preserves actual SKU and quantity",
+    "task expiry and status filter",
+    "refresh retains query",
+    "390px no horizontal overflow",
+    "unresolved tasks keep warning",
+    "worker uses new MCP pages",
+    "pending work prioritized",
+    "has-more candidate list marked"
+  ]
+}

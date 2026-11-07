@@ -38,6 +38,7 @@ def seed():
         CREATE TABLE IF NOT EXISTS line(code TEXT PRIMARY KEY,receipt TEXT,article TEXT,variant TEXT,units INTEGER,unit_cost INTEGER);
         CREATE TABLE IF NOT EXISTS line_taxonomy(code TEXT PRIMARY KEY, assortment TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS claim(ticket INTEGER PRIMARY KEY,client TEXT,code TEXT UNIQUE,operation TEXT,fingerprint TEXT,stage TEXT,explanation TEXT,total INTEGER, UNIQUE(client,operation));
+        CREATE INDEX IF NOT EXISTS claim_customer_window ON claim(client,ticket DESC);
         """)
         for o in rows():
             receipt = "BUY-" + str(o["id"])
@@ -250,10 +251,69 @@ def claims(receipt: str | None = None, user=Depends(customer)):
         return [
             dict(x)
             for x in c.execute(
-                "SELECT ticket,code,receipt,article,stage,total FROM claim JOIN line USING(code) WHERE client=? AND (? IS NULL OR receipt=?)",
+                "SELECT ticket,code,receipt,article,variant,units,stage,total FROM claim JOIN line USING(code) WHERE client=? AND (? IS NULL OR receipt=?)",
                 (user, receipt, receipt),
             )
         ]
+
+
+@app.get("/claim-window")
+def claim_window(
+    phrase: str = Query(default="", max_length=80),
+    stage_group: str = "all",
+    take: int = Query(default=20, ge=1, le=50),
+    before_ticket: int | None = Query(default=None, ge=1, le=9223372036854775807),
+    receipt: str | None = None,
+    user=Depends(customer),
+):
+    if stage_group not in {"all", "todo", "progress", "done"}:
+        raise HTTPException(422, "invalid stage group")
+    tail = " FROM claim c JOIN line l ON l.code=c.code JOIN purchase p ON p.receipt=l.receipt WHERE c.client=? AND p.client=?"
+    args = [user, user]
+    if receipt:
+        tail += " AND l.receipt=?"
+        args.append(receipt)
+    if phrase.strip():
+        like = (
+            "%"
+            + phrase.strip().replace("=", "==").replace("%", "=%").replace("_", "=_")
+            + "%"
+        )
+        tail += " AND (l.article LIKE ? ESCAPE '=' OR l.receipt LIKE ? ESCAPE '=' OR CAST(c.ticket AS TEXT) LIKE ? ESCAPE '=')"
+        args += [like, like, like]
+    with store() as c:
+        c.execute("BEGIN")
+        counts = {"all": 0, "todo": 0, "progress": 0, "done": 0}
+        for row in c.execute(
+            "SELECT c.stage,COUNT(*) n" + tail + " GROUP BY c.stage", args
+        ):
+            group = "done" if row["stage"] in {"settled", "denied"} else "progress"
+            counts[group] += row["n"]
+            counts["all"] += row["n"]
+        if stage_group == "todo":
+            tail += " AND 0=1"
+        elif stage_group == "done":
+            tail += " AND c.stage IN ('settled','denied')"
+        elif stage_group == "progress":
+            tail += " AND (c.stage IS NULL OR c.stage NOT IN ('settled','denied'))"
+        if before_ticket:
+            tail += " AND c.ticket<?"
+            args.append(before_ticket)
+        records = [
+            dict(r)
+            for r in c.execute(
+                "SELECT c.ticket,c.code,l.receipt,l.article,l.variant,l.units,c.stage,c.total"
+                + tail
+                + " ORDER BY c.ticket DESC LIMIT ?",
+                [*args, take + 1],
+            )
+        ]
+    return {
+        "records": records[:take],
+        "tallies": counts,
+        "total": counts[stage_group],
+        "older_than": str(records[take - 1]["ticket"]) if len(records) > take else None,
+    }
 
 
 @app.get("/claims/{ticket}")
@@ -261,7 +321,7 @@ def claim(ticket: int, user=Depends(customer)):
     with store() as c:
         return one(
             c,
-            "SELECT ticket,code,receipt,article,stage,total FROM claim JOIN line USING(code) WHERE ticket=? AND client=?",
+            "SELECT ticket,code,receipt,article,variant,units,stage,total FROM claim JOIN line USING(code) WHERE ticket=? AND client=?",
             ticket,
             user,
         )

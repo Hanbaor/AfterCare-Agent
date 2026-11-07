@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "type": "merchant endpoint failure injected for this process; real PostgreSQL task read",
+  "action_ref": "61e32799-2a42-4a6b-af90-81d14a076fc7",
+  "found": 1,
+  "inactive_status_filter_total": 0,
+  "inactive_status_filter_matches": 1
+}

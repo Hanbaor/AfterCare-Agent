@@ -275,8 +275,23 @@ def check_return_eligibility(order_item_ref: Ref) -> Result:
 
 
 @tool()
+def search_after_sales_records(
+    kind: Literal["applications", "tasks"] = "applications",
+    keyword: Annotated[str, Field(max_length=80)] = "",
+    status: Literal["all", "todo", "progress", "done"] = "all",
+    cursor: Annotated[str, Field(max_length=1024)] | None = None,
+    limit: Annotated[int, Field(ge=1, le=50)] = 10,
+    order_ref: Ref | None = None,
+) -> Result:
+    """全量分页查询本人的商城申请或办理任务。applications 为商家已登记记录，tasks 含待确认、未决及结束的方案。按商品/编号筛选；next_cursor 续查，不把申请状态当退款到账。"""
+    from .after_sales_query import page
+
+    return page(current.get(), kind, keyword, status, cursor, limit, order_ref)
+
+
+@tool()
 def list_after_sales(order_ref: Ref | None = None) -> Result:
-    """返回我的真实申请以及尚未结束的行动。"""
+    """兼容近期快照：最多100条商城申请和50条未决行动。全量筛选/分页请使用 search_after_sales_records。"""
     s = current.get()
     if order_ref and s.shop == "mall" and not order_ref.isdecimal():
         order_ref = Shop(s).order(order_ref)["order_ref"]

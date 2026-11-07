@@ -18,6 +18,21 @@ export function TrackingChoices({
           <span className="tracking-number">{index + 1}</span>
           <div>
             <b>{item.title}</b>
+            {(item.sku || item.quantity != null) && (
+              <p>
+                {[item.sku, item.quantity != null ? item.quantity + " 件" : ""]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+            <small>
+              {item.kind === "application_status"
+                ? "申请 " + item.record_ref
+                : "方案 " + item.record_ref.slice(0, 8).toUpperCase()}
+              {item.created && (
+                <> · {new Date(item.created).toLocaleDateString("zh-CN")}</>
+              )}
+            </small>
             <p>
               {item.status}
               {item.amount_cents != null && (
@@ -37,8 +52,19 @@ export function TrackingChoices({
           </button>
         </article>
       ))}
-      {!data.items.length && <p>本次没有找到已有申请。</p>}
-      {data.has_more && <p>这里先列出近期 10 条，可到售后记录继续查看。</p>}
+      {!data.items.length && (
+        <p>
+          {data.partial
+            ? "部分记录暂时未能读取，请稍后再查。"
+            : "本次没有找到已有申请或未完成的方案。"}
+        </p>
+      )}
+      {data.partial && !!data.items.length && (
+        <p role="status">另有部分记录暂时未能读取，下面不是完整查询结果。</p>
+      )}
+      {data.has_more && (
+        <p>先展示待确认、处理中及部分已登记的记录，可到售后记录继续查看。</p>
+      )}
       <a href="/returns">打开我的售后记录 →</a>
     </div>
   );

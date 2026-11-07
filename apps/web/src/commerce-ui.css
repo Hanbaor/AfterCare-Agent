@@ -1971,3 +1971,19 @@ button:disabled {
     font-size: 12px;
   }
 }
+
+.sales-sources { display:flex; gap:.6rem; flex-wrap:wrap; margin:1rem 0; }
+.sales-sources button,.sales-sources a { border:1px solid #e3e6eb; border-radius:.4rem; padding:.7rem 1rem; background:white; color:#556071; font-size:.85rem; text-decoration:none; }
+.sales-sources button[aria-pressed="true"] { border-color:#ed4b2b; background:#fff3ee; color:#c93419; font-weight:600; }
+.sales-sources a { margin-left:auto; }
+.sales-source-note { margin:0; padding:1rem 1.2rem .4rem; color:#747d8c; font-size:.78rem; line-height:1.7; }
+.sales-page-summary { padding:.8rem 1rem; color:#78818d; font-size:.75rem; }
+.sales-load-more { display:block; width:calc(100% - 2rem); margin:0 1rem 1rem; border:1px solid #dfe4eb; border-radius:.4rem; background:white; color:#4a5668; padding:.75rem; }
+@media(max-width:640px) {
+  .sales-sources {gap:.4rem;}
+  .sales-sources button,.sales-sources a {padding:.6rem .65rem;font-size:.75rem;}
+  .sales-source-note {padding:.75rem .8rem .25rem;font-size:.72rem;}
+  .care-search button {flex-shrink:0;}
+}
+
+.sales-record-meta { display:grid; gap:.3rem; min-width:0; overflow-wrap:anywhere; padding-right:.65rem; }
