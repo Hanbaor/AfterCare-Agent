@@ -41,6 +41,22 @@ def card(product):
     }
 
 
+def product_specs(data):
+    # Option lists describe possible inputs, not facts about this product.
+    names = {
+        row["id"]: row.get("name")
+        for row in data.get("productAttributeList", [])
+        if row.get("type") == 1
+    }
+    result = []
+    for value in data.get("productAttributeValueList", []):
+        name = names.get(value.get("productAttributeId"))
+        text = value.get("value")
+        if name and isinstance(text, str) and text.strip():
+            result.append({"name": name, "value": text.strip()})
+    return result
+
+
 def published(product):
     return (
         product
@@ -111,6 +127,8 @@ async def detail(product_id: int):
         raise HTTPException(404, "商品不存在或已下架")
     return {
         **card(p),
+        "brand": p.get("brandName") or None,
+        "specifications": product_specs(data),
         "variants": [
             {
                 "sku": s["skuCode"],

@@ -5,7 +5,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 import httpx
 from .contracts import BusinessError
-from .storefront import BRAND, card, published, variant_label
+from .storefront import BRAND, card, published, variant_label, product_specs
 
 
 def supported(s):
@@ -68,6 +68,8 @@ def detail(s, product_id):
     available = [v for v in variants if v["stock"] > 0]
     return {
         **card(product),
+        "brand": product.get("brandName") or None,
+        "specifications": product_specs(data),
         "url": f"/products/{product_id}",
         "variants": variants,
         "available": bool(available),

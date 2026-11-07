@@ -1,0 +1,54 @@
+{
+  "status": "passed",
+  "mode": "actual UI + worker + MCP + merchant; fresh experience member",
+  "turns": [
+    {
+      "input": "推荐50元以内的鼠标",
+      "reply": "商城客服\n20:20\n\n我查了商城当前在售规格，以下商品可以打开详情核对（按价格排序）：\n\n鼠标 · 日常系列 015：¥30.49 起，可售规格 石墨黑、银灰、白色。\n\n鼠标 · 暮光系列 023：¥33.29 起，可售规格 石墨黑、银灰、白色。\n\n鼠标 · 日常系列 030：¥36.09 起，可售规格 石墨黑、银灰、白色。\n\n鼠标 · 暮光系列 038：¥38.89 起，可售规格 石墨黑、银灰、白色。\n\n这些是当前可购买的候选，性能和用途只以商品实际维护的参数为准。\n\n价格与库存以选规格和结算时重新核对的结果为准。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    },
+    {
+      "input": "第二款是什么牌子的？",
+      "reply": "商城客服\n20:20\n\n鼠标 · 暮光系列 023，商城登记的品牌是「拾物」。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    },
+    {
+      "input": "这款有白色吗？",
+      "reply": "商城客服\n20:20\n\n鼠标 · 暮光系列 023 的「白色」是 ¥35.29，目前有货。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    },
+    {
+      "input": "多少钱？",
+      "reply": "商城客服\n20:20\n\n鼠标 · 暮光系列 023 的「白色」是 ¥35.29，目前有货。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    },
+    {
+      "input": "那第一款呢？",
+      "reply": "商城客服\n20:20\n\n鼠标 · 日常系列 015 的「白色」是 ¥32.49，目前有货。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    },
+    {
+      "input": "那第二款呢？",
+      "reply": "商城客服\n20:20\n\n鼠标 · 暮光系列 023 的「白色」是 ¥35.29，目前有货。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    },
+    {
+      "input": "那就来两件",
+      "reply": "商城客服\n20:20\n\n已带入 鼠标 · 暮光系列 023 的白色，数量 2 件。请在卡片核对后确认加入，处理结果会更新在这张卡片上。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    },
+    {
+      "input": "这款支持蓝牙吗？",
+      "reply": "商城客服\n20:20\n\n鼠标 · 暮光系列 023 的商城资料还没有提供能回答这个问题的参数，因此暂时不能确认。需要的话，我可以把这件商品和你的问题一起转给人工核实。\n\n这条回复有帮助吗？\n有帮助\n没解决"
+    }
+  ],
+  "chat": "c302618c-afae-490f-bc5e-e16908ce50ab",
+  "first": 4002877,
+  "second": 4004317,
+  "sku": "SC1-S-12953",
+  "model_attempts": 0,
+  "checks": [
+    "ordinal follows displayed catalogue",
+    "brand comes from merchant",
+    "colour price follow-up stays on chosen SKU",
+    "original candidate order survives detail reads",
+    "focus and question survive reload",
+    "preview carries colour and quantity",
+    "no cart mutation until customer confirmation",
+    "actual merchant cart has chosen SKU twice",
+    "unsupported Bluetooth not invented"
+  ]
+}

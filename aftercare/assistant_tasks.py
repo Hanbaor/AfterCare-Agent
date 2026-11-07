@@ -7,40 +7,14 @@ from .cart_dialogue import handle as handle_cart
 from .tracking_dialogue import handle as handle_tracking, wants_tracking
 
 
-def candidates(st):
-    if st.get("active_products") is not None:
-        return st["active_products"]
-    facts = st.get("evidence", {})
-    for name in ("compare_products", "search_products", "get_product"):
-        value = facts.get(name, {})
-        if value.get("ok") and value.get("data"):
-            data = value["data"]
-            return data.get("items") or ([data] if data.get("id") else [])
-    return []
-
-
-def references(text, items):
-    explicit = list(
-        dict.fromkeys(int(v) for v in re.findall(r"商品\s*(\d{1,12})", text))
-    )
-    if explicit:
-        return explicit
-    if re.search(r"前[两2]款|前[两2]个", text):
-        return [p["id"] for p in items[:2]]
-    numbers = []
-    for raw in re.findall(r"第([一二三四五六123456])(?:个|款|件)?", text):
-        idx = int(raw) - 1 if raw.isdecimal() else "一二三四五六".index(raw)
-        if idx >= len(items):
-            return []
-        if items[idx]["id"] not in numbers:
-            numbers.append(items[idx]["id"])
-    if numbers:
-        return numbers
-    if len(items) == 1 and re.search(r"这|它|加入|放入", text):
-        return [items[0]["id"]]
-    if len(items) == 2 and re.search(r"这[两2]款|这[两2]个", text):
-        return [p["id"] for p in items]
-    return []
+from .product_context import (
+    candidates,
+    references,
+    color_hint,
+    addition_request,
+    requested_quantity,
+)
+from .product_dialogue import handle as handle_product, answer as product_answer
 
 
 def reply_for(name, result):
@@ -76,11 +50,13 @@ def reply_for(name, result):
         )
         return "\n\n".join(lines)
     if name == "prepare_cart_addition":
-        return (
-            "已为 "
-            + d["product"]["name"]
-            + " 打开了购物车核对卡。请在卡片中选择规格和数量，核对后确认加入；操作进度以卡片中的商城回执为准。"
+        chosen = next(
+            (v for v in d["product"]["variants"] if v["sku"] == d.get("suggested_sku")),
+            None,
         )
+        if chosen:
+            return f"已带入 {d['product']['name']} 的{chosen['label']}，数量 {d['quantity']} 件。请在卡片核对后确认加入，处理结果会更新在这张卡片上。"
+        return f"已为 {d['product']['name']} 打开购物车核对卡，请选择规格和数量后确认加入；处理结果会更新在这张卡片上。"
     if name == "get_cart":
         if not d["lines"]:
             return (
@@ -175,8 +151,11 @@ async def handle(job, st, s, selected, read_tool):
         cart_result = await handle_cart(job, st, s, read_tool)
         if cart_result is not None:
             return cart_result
+    product_result = await handle_product(job, st, s, read_tool)
+    if product_result is not None:
+        return product_result
     items = candidates(st)
-    ids = references(text, items)
+    ids = references(text, items, st.get("focused_product"))
     name, args, topic = None, {}, None
     specific_reply = None
     if not hint and re.search(
@@ -226,23 +205,31 @@ async def handle(job, st, s, selected, read_tool):
                 "item_handled": True,
             }
         name, args, topic = "compare_products", {"product_ids": ids}, "shopping"
-    elif re.search(r"(?:加|放入|加入).{0,8}购物车", text):
+    elif addition_request(text) or re.search(r"(?:加|放入|加入).{0,8}购物车", text):
         if re.search(r"不要|不用|不想|取消", text):
             return {
                 "reply": "好的，暂时不加入购物车。你可以继续比较或查看商品。",
                 "item_handled": True,
             }
+        if (
+            not ids
+            and st.get("focused_product")
+            and not re.search(r"第[一二三四五六七八九十1-9]|这些|全部", text)
+        ):
+            ids = [st["focused_product"]["id"]]
         if len(ids) != 1:
             return {
-                "reply": "请先在商品卡上点“加入购物车”，选择要加入的具体商品和规格。",
+                "reply": "你想加入哪一款？可以说商品卡上的序号，或点对应的“加入购物车”，然后核对规格。",
                 "item_handled": True,
             }
-        quantity = re.search(r"(\d{1,2})\s*(?:件|个)", text)
         name, args, topic = (
             "prepare_cart_addition",
             {
                 "product_id": ids[0],
-                "quantity": int(quantity.group(1)) if quantity else 1,
+                "quantity": requested_quantity(text),
+                "variant_hint": color_hint(text)
+                or (st.get("product_question") or {}).get("variant")
+                or None,
             },
             "shopping",
         )
@@ -339,28 +326,34 @@ async def handle(job, st, s, selected, read_tool):
     reply = (
         reply_for(name, result)
         if name != "get_product" or not result.get("ok")
-        else "已查询该商品，规格与库存见商品卡；尚未提供的性能参数不能推断。"
+        else product_answer(result["data"], {"kind": "summary"})
     )
     if specific_reply and result.get("ok"):
         reply = specific_reply
     active = st.get("active_products")
+    focus = st.get("focused_product")
     if name in ("compare_products", "get_product", "prepare_cart_addition"):
         d = result.get("data") or {}
-        active = (
-            d.get("items", [])
-            if name == "compare_products"
-            else [d.get("product")]
-            if name == "prepare_cart_addition" and result.get("ok")
-            else [d]
-            if result.get("ok")
-            else []
-        )
+        if name == "compare_products" and result.get("ok"):
+            active = d["items"]
+            focus = None
+        elif result.get("ok"):
+            p = d["product"] if name == "prepare_cart_addition" else d
+            focus = {"id": p["id"], "name": p["name"]}
+            if not active:
+                active = [p]
+        else:
+            focus = None
     with db() as c:
         emit(
             c,
             s,
             "conversation_mode",
-            {"topic": topic or "service", "reason": name},
+            {
+                "topic": topic or "service",
+                "reason": name,
+                "product": focus if topic in {"shopping", "cart"} else None,
+            },
             job["chat"],
         )
     return {
@@ -370,6 +363,10 @@ async def handle(job, st, s, selected, read_tool):
         else st.get("selection_released", False),
         "observed": fresh,
         "active_products": active,
+        "focused_product": focus,
+        "product_question": {}
+        if hint and hint.get("kind") in {"product_detail", "cart_preview"}
+        else st.get("product_question", {}),
         "evidence": {**st.get("evidence", {}), **fresh},
         "reply": reply,
         "item_handled": True,

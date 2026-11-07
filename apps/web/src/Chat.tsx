@@ -1,5 +1,9 @@
 import { ChatServiceCase } from "./ChatServiceCase";
-import { TrackingChoices, TrackingStatus, type TrackingIntent } from "./TrackingCards";
+import {
+  TrackingChoices,
+  TrackingStatus,
+  type TrackingIntent,
+} from "./TrackingCards";
 import { PolicyScope } from "./PolicyScope";
 import { SignalMark } from "./Stage";
 import { ShopIcon } from "./ShopNav";
@@ -152,8 +156,17 @@ export function Chat({
     [reconnecting, Z] = useState(false),
     [waiting, W] = useState(false),
     [attached, A] = useState(true);
-  const cartUpdate = events.filter(e => e.kind === "tool" && e.body.result?.ok && ["apply_cart_command", "get_cart_command"].includes(e.body.name)).at(-1)?.id;
-  useEffect(() => { if (cartUpdate) window.dispatchEvent(new Event("bag-change")); }, [cartUpdate]);
+  const cartUpdate = events
+    .filter(
+      (e) =>
+        e.kind === "tool" &&
+        e.body.result?.ok &&
+        ["apply_cart_command", "get_cart_command"].includes(e.body.name),
+    )
+    .at(-1)?.id;
+  useEffect(() => {
+    if (cartUpdate) window.dispatchEvent(new Event("bag-change"));
+  }, [cartUpdate]);
   const [drafting, setDrafting] = useState(false),
     [reasonCode, reasonTo] = useState("QUALITY");
   const contentFeed = useRef<HTMLDivElement>(null);
@@ -255,10 +268,19 @@ export function Chat({
       active = false;
     };
   }, [chat]);
-  const mode = [...events].reverse().find((e) => e.kind === "conversation_mode")
-    ?.body.topic;
+  const lastMode = [...events]
+    .reverse()
+    .find((e) => e.kind === "conversation_mode")?.body;
+  const mode = lastMode?.topic;
+  const shoppingFocus = ["shopping", "cart"].includes(mode)
+    ? lastMode?.product
+    : null;
   const ctx =
-    selectedContext && attached && mode !== "shopping" && mode !== "general" && mode !== "tracking"
+    selectedContext &&
+    attached &&
+    mode !== "shopping" &&
+    mode !== "general" &&
+    mode !== "tracking"
       ? selectedContext
       : undefined;
   const label = ctx
@@ -272,9 +294,16 @@ export function Chat({
     : "";
   async function send(
     text = msg,
-    customerIntent?: { kind: string; product_ids: number[]; quantity?: number } | TrackingIntent,
+    customerIntent?:
+      | { kind: string; product_ids: number[]; quantity?: number }
+      | TrackingIntent,
   ) {
-    if (!text.trim() || busy || (!customerIntent && !drafting && !me.model_ready)) return;
+    if (
+      !text.trim() ||
+      busy ||
+      (!customerIntent && !drafting && !me.model_ready)
+    )
+      return;
     following.current = true;
     B(true);
     E("");
@@ -381,6 +410,13 @@ export function Chat({
           {ctx?.order?.startsWith("SW") && (
             <small>订单尾号 {ctx.order.slice(-8).toUpperCase()}</small>
           )}
+        </div>
+      )}
+      {!label && shoppingFocus && (
+        <div className="context-chip product-context-chip">
+          <small>正在咨询</small>
+          <b>{shoppingFocus.name}</b>
+          <a href={"/products/" + shoppingFocus.id}>商品详情</a>
         </div>
       )}
       {picking && (
@@ -493,22 +529,33 @@ export function Chat({
               return (
                 <div key={e.id} className="conversation-mode" role="status">
                   {e.body.topic === "shopping"
-                    ? "商品选购"
+                    ? e.body.product
+                      ? "正在咨询 · " + e.body.product.name
+                      : "商品选购"
                     : e.body.topic === "tracking"
                       ? "正在查询售后进度"
-                    : e.body.topic === "cart"
-                      ? "购物车服务"
-                    : e.body.reason === "return_cancelled"
-                      ? "已停止本次退货办理"
-                      : e.body.reason === "get_shop_capabilities"
-                        ? "服务能力与办理方式"
-                        : e.body.topic === "service"
-                          ? "正在跟进人工服务"
-                          : "正在核对订单服务"}
+                      : e.body.topic === "cart"
+                        ? "购物车服务"
+                        : e.body.reason === "return_cancelled"
+                          ? "已停止本次退货办理"
+                          : e.body.reason === "get_shop_capabilities"
+                            ? "服务能力与办理方式"
+                            : e.body.topic === "service"
+                              ? "正在跟进人工服务"
+                              : "正在核对订单服务"}
                 </div>
               );
             if (e.kind === "after_sales_choices")
-              return <TrackingChoices key={e.id} data={e.body} onChoose={(label,intent)=>{ requestId.current=""; void send(label,intent); }} />;
+              return (
+                <TrackingChoices
+                  key={e.id}
+                  data={e.body}
+                  onChoose={(label, intent) => {
+                    requestId.current = "";
+                    void send(label, intent);
+                  }}
+                />
+              );
             if (e.kind === "after_sales_status")
               return <TrackingStatus key={e.id} data={e.body} />;
             if (e.kind === "service_entry")
@@ -538,10 +585,22 @@ export function Chat({
                 );
               if (e.body.name === "compare_products")
                 return <ComparisonCard key={e.id} data={d} />;
-              if (e.body.name === "apply_cart_command" || e.body.name === "get_cart_command")
+              if (
+                e.body.name === "apply_cart_command" ||
+                e.body.name === "get_cart_command"
+              )
                 return <CartCommandResult key={e.id} data={d} />;
               if (e.body.name === "get_cart") {
-                const superseded = e.body.job_id && events.some(later => later.id > e.id && later.body.job_id === e.body.job_id && later.body.name === "apply_cart_command" && later.body.result?.ok && later.body.result.data.state === "APPLIED");
+                const superseded =
+                  e.body.job_id &&
+                  events.some(
+                    (later) =>
+                      later.id > e.id &&
+                      later.body.job_id === e.body.job_id &&
+                      later.body.name === "apply_cart_command" &&
+                      later.body.result?.ok &&
+                      later.body.result.data.state === "APPLIED",
+                  );
                 return superseded ? null : <CartSummary key={e.id} data={d} />;
               }
               if (e.body.name === "prepare_cart_addition")
@@ -568,7 +627,11 @@ export function Chat({
             }
             if (
               e.kind === "tool" &&
-              ["search_products", "get_product", "browse_shopping_ideas"].includes(e.body.name) &&
+              [
+                "search_products",
+                "get_product",
+                "browse_shopping_ideas",
+              ].includes(e.body.name) &&
               e.body.result?.ok
             )
               return (
@@ -670,9 +733,24 @@ export function Chat({
               ].includes(e.body.name) &&
               d?.ticket_ref
             )
-              return events.some(later=>later.id>e.id && later.kind==="tool" && later.body.result?.ok && later.body.result.data?.ticket_ref===d.ticket_ref &&
-                ["create_handoff","create_service_request","prepare_return_application"].includes(later.body.name)) ? null :
-                <ChatServiceCase key={"case-"+d.ticket_ref} api={api} ticket={d.ticket_ref} />;
+              return events.some(
+                (later) =>
+                  later.id > e.id &&
+                  later.kind === "tool" &&
+                  later.body.result?.ok &&
+                  later.body.result.data?.ticket_ref === d.ticket_ref &&
+                  [
+                    "create_handoff",
+                    "create_service_request",
+                    "prepare_return_application",
+                  ].includes(later.body.name),
+              ) ? null : (
+                <ChatServiceCase
+                  key={"case-" + d.ticket_ref}
+                  api={api}
+                  ticket={d.ticket_ref}
+                />
+              );
             if (e.body.name === "check_return_eligibility" && d)
               return (
                 <div className="quote-card" key={e.id}>
@@ -693,7 +771,12 @@ export function Chat({
               Array.isArray(d)
             ) {
               const signature = JSON.stringify(
-                d.map((p) => [p.clause, p.version, p.content_hash, p.applicability]),
+                d.map((p) => [
+                  p.clause,
+                  p.version,
+                  p.content_hash,
+                  p.applicability,
+                ]),
               );
               if (shownPolicies.has(signature)) return null;
               shownPolicies.add(signature);

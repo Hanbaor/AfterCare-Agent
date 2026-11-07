@@ -77,6 +77,8 @@ class State(TypedDict, total=False):
     shopping: dict
     selection_released: bool
     active_products: list
+    focused_product: dict | None
+    product_question: dict
 
 
 class ModelRateLimited(RuntimeError):
@@ -498,6 +500,7 @@ async def run(job, variant="full"):
                                 "product_ids",
                                 "quantity",
                                 "max_price_cents",
+                                "variant_hint",
                                 "command_ref",
                                 "limit",
                             }
@@ -682,6 +685,11 @@ async def run(job, variant="full"):
                 system += "\n本案已核实的引用与最近工具结果：" + json.dumps(
                     compact_evidence(st.get("evidence", {})), ensure_ascii=False
                 )
+            if variant == "full" and st.get("focused_product"):
+                system += (
+                    "\n当前顾客正在咨询的在售商品引用（需通过 get_product 刷新事实）："
+                    + json.dumps(st["focused_product"], ensure_ascii=False)
+                )
             if selected:
                 system += "\n本会话固定在顾客选中的商品。直接使用本轮 check_return_eligibility 的名称、规格、数量、资格及金额回答，并结合检索条款。顾客可以直接描述问题，不用重复订单号。不要在回复中展示内部 ID。"
             msg = await completion(
@@ -778,6 +786,7 @@ async def run(job, variant="full"):
             observed = dict(st.get("observed", {}))
             count = st["tools_used"]
             active_products = st.get("active_products")
+            focused_product = st.get("focused_product")
             for call in st["calls"]:
                 name = call["function"]["name"]
                 if count >= 16 or time.monotonic() - start >= 180:
@@ -938,22 +947,20 @@ async def run(job, variant="full"):
                     "browse_shopping_ideas",
                     "get_product",
                     "prepare_cart_addition",
-                ):
-                    d = value.get("data") or {}
-                    active_products = (
-                        d.get("items", [])
-                        if name
-                        in (
-                            "search_products",
-                            "compare_products",
-                            "browse_shopping_ideas",
-                        )
-                        else [d.get("product")]
-                        if name == "prepare_cart_addition" and value.get("ok")
-                        else [d]
-                        if value.get("ok")
-                        else []
-                    )
+                ) and value.get("ok"):
+                    d = value["data"]
+                    if name in (
+                        "search_products",
+                        "compare_products",
+                        "browse_shopping_ideas",
+                    ):
+                        active_products = d.get("items", [])
+                        focused_product = None
+                    else:
+                        p = d["product"] if name == "prepare_cart_addition" else d
+                        focused_product = {"id": p["id"], "name": p["name"]}
+                        if not active_products:
+                            active_products = [p]
                 if variant == "full":
                     facts[name] = value
                     observed[name] = value
@@ -968,6 +975,7 @@ async def run(job, variant="full"):
                 "messages": msgs,
                 "tools_used": count,
                 "active_products": active_products,
+                "focused_product": focused_product,
                 "evidence": facts,
                 "observed": observed,
             }
@@ -1129,6 +1137,15 @@ async def run(job, variant="full"):
                     "topic": "shopping",
                     "selection_released": True,
                     "observed": fresh,
+                    "focused_product": {
+                        "id": value["data"]["id"],
+                        "name": value["data"]["name"],
+                    }
+                    if value.get("ok")
+                    else None,
+                    "product_question": {},
+                    "active_products": st.get("active_products")
+                    or ([value["data"]] if value.get("ok") else []),
                     "evidence": {**evidence, **fresh},
                     "reply": grounded_reply(
                         "暂时无法核实这个商品，可能已下架或不属于当前商城。", fresh
@@ -1206,6 +1223,8 @@ async def run(job, variant="full"):
                         or {}
                     ).get("items", []),
                     "shopping": request,
+                    "focused_product": None,
+                    "product_question": {},
                     "cart_pending": {},
                     "observed": fresh,
                     "evidence": {**evidence, **fresh},
@@ -1429,6 +1448,8 @@ async def run(job, variant="full"):
             "shopping": snap.values.get("shopping", {}),
             "selection_released": snap.values.get("selection_released", False),
             "active_products": snap.values.get("active_products"),
+            "focused_product": snap.values.get("focused_product"),
+            "product_question": snap.values.get("product_question", {}),
             "item_handled": False,
             "resume_ref": pending_ref
             if not job.get("draft_reason_code")

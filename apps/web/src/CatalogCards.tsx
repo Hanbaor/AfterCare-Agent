@@ -24,17 +24,23 @@ export function CatalogCards({
       {!items.length ? (
         <p>本次没有可展示的在售商品，可换个名称或预算再查。</p>
       ) : (
-        items.map((p: Row) => (
+        items.map((p: Row, index: number) => (
           <article className="catalog-chat-card" key={p.id}>
             <a href={p.url}>
               <Art name={p.name} />
             </a>
             <div>
+              {items.length > 1 && (
+                <span className="catalog-position">第 {index + 1} 款</span>
+              )}
               <a href={p.url}>
                 <strong>{p.name}</strong>
               </a>
+              {p.brand && (
+                <small className="catalog-brand">品牌 · {p.brand}</small>
+              )}
               <b>
-                {money(p.price_cents)}
+                {p.price_cents == null ? "暂无可售规格" : money(p.price_cents)}
                 {(p.matching_variants || p.variants)?.length > 1 ? " 起" : ""}
               </b>
               <small>
@@ -90,6 +96,15 @@ export function CatalogCards({
             </footer>
           </article>
         ))
+      )}
+      {result.id && (
+        <div className="product-followups" aria-label="继续问此商品">
+          {["有哪些颜色？", "什么牌子的？", "还有货吗？"].map((question) => (
+            <button key={question} onClick={() => onAsk("这款" + question)}>
+              {question}
+            </button>
+          ))}
+        </div>
       )}
       {items.length > 1 && (
         <button

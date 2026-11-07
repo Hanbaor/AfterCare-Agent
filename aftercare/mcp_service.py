@@ -195,9 +195,10 @@ def get_cart_command(command_ref: UUID) -> Result:
 def prepare_cart_addition(
     product_id: Annotated[int, Field(gt=0)],
     quantity: Annotated[int, Field(ge=1, le=99)] = 1,
+    variant_hint: Annotated[str, Field(min_length=1, max_length=80)] | None = None,
 ) -> Result:
     """返回加入购物车的商品规格核对卡。仅准备选项，必须由顾客网页选择并确认；本工具不写购物车。"""
-    return assistance.cart_preview(current.get(), product_id, quantity)
+    return assistance.cart_preview(current.get(), product_id, quantity, variant_hint)
 
 
 @tool()

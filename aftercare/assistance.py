@@ -17,6 +17,11 @@ def compare(s, product_ids):
     )
     rows = [
         {
+            "label": "品牌",
+            "values": [p.get("brand") or "未提供" for p in items],
+            "kind": "text",
+        },
+        {
             "label": "当前有货最低价",
             "values": [p["price_cents"] for p in items],
             "kind": "money",
@@ -34,6 +39,26 @@ def compare(s, product_ids):
             "kind": "text",
         },
     ]
+    for spec_name in dict.fromkeys(
+        v["name"] for p in items for v in p.get("specifications", [])
+    ):
+        rows.append(
+            {
+                "label": spec_name,
+                "values": [
+                    next(
+                        (
+                            v["value"]
+                            for v in p.get("specifications", [])
+                            if v["name"] == spec_name
+                        ),
+                        "未提供",
+                    )
+                    for p in items
+                ],
+                "kind": "text",
+            }
+        )
     for key in keys:
         rows.append(
             {
@@ -75,11 +100,18 @@ def cart(s):
     }
 
 
-def cart_preview(s, product_id, quantity=1):
+def cart_preview(s, product_id, quantity=1, variant_hint=None):
+    from .product_context import matching_variants
+
     product = catalog.detail(s, product_id)
+    matches = (
+        matching_variants(product["variants"], variant_hint) if variant_hint else []
+    )
     return {
         "product": product,
         "quantity": quantity,
+        "suggested_sku": matches[0]["sku"] if len(matches) == 1 else None,
+        "variant_hint": variant_hint,
         "requires_customer_selection": True,
         "note": "请顾客选择具体规格并点击确认加入购物车。尚未修改购物车，也没有下单。",
     }

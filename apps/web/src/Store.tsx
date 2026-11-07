@@ -15,6 +15,8 @@ type Product = {
   id: number;
   name: string;
   category: string;
+  brand?: string;
+  specifications?: { name: string; value: string }[];
   price_cents: number | null;
   variants?: {
     sku: string;
@@ -535,6 +537,27 @@ export function ProductPage({
             </button>
             <a href="/orders">已买过？查看我的订单 →</a>
           </div>
+          <details className="shop-info product-specifications" open>
+            <summary>商品信息</summary>
+            <dl>
+              {p.brand && (
+                <>
+                  <dt>品牌</dt>
+                  <dd>{p.brand}</dd>
+                </>
+              )}
+              <dt>类别</dt>
+              <dd>{p.category}</dd>
+              <dt>规格</dt>
+              <dd>{p.variants?.map((v) => v.label || v.sku).join(" / ")}</dd>
+              {(p.specifications || []).map((spec) => (
+                <div key={spec.name}>
+                  <dt>{spec.name}</dt>
+                  <dd>{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
           <details className="shop-info" open>
             <summary>交付方式</summary>
             <p>

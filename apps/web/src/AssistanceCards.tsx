@@ -14,8 +14,9 @@ export function ComparisonCard({ data }: { data: Row }) {
           <thead>
             <tr>
               <th>比较项</th>
-              {data.items.map((p: Row) => (
+              {data.items.map((p: Row, i: number) => (
                 <th key={p.id}>
+                  <small>第 {i + 1} 款</small>
                   <a href={p.url}>{p.name}</a>
                 </th>
               ))}
@@ -95,7 +96,13 @@ export function CartAddition({
 }) {
   const p = data.product,
     slot = "cart-assistance:" + me.owner + ":" + me.shop + ":" + eventId;
-  const [sku, S] = useState(p.variants.length === 1 ? p.variants[0].sku : ""),
+  const [sku, S] = useState(
+      p.variants.some((v: Row) => v.sku === data.suggested_sku)
+        ? data.suggested_sku
+        : p.variants.length === 1
+          ? p.variants[0].sku
+          : "",
+    ),
     [qty, Q] = useState(data.quantity || 1),
     [error, E] = useState(""),
     [busy, B] = useState(false);
@@ -118,18 +125,28 @@ export function CartAddition({
   function accept(outcome: Row, intent?: Row) {
     if (outcome.state !== "APPLIED") return false;
     const edit = outcome.receipt.changes[0];
-    const current = outcome.cart.lines.find((l: Row) => l.sku === edit.sku)?.quantity || 0;
-    persist({ ...intent, state: "done", operation: outcome.receipt.operation, receipt: outcome.receipt });
+    const current =
+      outcome.cart.lines.find((l: Row) => l.sku === edit.sku)?.quantity || 0;
+    persist({
+      ...intent,
+      state: "done",
+      operation: outcome.receipt.operation,
+      receipt: outcome.receipt,
+    });
     E("");
-    N("商城已确认此前的加入操作（加入后 " + edit.quantity + " 件）。本次核对该规格" +
-      (current ? "为 " + current + " 件。" : "已不在购物车中。"));
+    N(
+      "商城已确认此前的加入操作（加入后 " +
+        edit.quantity +
+        " 件）。本次核对该规格" +
+        (current ? "为 " + current + " 件。" : "已不在购物车中。"),
+    );
     return true;
   }
   async function recover(intent?: Row) {
     const outcome = await api("shopping/cart-commands/event/" + eventId);
     if (accept(outcome, intent)) return;
     if (outcome.state === "CONFLICT") {
-      persist({state:"conflict", operation:outcome.operation});
+      persist({ state: "conflict", operation: outcome.operation });
       N(outcome.message);
       return;
     }
@@ -140,12 +157,17 @@ export function CartAddition({
       }
       return;
     }
-    if (outcome.state === "PENDING") persist({ ...intent, operation: outcome.operation, state:"pending" });
+    if (outcome.state === "PENDING")
+      persist({ ...intent, operation: outcome.operation, state: "pending" });
     N("原操作尚未取得成功回执，请稍后再核对。不要重复添加。");
   }
   useEffect(() => {
-    void recover().catch(() => E("暂时无法读取原操作记录，请重新查询后再操作。")).finally(() => setChecking(false));
-    const refresh = () => { void recover().catch(() => E("暂时无法核对最新购物车，请稍后重试。")); };
+    void recover()
+      .catch(() => E("暂时无法读取原操作记录，请重新查询后再操作。"))
+      .finally(() => setChecking(false));
+    const refresh = () => {
+      void recover().catch(() => E("暂时无法核对最新购物车，请稍后重试。"));
+    };
     window.addEventListener("bag-change", refresh);
     return () => window.removeEventListener("bag-change", refresh);
   }, []);
@@ -185,7 +207,11 @@ export function CartAddition({
     busyRef.current = true;
     B(true);
     E("");
-    const intent: Row = { ...review, operation: crypto.randomUUID(), state: "pending" };
+    const intent: Row = {
+      ...review,
+      operation: crypto.randomUUID(),
+      state: "pending",
+    };
     persist(intent);
     try {
       const outcome = await api("shopping/cart-commands", {
@@ -219,7 +245,16 @@ export function CartAddition({
     <div className="cart-assistance">
       <h3>加入购物车</h3>
       <b>{p.name}</b>
-      {checking ? <p role="status">正在读取原操作记录…</p> : saved ? (
+      {!saved && !review && data.variant_hint && (
+        <small className="cart-variant-hint">
+          {data.suggested_sku
+            ? "已带入刚才咨询的规格，请核对后确认。"
+            : "刚才的规格描述未对应唯一选项，请在下方选择。"}
+        </small>
+      )}
+      {checking ? (
+        <p role="status">正在读取原操作记录…</p>
+      ) : saved ? (
         <div>
           <p role="status">
             {notice ||
@@ -334,15 +369,38 @@ export function ServiceOptions({
 }
 
 export function CartCommandResult({ data }: { data: Row }) {
-  if (data.state !== "APPLIED") return <div className="assistance-card" role="status">原操作结果待核对，请勿重复修改。</div>;
-  return <div className="assistance-card">
-    <small>商城操作回执 · {new Date(data.receipt.applied_at).toLocaleTimeString("zh-CN")}</small>
-    <h3>购物车已更新</h3>
-    {data.receipt.changes.map((l: Row) => <p key={l.sku}>
-      <b>{l.name} · {l.variant_label}</b>
-      <span>{l.quantity === 0 ? "已移除" : l.previous + " 件 → " + l.quantity + " 件"}</span>
-    </p>)}
-    <span>本次操作后共 {data.cart.lines.reduce((n: number, l: Row) => n + l.quantity, 0)} 件</span>
-    <a href="/bag" className="care-primary">查看当前购物车</a>
-  </div>;
+  if (data.state !== "APPLIED")
+    return (
+      <div className="assistance-card" role="status">
+        原操作结果待核对，请勿重复修改。
+      </div>
+    );
+  return (
+    <div className="assistance-card">
+      <small>
+        商城操作回执 ·{" "}
+        {new Date(data.receipt.applied_at).toLocaleTimeString("zh-CN")}
+      </small>
+      <h3>购物车已更新</h3>
+      {data.receipt.changes.map((l: Row) => (
+        <p key={l.sku}>
+          <b>
+            {l.name} · {l.variant_label}
+          </b>
+          <span>
+            {l.quantity === 0
+              ? "已移除"
+              : l.previous + " 件 → " + l.quantity + " 件"}
+          </span>
+        </p>
+      ))}
+      <span>
+        本次操作后共{" "}
+        {data.cart.lines.reduce((n: number, l: Row) => n + l.quantity, 0)} 件
+      </span>
+      <a href="/bag" className="care-primary">
+        查看当前购物车
+      </a>
+    </div>
+  );
 }
