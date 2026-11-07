@@ -4,7 +4,7 @@ import os
 from typing import Literal, Annotated
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -205,6 +205,26 @@ def own_tickets(s: Scope = Depends(customer)):
 @app.get("/api/tickets/{ref}")
 def own_ticket(ref: UUID, s: Scope = Depends(customer)):
     return service_cases.get(s, ref)
+
+
+@app.get("/api/tickets/{ref}/messages")
+def ticket_history(
+    ref: UUID,
+    before: int | None = Query(default=None, ge=1, le=9223372036854775807),
+    limit: int = Query(default=50, ge=1, le=100),
+    s: Scope = Depends(customer),
+):
+    return service_cases.messages(s, ref, before, limit)
+
+
+@app.get("/api/ops/ticket/{ref}/messages")
+def operator_ticket_history(
+    ref: UUID,
+    before: int | None = Query(default=None, ge=1, le=9223372036854775807),
+    limit: int = Query(default=50, ge=1, le=100),
+    u=Depends(operator),
+):
+    return service_cases.messages(None, ref, before, limit)
 
 
 class ServiceRequest(StrictModel):

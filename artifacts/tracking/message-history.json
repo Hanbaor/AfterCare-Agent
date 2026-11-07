@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "ticket": "62b0401e-6a48-4b32-a6ed-13aba9eefa6a",
+  "total_messages": 77,
+  "initial_window": 50,
+  "older_page": 27,
+  "unique_messages": 77,
+  "latest_operator_outside_window_visible": true,
+  "foreign_customer_denied": true
+}

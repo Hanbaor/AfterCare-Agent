@@ -42,13 +42,42 @@ def detail(c, ref, owner=None, shop=None, lock=False):
     return row
 
 
+def message_page(c, ref, before=None, limit=50):
+    if (
+        not 1 <= limit <= 100
+        or before is not None
+        and not 1 <= before <= 9223372036854775807
+    ):
+        raise BusinessError("INVALID_ARGUMENT", "请核对消息分页条件")
+    rows = c.execute(
+        "SELECT id,role,body,created FROM ticket_message WHERE ticket=%s AND (%s::bigint IS NULL OR id<%s) ORDER BY id DESC LIMIT %s",
+        (ref, before, before, limit + 1),
+    ).fetchall()
+    more = len(rows) > limit
+    visible = rows[:limit]
+    return {
+        "items": [{**r, "id": str(r["id"])} for r in reversed(visible)],
+        "next_before": str(visible[-1]["id"]) if more else None,
+    }
+
+
+def messages(s, ref, before=None, limit=50):
+    with db() as c:
+        detail(c, ref, s.owner if s else None, s.shop if s else None)
+        return message_page(c, ref, before, limit)
+
+
 def public(c, row, internal=False):
     from .attachments import metadata
 
-    messages = c.execute(
-        "SELECT id,role,body,created FROM ticket_message WHERE ticket=%s ORDER BY id LIMIT 500",
+    window = message_page(c, row["id"])
+    messages = window["items"]
+    latest = c.execute(
+        "SELECT id,role,body,created FROM ticket_message WHERE ticket=%s AND role='operator' ORDER BY id DESC LIMIT 1",
         (row["id"],),
-    ).fetchall()
+    ).fetchone()
+    if latest:
+        latest = {**latest, "id": str(latest["id"])}
     result = {
         k: row[k]
         for k in (
@@ -62,7 +91,13 @@ def public(c, row, internal=False):
             "review_decision",
         )
     }
-    result.update(ticket_ref=str(row["id"]), messages=messages, item=row["item"])
+    result.update(
+        ticket_ref=str(row["id"]),
+        messages=messages,
+        messages_before=window["next_before"],
+        latest_operator_message=latest,
+        item=row["item"],
+    )
     # Only the verified product summary is customer-facing, not operator notes or raw snapshots.
     result["product"] = row["facts"].get("product")
     result["attachments"] = metadata(c, row["id"])

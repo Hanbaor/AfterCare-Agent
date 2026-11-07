@@ -325,11 +325,16 @@ def grounded_reply(text, evidence, item_question=""):
             "IN_PROGRESS": "客服处理中",
             "RESOLVED": "处理已结束",
         }
-        replies = [
-            m["body"]
-            for m in service_detail.get("messages", [])
-            if m["role"] == "operator"
-        ]
+        latest_reply = service_detail.get("latest_operator_message")
+        replies = (
+            [latest_reply["body"]]
+            if latest_reply
+            else [
+                m["body"]
+                for m in service_detail.get("messages", [])
+                if m["role"] == "operator"
+            ]
+        )
         return (
             "工单 "
             + service_detail["ticket_ref"]

@@ -26,7 +26,7 @@ export function ChatServiceCase({ api, ticket }: { api: Api; ticket: string }) {
     <small>人工服务记录</small>
     <h3>{detail ? labels[detail.status] || "等待核对" : "服务诉求已登记"}</h3>
     {detail && <p>{detail.subject}</p>}
-    {detail?.messages.filter((m: Row)=>m.role==="operator").slice(-1).map((m: Row)=>
+    {(detail?.latest_operator_message ? [detail.latest_operator_message] : []).map((m: Row)=>
       <blockquote key={m.id}><b>客服最新回复</b><p>{m.body}</p></blockquote>)}
     <div className="assistance-actions">
       <button className="care-outline" onClick={()=>{ O(!open); if(!open) void refresh(); }}>{open ? "收起补充" : "补充说明 / 图片"}</button>

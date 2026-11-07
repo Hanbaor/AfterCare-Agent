@@ -70,6 +70,35 @@ export function Support({
   const [product, setProduct] = useState<Row | null>(null);
   const item = params.get("item");
   const [composer, showComposer] = useState(!operator && !selected);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  async function loadOlder() {
+    if (!detail?.messages_before || loadingOlder) return;
+    const selectedId = selected;
+    const cursor = detail.messages_before;
+    setLoadingOlder(true);
+    try {
+      const page = await api(
+        detailPath(selectedId) + "/messages?before=" + encodeURIComponent(cursor),
+      );
+      setDetail((current) =>
+        current?.ticket_ref === selectedId && current.messages_before === cursor
+          ? {
+              ...current,
+              messages: [
+                ...new Map(
+                  [...page.items, ...current.messages].map((m: Row) => [m.id, m]),
+                ).values(),
+              ],
+              messages_before: page.next_before,
+            }
+          : current,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
   const generation = useRef(0);
   const messageKey = useRef(crypto.randomUUID());
   const changeText = (v: string) => {
@@ -490,6 +519,7 @@ export function Support({
               )}
 
               <div className="support-thread" aria-label="服务沟通记录">
+                {detail.messages_before && <button className="care-outline" disabled={loadingOlder} onClick={()=>void loadOlder()}>{loadingOlder ? "正在读取…" : "查看更早的沟通记录"}</button>}
                 {!detail.messages.length && (
                   <div className="support-message customer">
                     <b>原始问题</b>
