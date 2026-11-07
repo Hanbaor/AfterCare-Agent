@@ -365,9 +365,19 @@ class AfterSalesIntent(StrictModel):
         return self
 
 
+class HandoffIntent(StrictModel):
+    kind: Literal["handoff_request"]
+    product_id: int | None = Field(default=None, gt=0)
+    sku: str | None = Field(default=None, min_length=1, max_length=64)
+
+
 class Message(StrictModel):
     customer_intent: (
-        Annotated[CustomerIntent | AfterSalesIntent, Field(discriminator="kind")] | None
+        Annotated[
+            CustomerIntent | AfterSalesIntent | HandoffIntent,
+            Field(discriminator="kind"),
+        ]
+        | None
     ) = None
     message: str = Field(min_length=1, max_length=1500)
     message_id: UUID

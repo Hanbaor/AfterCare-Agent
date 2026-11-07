@@ -623,3 +623,11 @@
 .chat-service-case .service-sync { display: block; color: #7b8492; font-size: .7rem; margin: .35rem 0; }
 .chat-service-case .service-new-reply { background: #eef7f0; color: #326441; border-radius: .4rem; padding: .6rem .75rem; font-size: .8rem; }
 .chat-service-case blockquote small { color: #7b8492; font-size: .7rem; }
+
+.composer-recipient { display: flex; align-items: center; gap: .6rem; justify-content: space-between; margin-bottom: .55rem; }
+.composer-recipient b { display: block; font-size: .8rem; color: #354159; }
+.composer-recipient small { display: block; font-size: .68rem; color: #7b8492; margin-top: .2rem; }
+.composer-recipient button { flex-shrink: 0; font-size: .7rem; padding: .35rem; }
+.compose .suggestions[hidden] { display: none; }
+.chat-service-case .latest-customer-note { border-top: 1px solid #e9edf1; margin-top: .8rem; padding-top: .7rem; }
+.chat-service-case .latest-customer-note > small { font-size: .7rem; color: #6d7684; }

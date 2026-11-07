@@ -156,6 +156,94 @@ export function Chat({
     [reconnecting, Z] = useState(false),
     [waiting, W] = useState(false),
     [attached, A] = useState(true);
+  const recipientSlot = storeKey + ":recipient";
+  const pendingSlot = storeKey + ":pending-service-message";
+  const [recipient, setRecipient] = useState<string | null>(() =>
+    sessionStorage.getItem(recipientSlot),
+  );
+  const staffPending = useRef<{
+    ticket: string;
+    message: string;
+    message_id: string;
+  } | null>(
+    (() => {
+      try {
+        return JSON.parse(sessionStorage.getItem(pendingSlot) || "null");
+      } catch {
+        return null;
+      }
+    })(),
+  );
+  const [staffUncertain, setStaffUncertain] = useState(!!staffPending.current);
+  const handoffRequested = useRef(false);
+  useEffect(() => {
+    if (staffPending.current) {
+      setRecipient(staffPending.current.ticket);
+      M(staffPending.current.message);
+    }
+  }, []);
+  function speakToStaff(ticket: string) {
+    if (
+      busy ||
+      (staffPending.current && staffPending.current.ticket !== ticket)
+    ) {
+      E("上一条留言仍在核对，请先处理原留言再切换服务单。");
+      return;
+    }
+    setRecipient(ticket);
+    sessionStorage.setItem(recipientSlot, ticket);
+    setDrafting(false);
+    E("");
+    input.current?.focus();
+  }
+  function speakToAssistant() {
+    if (staffPending.current || busy) return;
+    setRecipient(null);
+    sessionStorage.removeItem(recipientSlot);
+    E("");
+    input.current?.focus();
+  }
+  async function sendToStaff() {
+    if (busy || !recipient || (!staffPending.current && !msg.trim())) return;
+    const intent = staffPending.current || {
+      ticket: recipient,
+      message: msg.trim(),
+      message_id: crypto.randomUUID(),
+    };
+    staffPending.current = intent;
+    sessionStorage.setItem(pendingSlot, JSON.stringify(intent));
+    B(true);
+    E("");
+    N("");
+    try {
+      await api("tickets/" + intent.ticket + "/messages", {
+        message: intent.message,
+        message_id: intent.message_id,
+      });
+      staffPending.current = null;
+      sessionStorage.removeItem(pendingSlot);
+      setStaffUncertain(false);
+      M("");
+      N("留言已保存到原服务单，人工客服可继续查看。");
+      window.dispatchEvent(
+        new CustomEvent("service-case-changed", {
+          detail: { ticket: intent.ticket },
+        }),
+      );
+    } catch (error) {
+      if ([400, 403, 404, 409, 422].includes((error as any).status)) {
+        staffPending.current = null;
+        sessionStorage.removeItem(pendingSlot);
+        setStaffUncertain(false);
+        E((error as Error).message);
+      } else {
+        setStaffUncertain(true);
+        E("这条留言暂未确认保存。可以重试原留言，或打开服务记录核对。");
+      }
+    } finally {
+      B(false);
+    }
+  }
   const cartUpdate = events
     .filter(
       (e) =>
@@ -181,6 +269,13 @@ export function Chat({
     input = useRef<HTMLTextAreaElement>(null),
     requestId = useRef("");
   function choose(id: string, remember = true) {
+    if (staffPending.current) {
+      E("上一条留言仍在核对，请先处理原留言再切换会话。");
+      return;
+    }
+    setRecipient(null);
+    sessionStorage.removeItem(recipientSlot);
+    handoffRequested.current = false;
     following.current = true;
     setShowLatest(false);
     setDrafting(false);
@@ -288,6 +383,14 @@ export function Chat({
           "prepare_return_application",
         ].includes(event.body.name),
     )?.body.result.data.ticket_ref;
+  useEffect(() => {
+    if (handoffRequested.current && latestService) {
+      handoffRequested.current = false;
+      setRecipient(latestService);
+      sessionStorage.setItem(recipientSlot, latestService);
+      setDrafting(false);
+    }
+  }, [latestService]);
   const ctx =
     selectedContext &&
     attached &&
@@ -309,14 +412,25 @@ export function Chat({
     text = msg,
     customerIntent?:
       | { kind: string; product_ids: number[]; quantity?: number }
-      | TrackingIntent,
+      | TrackingIntent
+      | { kind: "handoff_request"; product_id?: number; sku?: string },
   ) {
+    if (recipient && !customerIntent) {
+      await sendToStaff();
+      return;
+    }
+    if (staffPending.current) {
+      E("请先核对上一条人工留言，再进行其他操作。");
+      return;
+    }
     if (
       !text.trim() ||
       busy ||
       (!customerIntent && !drafting && !me.model_ready)
     )
       return;
+    if (customerIntent && customerIntent.kind !== "handoff_request")
+      speakToAssistant();
     following.current = true;
     B(true);
     E("");
@@ -358,21 +472,17 @@ export function Chat({
     }
   }
   async function handoff() {
-    B(true);
-    E("");
-    try {
-      const r = await api("tools/create_handoff", {
-        case_ref: chat || null,
-        issue: (
-          (label ? label + "。" : "") + (msg.trim() || "顾客请求人工协助")
-        ).slice(0, 300),
-      });
-      N("已转交人工，工单 " + r.ticket_ref + "。可在售后记录查看进度。");
-    } catch (e) {
-      E((e as Error).message);
-    } finally {
-      B(false);
+    if (busy || staffPending.current) return;
+    if (latestService) {
+      speakToStaff(latestService);
+      return;
     }
+    handoffRequested.current = true;
+    await send(msg.trim() || "请转人工客服，帮我处理问题。", {
+      kind: "handoff_request",
+      product_id: !chat ? ctx?.productId : undefined,
+      sku: !chat ? ctx?.sku : undefined,
+    });
   }
   const shownPolicies = new Set<string>();
   return (
@@ -380,16 +490,21 @@ export function Chat({
       <div className="chat-controls">
         <span className="presence">拾物智能客服</span>
         <button
-          disabled={busy}
+          disabled={busy || staffUncertain}
           onClick={() => setPicking((v) => !v)}
           aria-expanded={picking}
         >
           选择订单
         </button>
-        <button onClick={() => Y(!history)} aria-expanded={history}>
+        <button
+          disabled={busy || staffUncertain}
+          onClick={() => Y(!history)}
+          aria-expanded={history}
+        >
           历史会话
         </button>
         <button
+          disabled={busy || staffUncertain}
           onClick={() => {
             choose("");
             A(true);
@@ -773,6 +888,7 @@ export function Chat({
                   api={api}
                   ticket={d.ticket_ref}
                   live={d.ticket_ref === latestService}
+                  onReply={speakToStaff}
                 />
               );
             if (e.body.name === "check_return_eligibility" && d)
@@ -893,6 +1009,17 @@ export function Chat({
               );
             return null;
           })}
+          {recipient &&
+            !events.some(
+              (event) => event.body.result?.data?.ticket_ref === recipient,
+            ) && (
+              <ChatServiceCase
+                key={"recipient-" + recipient}
+                api={api}
+                ticket={recipient}
+                onReply={speakToStaff}
+              />
+            )}
           {waiting && <small role="status">客服正在核对，请稍候…</small>}
           {reconnecting && <small role="status">正在重新连接会话…</small>}
           {notice && <p role="status">{notice}</p>}
@@ -905,10 +1032,25 @@ export function Chat({
         </button>
       )}
       <div className="compose" hidden={picking}>
-        {!me.model_ready && (
+        {!me.model_ready && !recipient && (
           <p className="hint">智能客服暂未配置，可转人工处理。</p>
         )}
-        <div className="suggestions">
+        {recipient && (
+          <div className="composer-recipient">
+            <div>
+              <b>给人工客服留言</b>
+              <small>内容会保存到原服务单，等待客服回复</small>
+            </div>
+            <button
+              className="quiet"
+              disabled={busy || staffUncertain}
+              onClick={speakToAssistant}
+            >
+              继续问智能助手
+            </button>
+          </div>
+        )}
+        <div className="suggestions" hidden={!!recipient}>
           {ctx?.item && (
             <button
               aria-pressed={drafting}
@@ -963,10 +1105,17 @@ export function Chat({
         <textarea
           ref={input}
           value={msg}
-          maxLength={drafting ? 200 : 1250}
-          aria-label={drafting ? "原因说明" : "咨询内容"}
+          maxLength={recipient ? 1500 : drafting ? 200 : 1250}
+          readOnly={!!recipient && (busy || staffUncertain)}
+          aria-label={
+            recipient ? "给人工客服留言" : drafting ? "原因说明" : "咨询内容"
+          }
           placeholder={
-            drafting ? "请描述商品问题或退货原因" : "描述商品、订单或遇到的问题"
+            recipient
+              ? "补充问题、使用情况或你希望的处理方式…"
+              : drafting
+                ? "请描述商品问题或退货原因"
+                : "描述商品、订单或遇到的问题"
           }
           onChange={(e) => {
             M(e.target.value);
@@ -984,13 +1133,17 @@ export function Chat({
           }}
         />
         <div className="send-row">
-          <button className="plain" disabled={busy} onClick={handoff}>
-            转人工
-          </button>
+          {!recipient && (
+            <button className="plain" disabled={busy} onClick={handoff}>
+              转人工
+            </button>
+          )}
           <a
             href={
-              "/support" +
-              (ctx?.item ? "?item=" + encodeURIComponent(ctx.item) : "")
+              recipient
+                ? "/support?ticket=" + encodeURIComponent(recipient)
+                : "/support" +
+                  (ctx?.item ? "?item=" + encodeURIComponent(ctx.item) : "")
             }
             className="chat-service-link"
           >
@@ -1000,12 +1153,18 @@ export function Chat({
             disabled={
               busy ||
               !msg.trim() ||
-              (!drafting && !me.model_ready) ||
+              (!recipient && !drafting && !me.model_ready) ||
               (drafting && msg.trim().length > 200)
             }
             onClick={() => void send()}
           >
-            {drafting ? "生成退货方案" : "发送"}
+            {recipient
+              ? staffUncertain
+                ? "重试原留言"
+                : "发送给人工"
+              : drafting
+                ? "生成退货方案"
+                : "发送"}
           </button>
         </div>
       </div>

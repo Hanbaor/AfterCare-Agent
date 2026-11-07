@@ -1,6 +1,6 @@
 # AfterCare Agent
 
-当前新增能力：[客服内查询售后、人工跟进与补充图片](docs/CUSTOMER_TRACKING.md) · [按品类、日期和版本核对政策](docs/POLICY_SCOPE.md)。
+当前新增能力：[连续商品咨询与规格衔接](docs/PRODUCT_CONVERSATION.md) · [统一客服入口、人工留言与自动回复更新](docs/UNIFIED_CUSTOMER_SERVICE.md) · [客服内查询售后、人工跟进与补充图片](docs/CUSTOMER_TRACKING.md) · [按品类、日期和版本核对政策](docs/POLICY_SCOPE.md)。
 
 当前体验与验收入口：[国内商城流程改造与运行说明](docs/CURRENT_STATUS.md) · [官方页面调研](docs/DOMESTIC_COMMERCE_RESEARCH.md) · [持续改进记录](docs/CONTINUOUS_QUALITY.md)。当前工程分支为 codex/service-quality。历史报告按各自提交保存，不代表当前版本整体成绩。
 

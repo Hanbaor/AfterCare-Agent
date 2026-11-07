@@ -456,6 +456,13 @@ async def run(job, variant="full"):
     if product_hint.get("kind") == "product_question":
         # This context is a public catalogue hint, never an owned order or authority to write.
         job = {**job, "customer_intent": None}
+    elif product_hint.get("kind") == "handoff_request" and product_hint.get(
+        "product_id"
+    ):
+        product_hint = {
+            "product_ids": [product_hint["product_id"]],
+            "sku": product_hint.get("sku"),
+        }
     else:
         product_hint = {}
     async with (
@@ -539,6 +546,8 @@ async def run(job, variant="full"):
             )
             fresh = {"get_product": value}
             if not value.get("ok"):
+                if (job.get("customer_intent") or {}).get("kind") == "handoff_request":
+                    return {"observed": fresh, "tools_used": 1}
                 return {
                     "item_handled": True,
                     "reply": value.get("error", {}).get(
@@ -1095,7 +1104,14 @@ async def run(job, variant="full"):
 
         async def context_gate(st):
             evidence = st.get("evidence", {})
-            if variant == "full" and job.get("customer_intent"):
+            if (
+                variant == "full"
+                and job.get("customer_intent")
+                and not (
+                    job["customer_intent"].get("kind") == "handoff_request"
+                    and needs_review(st["goal"])
+                )
+            ):
                 return await handle_assistance(job, st, s, selected, read_tool)
             if needs_review(st["goal"]):
                 previous_quote = (

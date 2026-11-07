@@ -82,7 +82,11 @@ def reply_for(name, result):
 
 async def handoff(job, st, s, selected, read_tool):
     text = st["goal"].strip()
-    if re.search(r"(?:怎么|如何|在哪里|在哪).{0,6}(?:转人工|联系人工|找客服)", text):
+    if (job.get("customer_intent") or {}).get(
+        "kind"
+    ) != "handoff_request" and re.search(
+        r"(?:怎么|如何|在哪里|在哪).{0,6}(?:转人工|联系人工|找客服)", text
+    ):
         return {
             "item_handled": True,
             "reply": "可以点输入框旁的“转人工”，也可以直接告诉我需要人工处理的问题。我会把已核对的信息一起保留到服务单。",
@@ -142,6 +146,8 @@ async def handoff(job, st, s, selected, read_tool):
 async def handle(job, st, s, selected, read_tool):
     text = st["goal"].strip()
     hint = job.get("customer_intent")
+    if hint and hint.get("kind") == "handoff_request":
+        return await handoff(job, st, s, selected, read_tool)
     if not hint and requests_handoff(text):
         return await handoff(job, st, s, selected, read_tool)
     tracked = await handle_tracking(job, st, s, selected, read_tool)

@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "mode": "actual product page + Agent + MCP + merchant + operator API",
+  "chat": "b7f251ab-02e0-4e02-a2b0-be89bbf606f6",
+  "ticket": "54df1756-5390-456e-b7b4-975fd4e2f0f1",
+  "product": 83009,
+  "model_attempts": 0,
+  "checks": [
+    "logged-in product page uses real Agent chat",
+    "selected SKU price checked once through MCP",
+    "product context reaches human ticket",
+    "staff reply arrives without refreshing page",
+    "draft text survives background updates",
+    "unchanged version returns small response",
+    "foreign customer denied",
+    "refresh reopens same conversation and reply",
+    "no cart mutation",
+    "one composer for human replies",
+    "handoff button uses actual MCP case",
+    "staff message response dropped after commit",
+    "reload preserves uncertain message and nonce",
+    "retry saves exactly one message"
+  ]
+}

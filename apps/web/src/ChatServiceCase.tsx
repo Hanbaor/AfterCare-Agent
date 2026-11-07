@@ -11,10 +11,12 @@ export function ChatServiceCase({
   api,
   ticket,
   live = true,
+  onReply,
 }: {
   api: Api;
   ticket: string;
   live?: boolean;
+  onReply?: (ticket: string) => void;
 }) {
   const [detail, setDetail] = useState<Row | null>(null);
   const [open, setOpen] = useState(false);
@@ -92,6 +94,10 @@ export function ChatServiceCase({
         void refresh(true);
     };
     const timer = window.setInterval(update, 10000);
+    const changed = (event: Event) => {
+      if ((event as CustomEvent).detail?.ticket === ticket) void refresh(true);
+    };
+    window.addEventListener("service-case-changed", changed);
     const offline = () => setSyncFailed(true);
     window.addEventListener("offline", offline);
     window.addEventListener("focus", update);
@@ -100,6 +106,7 @@ export function ChatServiceCase({
     return () => {
       epoch.current++;
       window.clearInterval(timer);
+      window.removeEventListener("service-case-changed", changed);
       window.removeEventListener("offline", offline);
       window.removeEventListener("focus", update);
       window.removeEventListener("online", update);
@@ -164,7 +171,24 @@ export function ChatServiceCase({
           </small>
         </blockquote>
       )}
+      {detail &&
+        (() => {
+          const own = detail.messages
+            .filter((m: Row) => m.role === "customer")
+            .at(-1);
+          return own && own.body !== detail.subject ? (
+            <div className="latest-customer-note">
+              <small>我的最新留言</small>
+              <p>{own.body}</p>
+            </div>
+          ) : null;
+        })()}
       <div className="assistance-actions">
+        {onReply && (
+          <button className="care-primary" onClick={() => onReply(ticket)}>
+            向人工留言
+          </button>
+        )}
         <button
           className="care-outline"
           onClick={() => {
@@ -172,7 +196,7 @@ export function ChatServiceCase({
             if (!open) void refresh();
           }}
         >
-          {open ? "收起补充" : "补充说明 / 图片"}
+          {open ? "收起记录" : onReply ? "沟通记录 / 图片" : "补充说明 / 图片"}
         </button>
         <a href={"/support?ticket=" + encodeURIComponent(ticket)}>
           完整服务记录 →
@@ -188,22 +212,28 @@ export function ChatServiceCase({
               </p>
             ))}
           </div>
-          <form onSubmit={submit}>
-            <label>
-              补充给客服
-              <textarea
-                aria-label="补充给客服"
-                value={text}
-                maxLength={1500}
-                readOnly={busy || !!pending.current}
-                placeholder="继续说明问题或期望的处理方式"
-                onChange={(event) => setText(event.target.value)}
-              />
-            </label>
-            <button disabled={busy || (!text.trim() && !pending.current)}>
-              {busy ? "正在发送…" : pending.current ? "重试原补充" : "发送补充"}
-            </button>
-          </form>
+          {!onReply && (
+            <form onSubmit={submit}>
+              <label>
+                补充给客服
+                <textarea
+                  aria-label="补充给客服"
+                  value={text}
+                  maxLength={1500}
+                  readOnly={busy || !!pending.current}
+                  placeholder="继续说明问题或期望的处理方式"
+                  onChange={(event) => setText(event.target.value)}
+                />
+              </label>
+              <button disabled={busy || (!text.trim() && !pending.current)}>
+                {busy
+                  ? "正在发送…"
+                  : pending.current
+                    ? "重试原补充"
+                    : "发送补充"}
+              </button>
+            </form>
+          )}
           <Attachments
             api={api}
             ticket={ticket}
