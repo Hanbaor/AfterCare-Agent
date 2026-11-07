@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-11-07T16:01:50.838361+00:00",
+  "implementation_commit": "4509a39a30a8ad61caf896f14cf66fa378a88fb9",
+  "environment": {
+    "distribution": "Ubuntu",
+    "platform": "local WSL2",
+    "project": "/mnt/d/AfterCare-Agent"
+  },
+  "live_provider_evidence": {
+    "path": "artifacts/model-context/service-probe-20261107T154628Z.json",
+    "evaluated_base_commit": "81f1b044a3c841975ffc7790fd99a1a45f982409",
+    "model": "Qwen/Qwen3.5-4B",
+    "attempts": 7,
+    "tokens": 39317,
+    "scope": "three-turn development dialogue before this implementation increment"
+  },
+  "increment_checks": {
+    "scripted_model_with_real_mcp": "artifacts/service-context/result.json",
+    "actual_worker_and_browser": "artifacts/service-context/browser-result.json",
+    "provider_attempts": 0
+  },
+  "project_budget": {
+    "attempts": 1356,
+    "tokens": 4557452,
+    "attempt_cap": 2200,
+    "token_cap": 6000000,
+    "unchanged": true
+  },
+  "overall_acceptance": "incomplete; not a frozen-set or production acceptance result"
+}
