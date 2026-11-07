@@ -1,10 +1,44 @@
 {
   "mall": {
-    "version": "demo-v1",
-    "days": 7
+    "version": "demo-v2",
+    "days": 7,
+    "required_clauses": [
+      "P01-1",
+      "P02-1",
+      "P03-1",
+      "P04-1"
+    ],
+    "category_clauses": {
+      "digital": [
+        "P13-1"
+      ],
+      "daily": [
+        "P14-1"
+      ],
+      "home": [
+        "P15-1"
+      ]
+    }
   },
   "reference": {
-    "version": "reference-v1",
-    "days": 10
+    "version": "reference-v2",
+    "days": 10,
+    "required_clauses": [
+      "P01-1",
+      "P02-1",
+      "P03-1",
+      "P04-1"
+    ],
+    "category_clauses": {
+      "digital": [
+        "P13-1"
+      ],
+      "daily": [
+        "P14-1"
+      ],
+      "home": [
+        "P15-1"
+      ]
+    }
   }
 }

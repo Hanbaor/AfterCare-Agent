@@ -15,7 +15,7 @@ from .client import client
 from .config import ROOT
 from .db import db, scope
 from .commerce import Shop
-from .policy import encoder
+from .policy import encoder, RULES
 
 
 def active():
@@ -57,14 +57,28 @@ def run():
     def tables():
         with db() as c:
             r = c.execute(
-                "SELECT (SELECT version_num FROM alembic_version) revision,(SELECT count(*) FROM policy WHERE shop=%s) clauses",
-                (shop,),
+                "SELECT (SELECT version_num FROM alembic_version) revision,(SELECT count(*) FROM policy WHERE shop=%s AND version=%s) clauses",
+                (shop, RULES[shop]["version"]),
             ).fetchone()
         head = ScriptDirectory.from_config(
             Config(str(ROOT / "alembic.ini"))
         ).get_current_head()
-        assert r["revision"] == head and r["clauses"] >= 12, r
-        return r
+        import json
+
+        required = {
+            r["clause"]
+            for r in json.loads((ROOT / "data/policies/clauses.json").read_text())
+        }
+        with db() as c:
+            found = {
+                r["clause"]
+                for r in c.execute(
+                    "SELECT clause FROM policy WHERE shop=%s AND version=%s",
+                    (shop, RULES[shop]["version"]),
+                ).fetchall()
+            }
+        assert r["revision"] == head and required <= found, r
+        return {**r, "policy_version": RULES[shop]["version"]}
 
     check("PostgreSQL / 政策库", tables)
     check("固定 BGE 权重", lambda: encoder()[1].get_providers())

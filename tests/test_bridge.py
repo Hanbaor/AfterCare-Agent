@@ -9,7 +9,7 @@ from conftest import fixture_order
 
 
 def payload(shop, item, op=None):
-    q = shop.quote(item).model_dump()
+    q = shop.quote(item).model_dump(mode="json")
     return {
         **{
             k: q[k]
@@ -20,6 +20,8 @@ def payload(shop, item, op=None):
                 "quantity",
                 "amount_cents",
                 "rule_version",
+                "category_ref",
+                "policy_date",
             )
         },
         "operation_id": str(op or uuid4()),

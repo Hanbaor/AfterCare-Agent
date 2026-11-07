@@ -45,6 +45,18 @@ def main():
             AFTERCARE_RETURN_DAYS=str(rule["days"]),
             AFTERCARE_SCENARIO_CLOCK=scenario["clock"],
         )
+        if args.backend == "mall":
+            import hashlib
+
+            for module in ("portal", "admin"):
+                jar = (
+                    ROOT
+                    / f".runtime/mall-src/mall-{module}/target/mall-{module}-1.0-SNAPSHOT.jar"
+                )
+                os.environ[f"AFTERCARE_{module.upper()}_JAR_SHA"] = hashlib.sha256(
+                    jar.read_bytes()
+                ).hexdigest()
+        run("bash", "scripts/services.sh", "stop")
         compose = ["docker", "compose"]
         if args.backend == "mall":
             compose += ["--profile", "mall"]
@@ -52,6 +64,11 @@ def main():
         if args.backend == "mall":
             run("uv", "run", "--locked", "python", "scripts/install-cart-schema.py")
         run("uv", "run", "--locked", "alembic", "upgrade", "head")
+        from .policy import ingest
+        from .reference import seed as seed_reference
+
+        seed_reference()
+        print("active policy clauses", ingest())
         run("bash", "scripts/services.sh", "start")
     elif args.cmd == "down":
         run("bash", "scripts/services.sh", "stop")

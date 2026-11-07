@@ -1,0 +1,12 @@
+{
+  "mall": {
+    "83100": "digital",
+    "83101": "daily",
+    "83102": "home"
+  },
+  "reference": {
+    "devices": "digital",
+    "portable": "daily",
+    "living": "home"
+  }
+}

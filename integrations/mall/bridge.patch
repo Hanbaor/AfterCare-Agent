@@ -1,9 +1,8 @@
 diff --git a/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
 new file mode 100644
-index 0000000..2078d94
 --- /dev/null
 +++ b/mall-portal/src/main/java/com/macro/mall/portal/controller/AfterCareBridge.java
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,178 @@
 +package com.macro.mall.portal.controller;
 +
 +import com.fasterxml.jackson.databind.ObjectMapper;
@@ -100,12 +99,12 @@ index 0000000..2078d94
 +
 +    record Selection(long order_item_ref) {}
 +    record Submission(UUID operation_id, long order_item_ref, String reason_code, String reason,
-+                      long amount_cents,int quantity,String rule_version,Instant deadline,String sku,String title) {}
++                      long amount_cents,int quantity,String rule_version,Instant deadline,String sku,String title,String category_ref,String policy_date) {}
 +
 +    private Map<String,Object> quote(long member,long item) {
 +        var r=one("SELECT o.id order_ref,o.order_sn clock_order_sn,i.id order_item_ref,i.product_name title,i.product_sku_code sku,i.product_quantity quantity,i.product_attr variant_label,"+
-+            "i.real_amount*i.product_quantity*100 amount_cents,o.status,o.confirm_status,o.receive_time FROM oms_order_item i "+
-+            "JOIN oms_order o ON o.id=i.order_id WHERE i.id=? AND o.member_id=? AND o.delete_status=0",item,member);
++            "p.product_category_id category_ref,i.real_amount*i.product_quantity*100 amount_cents,o.status,o.confirm_status,o.receive_time FROM oms_order_item i "+
++            "JOIN oms_order o ON o.id=i.order_id LEFT JOIN pms_product p ON p.id=i.product_id WHERE i.id=? AND o.member_id=? AND o.delete_status=0",item,member);
 +        var rules=db.queryForList("SELECT rule_version,window_days FROM ai_return_rule WHERE sku_code=?",r.get("sku"));
 +        String activeVersion=rules.isEmpty()?version:(String)rules.get(0).get("rule_version");
 +        int activeWindow=rules.isEmpty()?window:((Number)rules.get(0).get("window_days")).intValue();
@@ -122,6 +121,8 @@ index 0000000..2078d94
 +        if(db.queryForObject("SELECT count(*) FROM ai_return_item_link WHERE order_item_id=?",Long.class,item)>0) reason="ALREADY_EXISTS";
 +        if(db.queryForObject("SELECT count(*) FROM oms_order_return_apply a LEFT JOIN ai_return_item_link l ON l.application_id=a.id WHERE a.order_id=? AND l.application_id IS NULL",Long.class,r.get("order_ref"))>0) reason="LEGACY_REVIEW";
 +        r.put("variant_label",variantLabel(r.get("variant_label")));
++        r.put("policy_date",clock.atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate().toString());
++        r.put("return_window_days",activeWindow);
 +        r.put("rule_version",activeVersion);r.put("eligible",reason.equals("ELIGIBLE"));r.put("decision",reason);
 +        r.put("order_ref",r.get("order_ref").toString());r.put("order_item_ref",Long.toString(item));
 +        return r;
@@ -149,7 +150,12 @@ index 0000000..2078d94
 +        long member=owner(), item=p.order_item_ref();
 +        one("SELECT id FROM ums_member WHERE id=? FOR UPDATE",member);
 +        one("SELECT i.id FROM oms_order_item i JOIN oms_order o ON o.id=i.order_id WHERE i.id=? AND o.member_id=? FOR UPDATE",item,member);
-+        String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(p)));
++        var canonical=json.valueToTree(p);
++        // Preserve v1 operation fingerprints when replaying a request without new scope fields.
++        if(p.category_ref()==null && p.policy_date()==null) {
++            ((com.fasterxml.jackson.databind.node.ObjectNode)canonical).remove(List.of("category_ref","policy_date"));
++        }
++        String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(canonical)));
 +        String op=p.operation_id().toString();
 +        var history=db.queryForList("SELECT payload_hash,application_id FROM ai_return_operation WHERE connector='mall' AND member_id=? AND operation_id=?",member,op);
 +        if(!history.isEmpty()){
@@ -159,6 +165,8 @@ index 0000000..2078d94
 +        if(!Instant.now().isBefore(p.deadline())) return Map.of("error","APPROVAL_EXPIRED");
 +        var q=quote(member,item);
 +        if(!Boolean.TRUE.equals(q.get("eligible"))) return Map.of("error",q.get("decision"));
++        if(!Objects.equals(Objects.toString(q.get("category_ref"),null),p.category_ref()) ||
++           !Objects.equals(q.get("policy_date"),p.policy_date())) return Map.of("error","PROPOSAL_STALE");
 +        if(p.reason()==null || p.reason().isBlank() || p.reason().length()>200 || !Set.of("QUALITY","UNWANTED","WRONG_ITEM","OTHER").contains(p.reason_code()))
 +            return Map.of("error","INVALID_REASON");
 +        if(!Objects.equals(q.get("rule_version"),p.rule_version()) || !Objects.equals(q.get("title"),p.title()) ||

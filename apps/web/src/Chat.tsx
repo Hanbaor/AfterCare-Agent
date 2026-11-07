@@ -1,3 +1,4 @@
+import { PolicyScope } from "./PolicyScope";
 import { SignalMark } from "./Stage";
 import { ShopIcon } from "./ShopNav";
 import { OrderPicker } from "./OrderPicker";
@@ -693,7 +694,7 @@ export function Chat({
               Array.isArray(d)
             ) {
               const signature = JSON.stringify(
-                d.map((p) => [p.clause, p.version, p.body]),
+                d.map((p) => [p.clause, p.version, p.content_hash, p.applicability]),
               );
               if (shownPolicies.has(signature)) return null;
               shownPolicies.add(signature);
@@ -705,6 +706,7 @@ export function Chat({
                       <b>{p.title}</b> · {p.version} / {p.clause}
                       <br />
                       {p.body}
+                      <PolicyScope source={p} />
                     </p>
                   ))}
                 </details>

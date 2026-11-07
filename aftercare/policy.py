@@ -63,37 +63,161 @@ def terms(text):
     )
 
 
-def ingest():
+def today():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    return datetime.now(ZoneInfo("Asia/Shanghai")).date()
+
+
+def context(shop, quote=None):
+    """Only trusted merchant facts or server configuration choose policy scope."""
+    rule = RULES[shop]
+    if quote is None:
+        return {"version": rule["version"], "category": None, "as_of": today()}
+    if quote.policy_date is None or quote.return_window_days is None:
+        raise BusinessError(
+            "POLICY_CONTEXT_UNAVAILABLE",
+            "商城没有返回可核实的政策适用日期与规则，请稍后核对",
+        )
+    if (
+        quote.rule_version != rule["version"]
+        or quote.return_window_days != rule["days"]
+    ):
+        raise BusinessError(
+            "PROPOSAL_STALE", "商城资格规则与当前政策不一致，需要重新核对规则"
+        )
+    return {
+        "version": quote.rule_version,
+        "category": quote.policy_category,
+        "as_of": quote.policy_date,
+    }
+
+
+def content_hash(row):
+    keys = (
+        "shop",
+        "version",
+        "clause",
+        "category",
+        "doc",
+        "title",
+        "body",
+        "effective_from",
+        "effective_to",
+    )
+    return hashlib.sha256(
+        json.dumps(
+            {k: row[k] for k in keys}, ensure_ascii=False, sort_keys=True, default=str
+        ).encode()
+    ).hexdigest()
+
+
+def source(row):
+    out = {k: v.isoformat() if hasattr(v, "isoformat") else v for k, v in row.items()}
+    out["content_hash"] = content_hash(out)
+    return out
+
+
+COLUMNS = "shop,version,clause,category,doc,title,body,since effective_from,until_date effective_to"
+
+
+def ingest(*, reindex=False):
+    from datetime import date
+
     docs = json.loads((ROOT / "data/policies/clauses.json").read_text())
-    with db() as c:
+    ids = set()
+    prepared = []
+    for d in docs:
+        if (
+            set(d) != {"doc", "clause", "title", "body", "category", "since", "until"}
+            or d["clause"] in ids
+        ):
+            raise BusinessError("POLICY_INVALID", "政策字段缺失、额外字段或条款重复")
+        ids.add(d["clause"])
+        if d["category"] not in {"*", "digital", "daily", "home"} or date.fromisoformat(
+            d["since"]
+        ) > date.fromisoformat(d["until"]):
+            raise BusinessError("POLICY_INVALID", "政策品类或有效期不合法")
         for shop, rule in RULES.items():
-            for d in docs:
-                body = d["body"].format(days=rule["days"])
-                text = d["title"] + " " + body
-                c.execute(
-                    """INSERT INTO policy VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::vector)
-                    ON CONFLICT (shop,version,clause) DO UPDATE SET body=EXCLUDED.body,title=EXCLUDED.title,terms=EXCLUDED.terms,embedding=EXCLUDED.embedding,category=EXCLUDED.category,since=EXCLUDED.since,until_date=EXCLUDED.until_date""",
-                    (
-                        shop,
-                        rule["version"],
-                        d["clause"],
-                        d["category"],
-                        d["doc"],
-                        d["title"],
-                        body,
-                        d["since"],
-                        d["until"],
-                        terms(text),
-                        vector(text),
-                    ),
-                )
-    return len(docs) * len(RULES)
-
-
-def search(shop, query, category="*"):
-    criteria = "shop=%s AND version=%s AND category IN ('*',%s) AND CURRENT_DATE BETWEEN since AND until_date"
-    args = (shop, RULES[shop]["version"], category)
+            body = d["body"].format(days=rule["days"])
+            r = {
+                "shop": shop,
+                "version": rule["version"],
+                "clause": d["clause"],
+                "category": d["category"],
+                "doc": d["doc"],
+                "title": d["title"],
+                "body": body,
+                "effective_from": d["since"],
+                "effective_to": d["until"],
+            }
+            prepared.append(r)
     with db() as c:
+        c.execute("SELECT pg_advisory_xact_lock(hashtextextended('policy-ingest',0))")
+        unchanged = set()
+        for r in prepared:
+            old = c.execute(
+                "SELECT "
+                + COLUMNS
+                + " FROM policy WHERE shop=%s AND version=%s AND clause=%s",
+                (r["shop"], r["version"], r["clause"]),
+            ).fetchone()
+            if old and content_hash(old) != content_hash(r):
+                raise BusinessError(
+                    "POLICY_VERSION_CONFLICT",
+                    "已发布条款内容变化，必须发布新版本，不允许覆盖旧证据",
+                )
+            if old:
+                unchanged.add((r["shop"], r["version"], r["clause"]))
+        for r in prepared:
+            if not reindex and (r["shop"], r["version"], r["clause"]) in unchanged:
+                continue
+            text = r["title"] + " " + r["body"]
+            c.execute(
+                """INSERT INTO policy(shop,version,clause,category,doc,title,body,since,until_date,terms,embedding)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::vector)
+                ON CONFLICT(shop,version,clause) DO UPDATE SET terms=EXCLUDED.terms,embedding=EXCLUDED.embedding""",
+                (
+                    r["shop"],
+                    r["version"],
+                    r["clause"],
+                    r["category"],
+                    r["doc"],
+                    r["title"],
+                    r["body"],
+                    r["effective_from"],
+                    r["effective_to"],
+                    terms(text),
+                    vector(text),
+                ),
+            )
+    return len(prepared)
+
+
+def required_clauses(shop, category):
+    rule = RULES[shop]
+    return rule.get("required_clauses", []) + rule.get("category_clauses", {}).get(
+        category, []
+    )
+
+
+def search(
+    shop, query, category=None, *, version=None, as_of=None, include_required=False
+):
+    """Category/date arguments are internal trusted context, never MCP parameters."""
+    version = version or RULES[shop]["version"]
+    as_of = as_of or today()
+    criteria = "shop=%s AND version=%s AND (category='*' OR category=%s) AND %s::date BETWEEN since AND until_date"
+    args = (shop, version, category, as_of)
+    embedding = vector("为这个句子生成表示以用于检索相关文章：" + query)
+    with db() as c:
+        # Both recall lanes and final evidence see the same policy publication snapshot.
+        c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        if not c.execute(
+            "SELECT 1 FROM policy WHERE shop=%s AND version=%s LIMIT 1", (shop, version)
+        ).fetchone():
+            raise BusinessError("INDEX_UNAVAILABLE", "当前规则版本的政策尚未入库")
         lexical = c.execute(
             "SELECT clause,cardinality(ARRAY(SELECT unnest(terms) INTERSECT SELECT unnest(%s::text[]))) n FROM policy WHERE "
             + criteria
@@ -101,24 +225,84 @@ def search(shop, query, category="*"):
             (terms(query), *args),
         ).fetchall()
         semantic = c.execute(
-            "SELECT doc,title,version,clause,category,body,shop FROM policy WHERE "
+            "SELECT clause FROM policy WHERE "
             + criteria
             + " ORDER BY embedding <=> %s::vector,clause LIMIT 8",
-            (*args, vector("为这个句子生成表示以用于检索相关文章：" + query)),
+            (*args, embedding),
         ).fetchall()
         if not semantic:
-            raise BusinessError("INDEX_UNAVAILABLE", "适用的政策尚未入库")
+            raise BusinessError(
+                "POLICY_EVIDENCE_MISSING",
+                "当前商店、品类和日期没有适用政策，不能据此生成退货方案",
+            )
         ranks = {}
         for hits in ([r for r in lexical if r["n"]], semantic):
             for rank, r in enumerate(hits, 1):
                 ranks[r["clause"]] = ranks.get(r["clause"], 0) + 1 / (60 + rank)
-        ids = sorted(ranks, key=ranks.get, reverse=True)[:3]
-        return [
-            c.execute(
-                "SELECT doc,title,version,clause,category,body,shop FROM policy WHERE "
+        ids = sorted(ranks, key=lambda key: (-ranks[key], key))[:3]
+        if include_required:
+            ids = list(dict.fromkeys(ids + required_clauses(shop, category)))
+
+        results = []
+        for clause in ids:
+            row = c.execute(
+                "SELECT "
+                + COLUMNS
+                + " FROM policy WHERE "
                 + criteria
                 + " AND clause=%s",
-                (*args, i),
+                (*args, clause),
             ).fetchone()
-            for i in ids
-        ]
+            if row is None:
+                raise BusinessError(
+                    "POLICY_EVIDENCE_MISSING",
+                    "必要政策条款缺失或不适用，暂不能生成方案",
+                )
+            r = source(row)
+            r["applicability"] = {
+                "category": category,
+                "date": str(as_of),
+                "basis": "merchant" if category else "general_or_unknown_category",
+            }
+            results.append(r)
+        return results
+
+
+def validate_sources(shop, proposal, quote):
+    """Recheck an approved proposal before first submission, not before result replay."""
+    scope = context(shop, quote)
+    if proposal.get("policy_category") != quote.policy_category:
+        raise BusinessError("PROPOSAL_STALE", "商品品类已变化，需要重新核对政策并确认")
+    evidence = proposal.get("sources") or []
+    if not set(required_clauses(shop, scope["category"])).issubset(
+        {r.get("clause") for r in evidence}
+    ):
+        raise BusinessError(
+            "PROPOSAL_STALE", "原方案缺少当前必要政策，需要重新生成并确认"
+        )
+    if not evidence:
+        raise BusinessError("POLICY_EVIDENCE_MISSING", "原方案没有可核验的政策证据")
+    with db() as c:
+        c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        for original in evidence:
+            row = c.execute(
+                "SELECT "
+                + COLUMNS
+                + " FROM policy WHERE shop=%s AND version=%s AND clause=%s AND (category='*' OR category=%s) AND %s::date BETWEEN since AND until_date",
+                (
+                    shop,
+                    scope["version"],
+                    original.get("clause"),
+                    scope["category"],
+                    scope["as_of"],
+                ),
+            ).fetchone()
+            if (
+                not row
+                or not original.get("content_hash")
+                or source(row)["content_hash"] != original["content_hash"]
+            ):
+                raise BusinessError(
+                    "PROPOSAL_STALE",
+                    "政策版本、内容或有效期已变化，需要重新生成方案并确认",
+                )

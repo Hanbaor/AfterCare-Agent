@@ -1019,6 +1019,9 @@ async def run(job, variant="full"):
                     reply = labels.get(
                         action["state"], "正在核对原行动，尚无可报告的申请编号。"
                     )
+                    if action.get("last_error"):
+                        reply += "。" + action["last_error"]["message"]
+
             return {
                 "reply": reply,
                 "observed": observed,

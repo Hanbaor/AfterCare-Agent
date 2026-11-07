@@ -45,6 +45,8 @@ services:
       RABBITMQ_DEFAULT_PASS: ${PGPASSWORD}
       RABBITMQ_DEFAULT_VHOST: /mall
   portal:
+    labels:
+      aftercare.jar-sha: "${AFTERCARE_PORTAL_JAR_SHA:-unverified}"
     profiles: [mall]
     image: maven:3.9.9-eclipse-temurin-17@sha256:f58d59b6273e785ac0a4477f6e9b5ba1d7731c75b906c0f7b34076f1851318cc
     command: ["java", "-Xmx512m", "-jar", "/app.jar"]
@@ -58,7 +60,7 @@ services:
     environment: &mallenv
       BRIDGE_SECRET: ${BRIDGE_SECRET}
       SCENARIO_CLOCK: "${AFTERCARE_SCENARIO_CLOCK:-2026-11-04T04:00:00Z}"
-      RULE_VERSION: "${AFTERCARE_RULE_VERSION:-demo-v1}"
+      RULE_VERSION: "${AFTERCARE_RULE_VERSION:-demo-v2}"
       RETURN_WINDOW: "${AFTERCARE_RETURN_DAYS:-7}"
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/aftercare_mall?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: aftercare
@@ -70,6 +72,8 @@ services:
       LOGGING_LEVEL_COM_MACRO_MALL: warn
       JWT_SECRET: ${BRIDGE_SECRET}
   admin:
+    labels:
+      aftercare.jar-sha: "${AFTERCARE_ADMIN_JAR_SHA:-unverified}"
     profiles: [mall]
     image: maven:3.9.9-eclipse-temurin-17@sha256:f58d59b6273e785ac0a4477f6e9b5ba1d7731c75b906c0f7b34076f1851318cc
     command: ["java", "-Xmx320m", "-jar", "/admin.jar"]

@@ -12,7 +12,7 @@ from . import service_cases
 from .review import needs_review
 from .contracts import BusinessError
 from .db import db, emit, ticket
-from .policy import RULES, search
+from .policy import RULES, search, context as policy_context, validate_sources
 
 UNRESOLVED = {"SUBMITTING", "UNKNOWN", "NEEDS_REVIEW"}
 
@@ -22,6 +22,7 @@ def public(r):
         **{k: r[k] for k in ("version", "hash", "proposal", "state", "application")},
         "created": r["created"].isoformat() if r.get("created") else None,
         "confirmed_at": r["approved_at"].isoformat() if r.get("approved_at") else None,
+        "last_error": r.get("last_error"),
         "action_ref": str(r["id"]),
         "expires": r["expires"].isoformat(),
         "confirmation_url": os.getenv("PUBLIC_ORIGIN", "http://localhost:8780")
@@ -74,7 +75,7 @@ def prepare(s, intent):
                 "RETURN_REVIEW",
                 intent.reason,
                 item,
-                facts={"product": q.model_dump()},
+                facts={"product": q.model_dump(mode="json")},
                 c=c,
             )
             return service_cases.review_result(review, c)
@@ -87,8 +88,13 @@ def prepare(s, intent):
             )
         if q.rule_version != RULES[s.shop]["version"]:
             raise BusinessError("PROPOSAL_STALE", "商城与政策版本不一致")
-        evidence = search(s.shop, "整项退货 申请窗口 参考金额", q.title)
-        p = {**q.model_dump(), **intent.model_dump(), "sources": evidence}
+        evidence = search(
+            s.shop,
+            "整项退货 申请窗口 参考金额",
+            **policy_context(s.shop, q),
+            include_required=True,
+        )
+        p = {**q.model_dump(mode="json"), **intent.model_dump(), "sources": evidence}
         h = hashlib.sha256(
             json.dumps(p, sort_keys=True, ensure_ascii=False).encode()
         ).hexdigest()
@@ -189,6 +195,7 @@ def commit(s, ref):
         )
     shop = Shop(s)
     application = None
+    failure = None
     try:
         if previous in UNRESOLVED:
             try:
@@ -196,7 +203,10 @@ def commit(s, ref):
             except BusinessError as exc:
                 if exc.code != "NOT_FOUND":
                     raise
-        application = application or shop.submit(r)
+        if application is None:
+            if previous == "APPROVED":
+                validate_sources(s.shop, r["proposal"], shop.quote(r["item"]))
+            application = shop.submit(r)
         proof = shop.application(application)
         if (
             str(proof["order_item_ref"]) != r["item"]
@@ -205,6 +215,7 @@ def commit(s, ref):
             raise ValueError("商城回查不匹配")
         state = "SUCCEEDED"
     except BusinessError as exc:
+        failure = {"code": exc.code, "message": str(exc), "next_step": exc.next_step}
         state = (
             "REJECTED"
             if previous == "APPROVED"
@@ -214,6 +225,11 @@ def commit(s, ref):
         )
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         state = "UNKNOWN"
+        failure = {
+            "code": "SUBMISSION_UNKNOWN",
+            "message": "暂时没有取得可核对的提交结果",
+            "next_step": "继续核对原操作，不要重新申请",
+        }
     with db() as c:
         current = owned(c, s, ref, True)
         if current["state"] == "SUCCEEDED":
@@ -227,8 +243,13 @@ def commit(s, ref):
                 {"action_ref": str(ref), "item": r["item"]},
             )
         c.execute(
-            "UPDATE action SET state=%s,application=%s,lease=now()+interval '5 seconds' WHERE id=%s",
-            (state, application if state == "SUCCEEDED" else None, ref),
+            "UPDATE action SET state=%s,application=%s,last_error=%s,lease=now()+interval '5 seconds' WHERE id=%s",
+            (
+                state,
+                application if state == "SUCCEEDED" else None,
+                Jsonb(failure) if failure else None,
+                ref,
+            ),
         )
         emit(
             c,

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -34,6 +34,10 @@ class Intent(StrictModel):
 
 class Quote(StrictModel):
     variant_label: str | None = None
+    category_ref: str | None = None
+    policy_category: str | None = None
+    policy_date: date | None = None
+    return_window_days: int | None = Field(default=None, ge=0)
     order_ref: str
     order_item_ref: str
     title: str

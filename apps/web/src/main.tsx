@@ -1,3 +1,4 @@
+import { PolicyScope } from "./PolicyScope";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -533,9 +534,8 @@ function Sources({ rows }: { rows: Row[] }) {
           <summary>
             {s.title} · {s.clause}
           </summary>
-          <small>
-            {s.shop} / {s.version} · {s.category}
-          </small>
+          <small>{s.version}</small>
+          <PolicyScope source={s} />
           <p>{s.body}</p>
         </details>
       ))}

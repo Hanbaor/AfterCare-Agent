@@ -263,9 +263,8 @@ def search_after_sales_policy(
 ) -> Result:
     """检索生效的政策证据，返回原文、条款和版本。"""
     s = current.get()
-    return policy.search(
-        s.shop, query, Shop(s).quote(order_item_ref).title if order_item_ref else "*"
-    )
+    quote = Shop(s).quote(order_item_ref) if order_item_ref else None
+    return policy.search(s.shop, query, **policy.context(s.shop, quote))
 
 
 @tool()

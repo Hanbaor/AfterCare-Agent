@@ -1,9 +1,12 @@
 import os
+import json
 from decimal import Decimal
 import httpx
-from .config import required
+from .config import required, ROOT
 from .time_format import utc_text
 from .contracts import BusinessError, Quote
+
+TAXONOMY = json.loads((ROOT / "data/policies/taxonomy.json").read_text())
 
 ORDER_STATES = ["待付款", "待发货", "已发货", "已完成", "已关闭", "无效"]
 RETURN_STATES = ["待商家审核", "退货中", "处理完成", "商家已拒绝"]
@@ -131,10 +134,16 @@ class Shop:
                 rule_version=r["tariff"],
                 eligible=r["decision"] == "ELIGIBLE",
                 decision=r["decision"],
+                category_ref=r.get("assortment"),
+                policy_category=TAXONOMY["reference"].get(r.get("assortment")),
+                policy_date=r.get("calendar_date"),
+                return_window_days=r.get("days_allowed"),
             )
-        return Quote.model_validate(
-            self.call("/returns/eligibility", payload={"order_item_ref": item})
-        )
+        r = self.call("/returns/eligibility", payload={"order_item_ref": item})
+        category = r.get("category_ref")
+        r["category_ref"] = str(category) if category is not None else None
+        r["policy_category"] = TAXONOMY["mall"].get(str(category))
+        return Quote.model_validate(r)
 
     def submit(self, action):
         q = action["proposal"]
@@ -157,12 +166,17 @@ class Shop:
                             "title",
                             "sku",
                         )
-                    ],
+                    ]
+                    + (
+                        [q.get("category_ref"), q["policy_date"]]
+                        if "policy_date" in q
+                        else []
+                    ),
                 ),
             )
             return str(data["ticket"])
         fields = {
-            k: q[k]
+            k: q.get(k)
             for k in (
                 "order_item_ref",
                 "reason_code",
@@ -172,6 +186,8 @@ class Shop:
                 "rule_version",
                 "title",
                 "sku",
+                "category_ref",
+                "policy_date",
             )
         }
         return str(

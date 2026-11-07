@@ -1,3 +1,4 @@
+import { PolicyScope } from "./PolicyScope";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Art } from "./Art";
 import { ShopIcon } from "./ShopNav";
@@ -634,6 +635,7 @@ function ReturnRequest({
                   <small>
                     {s.version} · {s.clause}
                   </small>
+                  <PolicyScope source={s} />
                 </p>
               ))}
             </details>
@@ -915,6 +917,7 @@ export function ReturnConfirmation({
                       ? "正在核对原行动的结果，请勿重新申请。"
                       : "请查看当前状态；失效或被替代的申请无法继续提交。"}
               </p>
+              {a.last_error && <p role="status">{a.last_error.message}</p>}
             </div>
           </section>
           <section className="care-form-panel">
@@ -995,7 +998,7 @@ export function ReturnConfirmation({
                   返回客服对话
                 </a>
               )}
-              {["EXPIRED", "SUPERSEDED", "CANCELLED"].includes(a.state) && (
+              {["EXPIRED", "SUPERSEDED", "CANCELLED", "REJECTED"].includes(a.state) && (
                 <a className="care-outline" href="/orders">
                   返回订单重新选择
                 </a>
@@ -1015,6 +1018,7 @@ export function ReturnConfirmation({
                 <small>
                   {s.version} · {s.clause}
                 </small>
+                <PolicyScope source={s} />
               </p>
             ))}
           </details>

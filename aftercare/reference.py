@@ -7,6 +7,7 @@ import secrets
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 
@@ -35,6 +36,7 @@ def seed():
         c.executescript("""
         CREATE TABLE IF NOT EXISTS purchase(receipt TEXT PRIMARY KEY,client TEXT,placed TEXT,phase TEXT);
         CREATE TABLE IF NOT EXISTS line(code TEXT PRIMARY KEY,receipt TEXT,article TEXT,variant TEXT,units INTEGER,unit_cost INTEGER);
+        CREATE TABLE IF NOT EXISTS line_taxonomy(code TEXT PRIMARY KEY, assortment TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS claim(ticket INTEGER PRIMARY KEY,client TEXT,code TEXT UNIQUE,operation TEXT,fingerprint TEXT,stage TEXT,explanation TEXT,total INTEGER, UNIQUE(client,operation));
         """)
         for o in rows():
@@ -59,6 +61,24 @@ def seed():
                         i["quantity"],
                         i["cents"],
                     ),
+                )
+                groups = [
+                    "devices",
+                    "portable",
+                    "devices",
+                    "living",
+                    "portable",
+                    "devices",
+                    "devices",
+                    "portable",
+                    "portable",
+                    "devices",
+                    "living",
+                    "living",
+                ]
+                c.execute(
+                    "INSERT OR IGNORE INTO line_taxonomy VALUES(?,?)",
+                    (f"L-{i['id']}", groups[i["sku"] // 2]),
                 )
 
 
@@ -140,7 +160,23 @@ def assess(c, user, code):
     )
     if c.execute("SELECT 1 FROM claim WHERE code=?", (code,)).fetchone():
         status = "ALREADY_EXISTS"
-    return dict(**r, decision=status, tariff=MERCHANT_RULE["version"])
+    group = c.execute(
+        "SELECT assortment FROM line_taxonomy WHERE code=?", (code,)
+    ).fetchone()
+    policy_date = (
+        datetime.fromisoformat(SCENARIO["clock"])
+        .astimezone(ZoneInfo("Asia/Shanghai"))
+        .date()
+        .isoformat()
+    )
+    return dict(
+        **r,
+        decision=status,
+        tariff=MERCHANT_RULE["version"],
+        assortment=group["assortment"] if group else None,
+        calendar_date=policy_date,
+        days_allowed=MERCHANT_RULE["days"],
+    )
 
 
 @app.get("/lines/{code}/assessment")
@@ -181,6 +217,8 @@ def submit(payload: dict, user=Depends(customer)):
             r["tariff"],
             r["article"],
             r["variant"],
+            r["assortment"],
+            r["calendar_date"],
         ]
         if payload["accepted"] != expected:
             return {"error": "PROPOSAL_STALE"}

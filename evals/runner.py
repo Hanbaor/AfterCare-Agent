@@ -356,7 +356,13 @@ async def campaign(split, variant, repeat):
     if parallelism not in (1, 2):
         raise ValueError("EVAL_PARALLELISM 仅支持 1 或 2")
     from aftercare.preflight import check
+    from aftercare.policy import RULES
 
+    configured_cases = json.loads((HERE / (split + ".json")).read_text())
+    if any(t["policy"] != RULES["mall"]["version"] for t in configured_cases):
+        raise RuntimeError(
+            "任务政策版本与当前规则不一致；旧冻结集保留为历史回归，请先发布与当前规则对应的新任务集。"
+        )
     await check()
     code = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     path = HERE / (split + ".json")
