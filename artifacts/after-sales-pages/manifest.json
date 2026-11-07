@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-11-07T15:44:33.185678+00:00",
+  "source_commit": "36b0c9e576bedcdd650b75b10472d6e378a6db89",
+  "environment": {
+    "distribution": "Ubuntu",
+    "platform": "local WSL2",
+    "project": "/mnt/d/AfterCare-Agent",
+    "migration": "018"
+  },
+  "data": "existing local synthetic/QA demo6 history; no production customer data",
+  "model": {
+    "provider": "SiliconFlow",
+    "name": "Qwen/Qwen3.5-4B",
+    "attempts_this_increment": 0,
+    "project_attempts": 1349,
+    "project_tokens": 4518135,
+    "caps_unchanged": {
+      "attempts": 2200,
+      "tokens": 6000000
+    }
+  },
+  "windows_http": [
+    {
+      "url": "http://localhost:8780/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8780/returns",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8780/support",
+      "status": 200
+    }
+  ],
+  "verification_scope": "targeted reads + WSL Chromium UI + scripted DSH; no full suite or model evaluation"
+}

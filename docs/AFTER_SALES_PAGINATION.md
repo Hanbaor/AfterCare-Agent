@@ -1,6 +1,6 @@
 # 售后申请与办理任务的全量查询
 
-2026-11-07，当前分支 codex/service-quality。本轮只核验新增查询和页面路径，未重新执行整套工程回归或付费模型评测。
+2026-11-07，当前分支 codex/service-quality。源码提交 36b0c9e576bedcdd650b75b10472d6e378a6db89；[证据清单](../artifacts/after-sales-pages/manifest.json) 记录环境、数据与预算快照。本轮只核验新增查询和页面路径，未重新执行整套工程回归或付费模型评测。
 
 ## 顾客现在可以做什么
 
