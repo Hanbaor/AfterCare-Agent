@@ -270,7 +270,7 @@ def search_after_sales_policy(
 @tool()
 def check_return_eligibility(order_item_ref: Ref) -> Result:
     """从商店检查整项退货资格和参考金额。"""
-    return Shop(current.get()).quote(order_item_ref).model_dump()
+    return Shop(current.get()).quote(order_item_ref).model_dump(mode="json")
 
 
 @tool()

@@ -32,10 +32,10 @@ def test_response_loss_restart():
 
     class DropReply(BaseHTTPRequestHandler):
         def do_POST(self):
-            assert self.path == "/returns"
+            assert self.path in {"/returns", "/returns/eligibility"}
             data = self.rfile.read(int(self.headers["Content-Length"]))
             r = httpx.post(
-                "http://127.0.0.1:18785/agent-bridge/v1/returns",
+                "http://127.0.0.1:18785/agent-bridge/v1" + self.path,
                 headers={
                     k: self.headers[k]
                     for k in ("X-Bridge-Key", "X-Member", "Content-Type")
@@ -43,6 +43,12 @@ def test_response_loss_restart():
                 content=data,
             )
             r.raise_for_status()
+            if self.path == "/returns/eligibility":
+                self.send_response(r.status_code)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(r.content)
+                return
             receipts.append(str(r.json()["application_ref"]))
             self.connection.shutdown(socket.SHUT_RDWR)
             self.connection.close()
@@ -97,6 +103,9 @@ def test_response_loss_restart():
                     assert r.structured_content["data"]["state"] == "UNKNOWN", r
 
             asyncio.run(submit())
+            assert len(receipts) == 1, (
+                "The fault must occur AFTER a real merchant commit"
+            )
             before = (ROOT / ".runtime/worker.pid").read_text().strip()
             subprocess.run(["bash", "scripts/services.sh", "stop"], check=True)
         finally:

@@ -90,7 +90,7 @@ def create(s, category, description, item=None, case_ref=None, facts=None, c=Non
         )
     if c is None:
         # Ownership is checked at the business service even when the item cannot be returned.
-        product = Shop(s).quote(item).model_dump() if item else None
+        product = Shop(s).quote(item).model_dump(mode="json") if item else None
         with db() as connection:
             return create(
                 s,

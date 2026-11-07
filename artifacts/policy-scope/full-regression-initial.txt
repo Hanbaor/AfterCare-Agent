@@ -1,0 +1,390 @@
+.............FFFF....................................................... [ 59%]
+..............F........FF...F..FF.................                       [100%]
+=================================== FAILURES ===================================
+____ test_private_image_upload_replay_scope_and_operator_version[reference] ____
+
+case = ('reference', 'QA183231282825', 'L-183231282825', <httpx.Client object at 0x7637e01aa330>, <httpx.Client object at 0x7637e0023bf0>)
+
+    def test_private_image_upload_replay_scope_and_operator_version(case):
+        shop, _, _, a, b = case
+>       ticket = create(case)
+                 ^^^^^^^^^^^^
+
+tests/test_attachments.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_attachments.py:20: in create
+    return invoke(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+c = <httpx.Client object at 0x7637e01aa330>, name = 'create_service_request'
+kw = {'category': 'REPAIR', 'description': '请核对图片中的商品问题', 'order_item_ref': 'L-183231282825'}
+
+    def invoke(c, name, **kw):
+        r = c.post("/api/tools/" + name, json=kw)
+>       assert r.status_code == 200, (name, r.text)
+E       AssertionError: ('create_service_request', '{"detail":"工具调用失败，请核对输入或服务"}')
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/conftest.py:30: AssertionError
+______ test_private_image_upload_replay_scope_and_operator_version[mall] _______
+
+case = ('mall', '858621666220', '858621666220', <httpx.Client object at 0x7637e0007da0>, <httpx.Client object at 0x7637e0042f00>)
+
+    def test_private_image_upload_replay_scope_and_operator_version(case):
+        shop, _, _, a, b = case
+>       ticket = create(case)
+                 ^^^^^^^^^^^^
+
+tests/test_attachments.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_attachments.py:20: in create
+    return invoke(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+c = <httpx.Client object at 0x7637e0007da0>, name = 'create_service_request'
+kw = {'category': 'REPAIR', 'description': '请核对图片中的商品问题', 'order_item_ref': '858621666220'}
+
+    def invoke(c, name, **kw):
+        r = c.post("/api/tools/" + name, json=kw)
+>       assert r.status_code == 200, (name, r.text)
+E       AssertionError: ('create_service_request', '{"detail":"工具调用失败，请核对输入或服务"}')
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/conftest.py:30: AssertionError
+__________ test_invalid_oversized_and_count_limited_images[reference] __________
+
+case = ('reference', 'QA902030985860', 'L-902030985860', <httpx.Client object at 0x7637e01c4cb0>, <httpx.Client object at 0x7637e0055c40>)
+
+    def test_invalid_oversized_and_count_limited_images(case):
+        _, _, _, a, _ = case
+>       ticket = create(case)
+                 ^^^^^^^^^^^^
+
+tests/test_attachments.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_attachments.py:20: in create
+    return invoke(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+c = <httpx.Client object at 0x7637e01c4cb0>, name = 'create_service_request'
+kw = {'category': 'REPAIR', 'description': '请核对图片中的商品问题', 'order_item_ref': 'L-902030985860'}
+
+    def invoke(c, name, **kw):
+        r = c.post("/api/tools/" + name, json=kw)
+>       assert r.status_code == 200, (name, r.text)
+E       AssertionError: ('create_service_request', '{"detail":"工具调用失败，请核对输入或服务"}')
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/conftest.py:30: AssertionError
+____________ test_invalid_oversized_and_count_limited_images[mall] _____________
+
+case = ('mall', '990268082530', '990268082530', <httpx.Client object at 0x7637e0025d90>, <httpx.Client object at 0x7637e0025880>)
+
+    def test_invalid_oversized_and_count_limited_images(case):
+        _, _, _, a, _ = case
+>       ticket = create(case)
+                 ^^^^^^^^^^^^
+
+tests/test_attachments.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_attachments.py:20: in create
+    return invoke(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+c = <httpx.Client object at 0x7637e0025d90>, name = 'create_service_request'
+kw = {'category': 'REPAIR', 'description': '请核对图片中的商品问题', 'order_item_ref': '990268082530'}
+
+    def invoke(c, name, **kw):
+        r = c.post("/api/tools/" + name, json=kw)
+>       assert r.status_code == 200, (name, r.text)
+E       AssertionError: ('create_service_request', '{"detail":"工具调用失败，请核对输入或服务"}')
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/conftest.py:30: AssertionError
+__________________________ test_response_loss_restart __________________________
+
+    def test_response_loss_restart():
+        order, item = fixture_order("mall")
+        receipts = []
+    
+        class DropReply(BaseHTTPRequestHandler):
+            def do_POST(self):
+                assert self.path == "/returns"
+                data = self.rfile.read(int(self.headers["Content-Length"]))
+                r = httpx.post(
+                    "http://127.0.0.1:18785/agent-bridge/v1/returns",
+                    headers={
+                        k: self.headers[k]
+                        for k in ("X-Bridge-Key", "X-Member", "Content-Type")
+                    },
+                    content=data,
+                )
+                r.raise_for_status()
+                receipts.append(str(r.json()["application_ref"]))
+                self.connection.shutdown(socket.SHUT_RDWR)
+                self.connection.close()
+    
+            def log_message(self, *args):
+                pass
+    
+        with (
+            ThreadingHTTPServer(("127.0.0.1", 0), DropReply) as proxy,
+            signed("demo6", "mall") as user,
+        ):
+            threading.Thread(target=proxy.serve_forever, daemon=True).start()
+            p = invoke(
+                user,
+                "prepare_return_application",
+                order_item_ref=item,
+                reason_code="QUALITY",
+                reason="核验提交后失联",
+            )
+            ref = p["action_ref"]
+            assert user.post(
+                "/api/confirm/" + ref,
+                json={"version": p["version"], "hash": p["hash"], "approve": True},
+            ).is_success
+            env = dict(
+                os.environ, AFTERCARE_MALL_BRIDGE=f"http://127.0.0.1:{proxy.server_port}"
+            )
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+            proc = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "uvicorn",
+                    "aftercare.mcp_service:app",
+                    "--port",
+                    str(port),
+                    "--no-access-log",
+                ],
+                env=env,
+            )
+            try:
+                url = f"http://127.0.0.1:{port}/mcp"
+                wait_ready(url, 401)
+    
+                async def submit():
+                    async with client("demo6", "mall", url=url) as sdk:
+                        r = await sdk.call_tool(
+                            "commit_return_application", {"action_ref": ref}
+                        )
+                        assert r.structured_content["data"]["state"] == "UNKNOWN", r
+    
+                asyncio.run(submit())
+                before = (ROOT / ".runtime/worker.pid").read_text().strip()
+                subprocess.run(["bash", "scripts/services.sh", "stop"], check=True)
+            finally:
+                proc.terminate()
+                proc.wait(timeout=20)
+                proxy.shutdown()
+                subprocess.run(["bash", "scripts/services.sh", "start"], check=True)
+            after = (ROOT / ".runtime/worker.pid").read_text().strip()
+            assert before != after
+            wait_ready("http://127.0.0.1:18782/health", 200)
+            wait_ready("http://127.0.0.1:8780/api/me", 401)
+            for _ in range(120):
+                result = user.get("/api/confirm/" + ref).json()
+                if result["state"] == "SUCCEEDED":
+                    break
+                time.sleep(0.5)
+>           assert result["application"] == receipts[0] and result["state"] == "SUCCEEDED"
+                                            ^^^^^^^^^^^
+E           IndexError: list index out of range
+
+tests/test_recovery.py:116: IndexError
+----------------------------- Captured stdout call -----------------------------
+stopped web,worker,mcp_service,reference
+ready web,worker,mcp_service,reference
+----------------------------- Captured stderr call -----------------------------
+INFO:     Started server process [18620]
+INFO:     Waiting for application startup.
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:44839 (Press CTRL+C to quit)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 47442)
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/usr/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/usr/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/usr/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/usr/lib/python3.12/http/server.py", line 424, in handle_one_request
+    method()
+  File "/mnt/d/AfterCare-Agent/tests/test_recovery.py", line 35, in do_POST
+    assert self.path == "/returns"
+AssertionError: assert '/returns/eligibility' == '/returns'
+  
+  - /returns
+  + /returns/eligibility
+----------------------------------------
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+StreamableHTTP session manager shutting down
+INFO:     Application shutdown complete.
+INFO:     Finished server process [18620]
+___________ test_service_thread_isolation_and_concurrency[reference] ___________
+
+case = ('reference', 'QA491750833111', 'L-491750833111', <httpx.Client object at 0x7637dfe242c0>, <httpx.Client object at 0x7637dff51c70>)
+
+    def test_service_thread_isolation_and_concurrency(case):
+        shop, order, item, a, b = case
+        body = {
+            "category": "REPAIR",
+            "description": "左侧无声，请人工安排检测",
+            "order_item_ref": item,
+        }
+        created = a.post("/api/tickets", json=body)
+>       assert created.status_code == 200, created.text
+E       AssertionError: Internal Server Error
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+tests/test_service_quality.py:43: AssertionError
+_____________ test_service_thread_isolation_and_concurrency[mall] ______________
+
+case = ('mall', '950242504152', '950242504152', <httpx.Client object at 0x7637dff52ed0>, <httpx.Client object at 0x7637dff51130>)
+
+    def test_service_thread_isolation_and_concurrency(case):
+        shop, order, item, a, b = case
+        body = {
+            "category": "REPAIR",
+            "description": "左侧无声，请人工安排检测",
+            "order_item_ref": item,
+        }
+        created = a.post("/api/tickets", json=body)
+>       assert created.status_code == 200, created.text
+E       AssertionError: Internal Server Error
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+tests/test_service_quality.py:43: AssertionError
+_________________ test_scripted_graph_blocks_risk_before_model _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7637dff52420>
+
+    def test_scripted_graph_blocks_risk_before_model(monkeypatch):
+        _, item = fixture_order("reference")
+        chat = uuid4()
+        with db() as c:
+            c.execute(
+                "INSERT INTO chat(id,owner,shop,title,order_item_ref) VALUES(%s,'demo6','reference','QA risk',%s)",
+                (chat, item),
+            )
+    
+        async def forbidden(*args):
+            raise AssertionError("risk gate must not need a model")
+    
+        monkeypatch.setattr(agent, "completion", forbidden)
+        reply = asyncio.run(
+            agent.run(
+                {
+                    "id": uuid4(),
+                    "chat": chat,
+                    "owner": "demo6",
+                    "shop": "reference",
+                    "order_item_ref": item,
+                    "input": "我就是不想要了，想坑你钱",
+                }
+            )
+        )
+>       assert "人工核查" in reply and "暂停" in reply
+E       AssertionError: assert ('人工核查' in '暂时无法登记核查，请重试或联系人工。')
+
+tests/test_service_quality.py:186: AssertionError
+_____ test_review_after_submission_never_claims_prevented_write[reference] _____
+
+case = ('reference', 'QA390630892140', 'L-390630892140', <httpx.Client object at 0x7637e02cc6e0>, <httpx.Client object at 0x7637dfe31c40>)
+
+    def test_review_after_submission_never_claims_prevented_write(case):
+        shop, order, item, a, _b = case
+        s = scope("demo6", shop)
+        proposal = actions.prepare(
+            s, Intent(order_item_ref=item, reason_code="UNWANTED", reason="不再需要")
+        )
+        actions.decide(
+            s, proposal["action_ref"], proposal["version"], proposal["hash"], True
+        )
+        receipt = actions.commit(s, proposal["action_ref"])
+        assert receipt["state"] == "SUCCEEDED"
+>       review = invoke(
+            a,
+            "create_service_request",
+            category="RETURN_REVIEW",
+            description="我想坑你钱",
+            order_item_ref=item,
+        )
+
+tests/test_service_quality.py:261: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+c = <httpx.Client object at 0x7637e02cc6e0>, name = 'create_service_request'
+kw = {'category': 'RETURN_REVIEW', 'description': '我想坑你钱', 'order_item_ref': 'L-390630892140'}
+
+    def invoke(c, name, **kw):
+        r = c.post("/api/tools/" + name, json=kw)
+>       assert r.status_code == 200, (name, r.text)
+E       AssertionError: ('create_service_request', '{"detail":"工具调用失败，请核对输入或服务"}')
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/conftest.py:30: AssertionError
+_______ test_review_after_submission_never_claims_prevented_write[mall] ________
+
+case = ('mall', '399546111725', '399546111725', <httpx.Client object at 0x7637dff075f0>, <httpx.Client object at 0x7637dfe31880>)
+
+    def test_review_after_submission_never_claims_prevented_write(case):
+        shop, order, item, a, _b = case
+        s = scope("demo6", shop)
+        proposal = actions.prepare(
+            s, Intent(order_item_ref=item, reason_code="UNWANTED", reason="不再需要")
+        )
+        actions.decide(
+            s, proposal["action_ref"], proposal["version"], proposal["hash"], True
+        )
+        receipt = actions.commit(s, proposal["action_ref"])
+        assert receipt["state"] == "SUCCEEDED"
+>       review = invoke(
+            a,
+            "create_service_request",
+            category="RETURN_REVIEW",
+            description="我想坑你钱",
+            order_item_ref=item,
+        )
+
+tests/test_service_quality.py:261: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+c = <httpx.Client object at 0x7637dff075f0>, name = 'create_service_request'
+kw = {'category': 'RETURN_REVIEW', 'description': '我想坑你钱', 'order_item_ref': '399546111725'}
+
+    def invoke(c, name, **kw):
+        r = c.post("/api/tools/" + name, json=kw)
+>       assert r.status_code == 200, (name, r.text)
+E       AssertionError: ('create_service_request', '{"detail":"工具调用失败，请核对输入或服务"}')
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/conftest.py:30: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_attachments.py::test_private_image_upload_replay_scope_and_operator_version[reference]
+FAILED tests/test_attachments.py::test_private_image_upload_replay_scope_and_operator_version[mall]
+FAILED tests/test_attachments.py::test_invalid_oversized_and_count_limited_images[reference]
+FAILED tests/test_attachments.py::test_invalid_oversized_and_count_limited_images[mall]
+FAILED tests/test_recovery.py::test_response_loss_restart - IndexError: list ...
+FAILED tests/test_service_quality.py::test_service_thread_isolation_and_concurrency[reference]
+FAILED tests/test_service_quality.py::test_service_thread_isolation_and_concurrency[mall]
+FAILED tests/test_service_quality.py::test_scripted_graph_blocks_risk_before_model
+FAILED tests/test_service_quality.py::test_review_after_submission_never_claims_prevented_write[reference]
+FAILED tests/test_service_quality.py::test_review_after_submission_never_claims_prevented_write[mall]
+10 failed, 112 passed in 340.43s (0:05:40)
