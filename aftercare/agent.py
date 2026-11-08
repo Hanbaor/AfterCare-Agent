@@ -20,7 +20,12 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 from . import item_request, model_context, service_dialogue
 from .entry import return_keyword
-from .conversation import claims_handoff, conditional_handoff, declines_service
+from .conversation import (
+    cannot_help,
+    claims_handoff,
+    conditional_handoff,
+    declines_service,
+)
 from .assistant_tasks import handle as handle_assistance, reply_for as assistance_reply
 from .conversation import cancels_return, greeting, shopping_request, product_reply
 from .review import needs_review
@@ -265,6 +270,28 @@ def grounded_reply(text, evidence, item_question=""):
         r = evidence.get(name, {})
         return r.get("data") if r.get("ok") else None
 
+    # A ticket opened this turn outranks any other result: the customer needs its number.
+    service = data("create_service_request")
+    if service:
+        if service.get("category") == "RETURN_REVIEW":
+            return (
+                service["review_message"]
+                + " 人工核查工单 "
+                + str(service["ticket_ref"])
+                + "。"
+            )
+        return (
+            "服务诉求已登记，工单号 "
+            + str(service["ticket_ref"])
+            + "，等待客服处理。可以在「服务记录」补充说明、查看回复；登记不代表换货、维修、开票或退款已经完成。"
+        )
+    handoff = data("create_handoff")
+    if handoff and handoff.get("ticket_ref"):
+        return (
+            "已转交人工客服，工单号 "
+            + handoff["ticket_ref"]
+            + "。客服可以看到本次已核对的情况，你可以在售后记录查看进度。"
+        )
     for name in (
         "compare_products",
         "get_cart",
@@ -282,29 +309,8 @@ def grounded_reply(text, evidence, item_question=""):
         p = data("get_product")
         specs = "、".join(v["label"] for v in p["variants"]) or "待核实"
         return f"商城商品：{p['name']}。规格：{specs}。价格与库存请核对下方实时商品卡，未提供的性能参数不能推断。"
-    service = data("create_service_request")
-    if service:
-        if service.get("category") == "RETURN_REVIEW":
-            return (
-                service["review_message"]
-                + " 人工核查工单 "
-                + str(service["ticket_ref"])
-                + "。"
-            )
-        return (
-            "服务诉求已登记，工单号 "
-            + str(service["ticket_ref"])
-            + "，等待客服处理。可以在「服务记录」补充说明、查看回复；登记不代表换货、维修、开票或退款已经完成。"
-        )
     if data("get_service_request"):
         return assistance_reply("get_service_request", evidence["get_service_request"])
-    handoff = data("create_handoff")
-    if handoff and handoff.get("ticket_ref"):
-        return (
-            "已转交人工客服，工单号 "
-            + handoff["ticket_ref"]
-            + "。客服可以看到本次已核对的情况，你可以在售后记录查看进度。"
-        )
     done = data("commit_return_application")
     action = data("prepare_return_application")
     if done and done.get("state") == "SUCCEEDED":
@@ -932,9 +938,8 @@ async def run(job, variant="full"):
                 )
                 # A conditional request is owed a ticket once the model says it cannot help,
                 # even when its text never mentions a person.
-                unable = conditional_handoff(st["goal"]) and re.search(
-                    r"无法|不支持|未接入|暂不支持|没有接入|查不到|未能|办不了|做不到",
-                    msg.get("content") or "",
+                unable = conditional_handoff(st["goal"]) and cannot_help(
+                    msg.get("content") or "", st["goal"]
                 )
                 if (
                     (offered or unable)

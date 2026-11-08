@@ -255,6 +255,26 @@ def conditional_handoff(text):
     )
 
 
+def cannot_help(reply, goal):
+    """Whether the reply admits it could not do what the customer asked.
+
+    Order-status replies always carry a note that courier tracking is not connected; that
+    note only counts as a refusal when the customer actually asked about delivery.
+    """
+    asked_delivery = re.search(r"物流|快递|轨迹|包裹|送达", goal)
+    sentences = [
+        s
+        for s in re.split(r"[。！？\n]", reply)
+        if asked_delivery or not re.search(r"快递|物流|轨迹|包裹", s)
+    ]
+    return bool(
+        re.search(
+            r"无法|不支持|未接入|暂不支持|没有接入|查不到|未能|办不了|做不到",
+            "。".join(sentences),
+        )
+    )
+
+
 def claims_handoff(reply):
     """Wording that tells the customer a person has already taken the case."""
     return bool(

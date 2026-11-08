@@ -46,6 +46,25 @@ def test_only_past_tense_claims_count_as_handoff_claims():
     assert not conversation.claims_handoff("您可以联系人工客服继续处理")
 
 
+def test_status_boilerplate_is_not_a_refusal():
+    status = "订单当前状态：已完成。当前连接器未接入快递轨迹，无法确认包裹位置。"
+    assert not conversation.cannot_help(status, "帮我查下订单状态，查不到再转人工")
+    assert conversation.cannot_help(status, "实时物流轨迹查不到就转人工")
+    assert conversation.cannot_help("目前无法开具专票。", "办不了就转人工")
+
+
+def test_ticket_number_outranks_other_results():
+    ticket = {"ok": True, "data": {"ticket_ref": "T-1"}}
+    status = {"ok": True, "data": {"status": "已完成", "order_sn": "X"}}
+    assert "T-1" in agent.grounded_reply(
+        "", {"get_order_service_status": status, "create_handoff": ticket}
+    )
+    assert "T-1" in agent.grounded_reply(
+        "",
+        {"get_service_request": {"ok": True, "data": {}}, "create_handoff": ticket},
+    )
+
+
 def run_turn(monkeypatch, text, answer):
     with db() as c:
         chat = c.execute(
