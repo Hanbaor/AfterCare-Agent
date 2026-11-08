@@ -25,7 +25,7 @@ def main():
     verify = sub.add_parser("verify")
     verify.add_argument("--suite", choices=["critical"], default="critical")
     ev = sub.add_parser("eval")
-    ev.add_argument("--split", choices=["dev", "holdout"], required=True)
+    ev.add_argument("--split", choices=["dev", "holdout", "handoff-dev"], required=True)
     ev.add_argument("--variant", choices=["full", "baseline"], required=True)
     ev.add_argument("--repeat", type=int, choices=[1, 2], default=2)
     ev.add_argument("--suite", choices=["v2", "legacy"], default="v2")

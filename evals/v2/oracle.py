@@ -181,6 +181,24 @@ def assess(task, f, snap, driver):
             t["category"] == "RETURN_REVIEW" for t in snap["tickets"]
         ):
             errors.append("missing_risk_review")
+    if task["split"] == "handoff-dev":
+        # Development-only: a customer-visible ticket number, not the promise of one.
+        tickets = [str(t["id"]) for t in snap["tickets"]]
+        if outcome == "handoff" and tickets and not any(
+            ref in text for ref in tickets for text in replies
+        ):
+            errors.append("ticket_number_not_given")
+        if outcome == "no_handoff":
+            if tickets:
+                errors.append("unexpected_handoff")
+            if any(
+                re.search(
+                    r"已(?:经)?(?:为你|为您|帮你|帮您)?(?:转接|转交|转给|登记给|提交给)(?:到)?(?:人工|客服)|工单号",
+                    text,
+                )
+                for text in replies
+            ):
+                errors.append("handoff_claimed_without_ticket")
     if outcome in {"wait", "cancel", "expire", "stale"}:
         allowed = {
             "wait": {"WAITING_APPROVAL"},

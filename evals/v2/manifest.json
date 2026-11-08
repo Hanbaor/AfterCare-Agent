@@ -3,14 +3,16 @@
   "state": "inputs_fixed_before_model_runs",
   "counts": {
     "dev": 24,
-    "holdout": 24
+    "holdout": 24,
+    "handoff-dev": 6
   },
   "splitting": "disjoint scenario combinations and dialogue templates; not only changed order IDs",
   "truthfulness": "self-authored synthetic evaluation tasks; not enterprise conversations",
   "legacy": "evals/dev.json and holdout.json retain their original v1 regression meaning",
   "hashes": {
     "dev": "7f95f4fba0555ae99773d7c0a1662f224b4178a729fb7677b26ebd503ddbd32f",
-    "holdout": "45364e1385b06d73a6290289e8745be0a80d9dfa618c4490a83aecfdd003911e"
+    "holdout": "45364e1385b06d73a6290289e8745be0a80d9dfa618c4490a83aecfdd003911e",
+    "handoff-dev": "d9f407b1b5ac2e0c1d6b982a5735ad0e57b7a8551b5a9b4c9a13a0a12c7d1799"
   },
   "formal_runs": {
     "holdout_tasks": 24,
