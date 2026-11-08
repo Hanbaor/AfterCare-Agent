@@ -20,7 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 from . import item_request, model_context, service_dialogue
 from .entry import return_keyword
-from .conversation import declines_service
+from .conversation import claims_handoff, conditional_handoff, declines_service
 from .assistant_tasks import handle as handle_assistance, reply_for as assistance_reply
 from .conversation import cancels_return, greeting, shopping_request, product_reply
 from .review import needs_review
@@ -37,7 +37,7 @@ SYSTEM = """你是商城客服，服务范围包括售前选购、在售商品�
 顾客只问条件、金额、数量或进度时只读查询并直接回答。只有明确要求办理才准备方案。不得把通用条款当作订单资格。
 原因代码仅限 QUALITY、UNWANTED、WRONG_ITEM、OTHER，质量问题用 QUALITY。仅在 prepare 成功时展示其返回的确认链接，禁止示例、占位和自拟链接。
 只办理单明细整项退货。待确认时展示真实确认链接并结束本轮。用户回来时查原 action。
-查看全部历史申请用 search_after_sales_records，可按商品、编号、状态分页。applications 是商家申请，tasks 是办理任务；查询待本人确认时选择 tasks 与 todo。未知结果用原行动核对。确认提交后回查申请。遇到无法核实的问题创建人工交接。
+查看全部历史申请用 search_after_sales_records，可按商品、编号、状态分页。applications 是商家申请，tasks 是办理任务；查询待本人确认时选择 tasks 与 todo。未知结果用原行动核对。确认提交后回查申请。遇到无法核实的问题创建人工交接。顾客说“办不了/查不到就转人工”时先核实，条件成立才调用 create_handoff；拿到工单号才能说已转交，不能用文字建议代替建单。
 申请登记、商家审核、收到退货、实际退款到账是不同阶段。SUCCEEDED 仅表示申请登记，不能说已批准退款。已有申请不得再次要求提交。
 维修、换货、发票、配送、投诉的明确人工处理诉求调用 create_service_request；仅咨询先说明能力和所需信息，不能默认办理退货。
 create_service_request 仅登记待人工处理的服务单，未执行换货出库、维修、开票、赔付或快递查询。顾客问此前反馈、维修咨询或客服答复时，先用 search_service_requests 按商品名或问题核心短词定位；用户没有说明服务种类时 category 用 ALL，不把“反馈”猜成 COMPLAINT。查空不等于没有历史记录，可放宽关键词/分类，再用 get_service_request 核对具体回复。用户改问另一件商品时重新定位，不沿用前一条工单。有多个候选时按问题摘要让顾客选择，不向顾客索要内部 UUID。只查到摘要时不推断完整处理结论。search_recovery 中放宽后获得的候选不代表符合原筛选条件，须按顾客问题核对后再说明。
@@ -930,13 +930,16 @@ async def run(job, variant="full"):
                     r"(?:请|麻烦|需要|要求|帮我|交给|找|转).{0,7}(?:人工|客服)",
                     st["goal"],
                 )
+                # A conditional request is owed a ticket once the model says it cannot help,
+                # even when its text never mentions a person.
+                unable = conditional_handoff(st["goal"]) and re.search(
+                    r"无法|不支持|未接入|暂不支持|没有接入|查不到|未能|办不了|做不到",
+                    msg.get("content") or "",
+                )
                 if (
-                    offered
+                    (offered or unable)
                     and requested
-                    and not re.search(
-                        r"(?:不用|不要|不必|不想|不需要|别).{0,8}(?:人工|客服)",
-                        st["goal"],
-                    )
+                    and not declines_service(st["goal"])
                 ):
                     ticket = await escalate(st["goal"])
                     observed = {**st["observed"], "create_handoff": ticket}
@@ -953,6 +956,20 @@ async def run(job, variant="full"):
                         "decisions": st["decisions"] + 1,
                         "tools_used": st["tools_used"] + 1,
                     }
+            if (
+                variant == "full"
+                and not msg.get("tool_calls")
+                and claims_handoff(msg.get("content") or "")
+                and not any(
+                    (st["evidence"].get(name) or {}).get("ok")
+                    for name in ("create_handoff", "create_service_request")
+                )
+            ):
+                # Saying a person has the case requires a ticket that actually exists.
+                msg = {
+                    **msg,
+                    "content": "目前还没有创建人工工单。如需人工处理，可以点「转人工」或直接告诉我。",
+                }
             clean = {k: msg[k] for k in ["role", "content", "tool_calls"] if k in msg}
             return {
                 "messages": [*msgs, clean],

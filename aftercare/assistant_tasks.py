@@ -115,7 +115,9 @@ async def handoff(job, st, s, selected, read_tool):
     if (job.get("customer_intent") or {}).get(
         "kind"
     ) != "handoff_request" and re.search(
-        r"(?:怎么|如何|在哪里|在哪).{0,6}(?:转人工|联系人工|找客服)", text
+        r"(?:怎么|如何|在哪里|在哪).{0,6}(?:转人工|联系人工|找客服)"
+        r"|(?:人工|客服).{0,8}(?:怎么|如何|在哪里|在哪).{0,3}(?:联系|转|找)",
+        text,
     ):
         return {
             "item_handled": True,

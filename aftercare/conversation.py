@@ -245,7 +245,29 @@ def declines_service(text):
     )
 
 
+def conditional_handoff(text):
+    """"查不到再转人工" asks for a person only if the Agent actually cannot help."""
+    return bool(
+        re.search(
+            r"(?:如果|要是|若是|万一|假如|查不到|查不了|读不到|办不了|做不到|不能办|处理不了|解决不了|无法|不行).{0,24}(?:再|就|才|的话|则).{0,10}(?:人工|客服)",
+            text,
+        )
+    )
+
+
+def claims_handoff(reply):
+    """Wording that tells the customer a person has already taken the case."""
+    return bool(
+        re.search(
+            r"已(?:经)?(?:为你|为您|帮你|帮您)?(?:转接|转交|转给|登记给|提交给)(?:到)?(?:人工|客服)",
+            reply,
+        )
+    )
+
+
 def requests_handoff(text):
+    if conditional_handoff(text):
+        return False
     if re.search(
         r"^人工.*(?:进度|状态|多久|费用|服务时间|怎样|怎么)|^请问.{0,10}(?:人工|客服).*(?:几点|时间|费用|收费|流程|能做什么)|转人工了[吗没]",
         text,
