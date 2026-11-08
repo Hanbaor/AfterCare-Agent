@@ -12,10 +12,11 @@ def test_compare_and_cart_are_real_read_only_and_scoped():
     with guest() as a, guest() as b:
         result = invoke(a, "compare_products", product_ids=[83000, 83009])
         assert [p["id"] for p in result["items"]] == [83000, 83009]
-        assert len(result["rows"][0]["values"]) == 2
+        prices = next(r for r in result["rows"] if r["kind"] == "money")
+        assert len(prices["values"]) == 2
         for i, p in enumerate(result["items"]):
             actual = invoke(a, "get_product", product_id=p["id"])
-            assert result["rows"][0]["values"][i] == actual["price_cents"]
+            assert prices["values"][i] == actual["price_cents"]
         assert (
             a.post(
                 "/api/tools/compare_products", json={"product_ids": [83000, 83000]}
