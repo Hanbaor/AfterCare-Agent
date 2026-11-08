@@ -57,7 +57,7 @@ try {
     .getByRole("button", { name: "全部", exact: true })
     .click();
   await page.getByRole("link", { name: "查看无线耳机", exact: true }).click();
-  await page.getByRole("button", { name: "AC-SKU-01", exact: true }).click();
+  await page.getByRole("button", { name: "雾银灰", exact: true }).click();
   const buy = page.getByRole("button", { name: "加入购物车", exact: true });
   await page.evaluate(() => scrollTo(0, 0));
   await onscreen(buy);
@@ -91,7 +91,7 @@ try {
   await page.screenshot({ path: path.join(out, "orders.png") });
   await page.getByRole("button", { name: "问这件商品", exact: true }).click();
   const chat = page.getByRole("dialog", { name: "在线客服" });
-  await expect(chat.locator(".context-chip")).toContainText("AC-SKU-01");
+  await expect(chat.locator(".context-chip")).toContainText("雾银灰");
   await page.screenshot({ path: path.join(out, "chat.png") });
   await page.setViewportSize({ width: 390, height: 500 });
   await chat.getByLabel("咨询内容").fill("能退吗？");

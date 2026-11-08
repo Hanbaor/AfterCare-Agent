@@ -121,6 +121,7 @@ try {
     page.getByRole("tab", { name: "全部", exact: true }),
   ).toBeVisible();
   await page.getByLabel("搜索售后记录").fill(report.application);
+  await page.getByRole("button", { name: "查询", exact: true }).click();
   await expect(page.locator(".care-record")).toHaveCount(1);
   await snap("records-desktop");
   report.checks.push(

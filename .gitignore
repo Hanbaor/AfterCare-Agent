@@ -12,3 +12,6 @@ __pycache__/
 *.sqlite*
 *.log
 *.mp4
+
+# Full-resolution before/after captures; regenerate with apps/web/tests/capture-screens.mjs
+artifacts/screens/redesign/

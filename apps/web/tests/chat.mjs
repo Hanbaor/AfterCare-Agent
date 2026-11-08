@@ -37,7 +37,7 @@ try {
   const link = page.getByRole("link", { name: "打开确认页" }).first();
   const firstReply = page
     .locator(".bubble")
-    .filter({ has: page.getByText("售后助手", { exact: true }) })
+    .filter({ has: page.getByText("商城客服", { exact: true }) })
     .first();
   await Promise.race([
     link.waitFor({ state: "visible" }),
@@ -54,28 +54,26 @@ try {
   await link.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(out, "chat-proposal.png") });
   await page.getByRole("link", { name: "打开确认页" }).first().click();
-  await expect(page.getByText("¥147.00", { exact: true })).toBeVisible();
-  await expect(page.getByText(order, { exact: true })).toBeVisible();
+  await expect(page.locator(".care-details")).toContainText("¥147.00");
   const action = new URL(page.url()).pathname.split("/").pop();
   await page.screenshot({ path: path.join(out, "verified.png") });
-  await page.getByRole("button", { name: "确认提交退货申请" }).click();
-  await expect(page.getByText(/批准已保存/)).toBeVisible();
+  await page.getByRole("button", { name: "确认并提交申请" }).click();
+  await expect(
+    page.getByRole("heading", { name: "售后申请已登记" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "返回客服对话", exact: false }).click();
-  await page
-    .getByText(/退货申请已登记。申请编号/)
-    .last()
-    .waitFor({ state: "visible" });
-  const reply = await page
-    .getByText(/退货申请已登记。申请编号/)
-    .last()
-    .innerText();
+  const settled = page
+    .locator(".bubble:not(.mine)")
+    .filter({ hasText: /退货申请已登记。申请编号|待商家审核/ })
+    .last();
+  await settled.waitFor({ state: "visible" });
+  const reply = await settled.locator(".chat-answer").innerText();
   await page.screenshot({
     path: path.join(out, "real-agent-receipt.png"),
     fullPage: true,
   });
   console.log(
     JSON.stringify({
-      model: "Qwen/Qwen3-8B",
       order,
       item,
       action,

@@ -1,0 +1,245 @@
+@import "tailwindcss";
+
+/* Design tokens. Values follow DESIGN.md; local adaptations are listed at its end. */
+@theme {
+  --font-sans:
+    "Inter Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-canvas: #f5f1ec;
+  --color-surface: #ffffff;
+  --color-surface-2: #ebe7e1;
+  --color-ink: #111111;
+  --color-ink-muted: #626260;
+  --color-ink-subtle: #7b7b78;
+  --color-ink-tertiary: #9c9fa5;
+  --color-hairline: #d3cec6;
+  --color-hairline-soft: #ebe7e1;
+  --color-inverse: #1c1c1b;
+  --color-inverse-muted: #a9a8a3;
+  --color-scrim: rgb(17 17 17 / 0.42);
+
+  /* Reserved for the Agent: marks, process timeline, awaiting-confirmation. */
+  --color-agent: #ff5600;
+  --color-agent-ink: #b93d00;
+  --color-agent-soft: #fff0e6;
+
+  --color-success: #0a7a35;
+  --color-success-soft: #e4f4e9;
+  --color-warning: #8f5a00;
+  --color-warning-soft: #fbf0d9;
+  --color-danger: #c41c1c;
+  --color-danger-soft: #fbe9e7;
+
+  --radius-*: initial;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-overlay: 0 24px 64px rgb(17 17 17 / 0.18);
+
+  --text-*: initial;
+  --text-display: 3.25rem;
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.015em;
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.18;
+  --text-title--letter-spacing: -0.01em;
+  --text-headline: 1.75rem;
+  --text-headline--line-height: 1.25;
+  --text-headline--letter-spacing: -0.01em;
+  --text-card: 1.25rem;
+  --text-card--line-height: 1.35;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.55;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.45;
+  --text-button: 0.9375rem;
+  --text-button--line-height: 1.2;
+
+  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-glow: glow 1.6s ease-in-out infinite;
+  --animate-spin: spin 0.9s linear infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(255 86 0 / 0.35);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgb(255 86 0 / 0);
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas font-sans text-base text-ink antialiased;
+    font-feature-settings: "cv11", "ss03";
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+  }
+  button,
+  summary,
+  select,
+  label[for],
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  input[type="checkbox"] {
+    accent-color: var(--color-ink);
+    width: 1rem;
+    height: 1rem;
+  }
+  ::selection {
+    background: var(--color-surface-2);
+  }
+  dialog::backdrop {
+    background: var(--color-scrim);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Model prose: rendered by react-markdown, so descendants cannot carry utilities. */
+  .chat-answer {
+    @apply text-sm leading-relaxed;
+  }
+  .chat-answer > * + * {
+    @apply mt-2;
+  }
+  .chat-answer strong {
+    font-weight: 600;
+  }
+  .chat-answer ul {
+    @apply list-disc pl-5;
+  }
+  .chat-answer ol {
+    @apply list-decimal pl-5;
+  }
+  .chat-answer li + li {
+    @apply mt-1;
+  }
+  .chat-answer h1,
+  .chat-answer h2,
+  .chat-answer h3,
+  .chat-answer h4 {
+    @apply text-base font-semibold;
+  }
+  .chat-answer blockquote {
+    @apply border-l-2 border-hairline pl-3 text-ink-muted;
+  }
+  .chat-answer code {
+    @apply rounded-xs bg-canvas px-1 font-mono text-xs;
+  }
+  .chat-answer pre {
+    @apply overflow-x-auto rounded-md bg-canvas p-3;
+  }
+  .chat-answer hr {
+    @apply border-hairline-soft;
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface-2) 25%,
+      var(--color-hairline-soft) 37%,
+      var(--color-surface-2) 63%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  .select-chevron {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23626260' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+  }
+
+  .scroll-hidden {
+    scrollbar-width: none;
+  }
+  .scroll-hidden::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+@utility page-container {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 768px) {
+    padding-inline: 32px;
+  }
+}

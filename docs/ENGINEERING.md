@@ -13,7 +13,7 @@
 
 ## 源码阅读顺序
 
-1. 从 apps/web/src/main.tsx 的页面路由、Store.tsx、Chat.tsx 和 Confirm 开始。顾客从本人会话获取数据，前端不保存授权会员编号。确认页从服务端重读方案。退出及切换账号使旧请求失效。
+1. 从 apps/web/src/app/App.tsx 的页面路由、features/store/Store.tsx、features/chat/Chat.tsx 和 features/aftersales/ReturnConfirmation.tsx 开始。设计令牌在 styles/index.css，通用组件在 ui/，Agent 过程由 features/chat/agentSteps.ts 从持久化事件和方案权威状态推导。顾客从本人会话获取数据，前端不保存授权会员编号。确认页从服务端重读方案。退出及切换账号使旧请求失效。
 2. aftercare/web.py 与 auth.py 处理网页 cookie、CSRF、角色与所有权。db.py 中的 binding 表把用户和商店映射为后端会员。CLI 受控种子使用不同数据库凭据，worker 不加载商城执行凭据。
 3. 消息写入 chat、job 与 event。worker.py 领取持久化工作，agent.py 的 decision 和 tools 节点决定是否追问、查询政策、查看原行动、提交或交接。图实例按会话读 PostgreSQL checkpoint。相同 job 的重投会读取已有 checkpoint。client.py 用官方 Client 协商 Streamable HTTP。
 4. mcp_service.py 注册 27 个业务工具。inspect 的参数白名单与官方 SDK 的类型校验共同拒绝注入身份、金额或任意地址。结构化结果具有 trace_id、业务数据或错误代码。工具层不 import Agent 图。
@@ -42,14 +42,14 @@
 
 - product_context.py/product_dialogue.py：推荐列表与当前商品分别保存，使用实际目录解析序号、规格和追问。product_context 图节点将商品页的上下文通过 MCP 核验后交给会话。
 - assistant_tasks.py/tracking_dialogue.py/cart_dialogue.py：受控的常用业务入口。顾客选择只是提示，工具服务仍核验商店、会员和操作条件；不能把这些确定性流程当成模型正确率。
-- ChatServiceCase.tsx/service_cases.py：工单最近消息、历史分页、独立最新人工回复和版本更新。主输入框的人工留言调用受身份保护的原文消息接口；它不是模型工具执行，不进行订单或购物车操作。
-- Chat.tsx：Agent 输入与人工留言的接收方显式区分。待确认的人工留言保存原消息 ID，用户重试同一操作不会重复落库。商品页、订单页与商城导航共用同一真实 Agent 入口。
+- features/chat/ChatServiceCase.tsx/service_cases.py：工单最近消息、历史分页、独立最新人工回复和版本更新。主输入框的人工留言调用受身份保护的原文消息接口；它不是模型工具执行，不进行订单或购物车操作。
+- features/chat/Chat.tsx：Agent 输入与人工留言的接收方显式区分。待确认的人工留言保存原消息 ID，用户重试同一操作不会重复落库。商品页、订单页与商城导航共用同一真实 Agent 入口。
 - 政策的品类、业务时钟、必要来源和提交前复核已更新，具体实现及当前证据见 POLICY_SCOPE.md。上述早期流转说明中的三条来源是普通检索路径，准备申请时另附必要的窗口、数量、金额和适用类别条款。
 
 - ticket_inbox.py：按服务单创建时间与 UUID 分页，服务端状态统计、类型/正文检索和每次查询的主体隔离。页面使用新 inbox 接口，Agent 可使用 search_service_requests；旧数组列表仅用于兼容。详见 SERVICE_INBOX.md。
 
 - model_context.py：只投影模型输入，保留原 MCP 事件；区分历史记忆与本轮读取。服务回复核对逻辑见 MODEL_RESPONSE_GROUNDING.md。item_request.py 仅将不相关字段的 null 归入默认值，办理相关枚举仍严格校验。当前模型配置与验证见 MODEL_QWEN35_SWITCH.md。
 
-- after_sales_query.py / SalesList / tracking_dialogue.py：分别分页查询商城申请与 PostgreSQL 办理任务，过期归类、同名商品核对及部分失败提示；通过 MCP 对接 Java /returns/page 与独立参考 /claim-window。迁移 018、商城索引和补丁升级见 AFTER_SALES_PAGINATION.md。
+- after_sales_query.py / features/aftersales/SalesList.tsx / tracking_dialogue.py：分别分页查询商城申请与 PostgreSQL 办理任务，过期归类、同名商品核对及部分失败提示；通过 MCP 对接 Java /returns/page 与独立参考 /claim-window。迁移 018、商城索引和补丁升级见 AFTER_SALES_PAGINATION.md。
 
 - service_dialogue.py：只解析完整的列表请求、列表序号和已选记录的简短追问；新商品与新问题回到 Agent 定位。service_choices / service_selected 分开保存，补充消息只用当前明确选择，不能由更早的 append 工具结果抢占。详见 SERVICE_CONTEXT.md。

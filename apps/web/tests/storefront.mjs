@@ -25,7 +25,7 @@ try {
   await expect(
     page.getByRole("heading", { name: "无线耳机", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "AC-SKU-01" }).click();
+  await page.getByRole("button", { name: "雾银灰" }).click();
   await expect(page.getByRole("heading", { name: "¥51.00" })).toBeVisible();
   await page
     .locator(".product-actions")
@@ -34,7 +34,7 @@ try {
   const publicHelp = page.getByRole("dialog", { name: "商品咨询" });
   await publicHelp.getByRole("button", { name: "当前规格多少钱？" }).click();
   await expect(publicHelp.locator(".bubble").last()).toContainText("¥51.00");
-  await publicHelp.getByRole("button", { name: "咨询售后客服" }).click();
+  await publicHelp.getByRole("button", { name: "登录咨询客服" }).click();
   const login = page.getByRole("dialog");
   await login.getByLabel("账号", { exact: true }).fill("demo1");
   await login.getByLabel("密码", { exact: true }).fill(account.demo1);
@@ -42,7 +42,7 @@ try {
   await expect(
     page
       .getByRole("dialog", { name: "在线客服" })
-      .getByText(/无线耳机 · AC-SKU-01/),
+      .getByText(/无线耳机 · 雾银灰/),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/products\/83000$/);
@@ -78,7 +78,7 @@ try {
     await expect(
       chat
         .locator(".bubble")
-        .filter({ has: page.getByText("售后助手", { exact: true }) }),
+        .filter({ has: page.getByText("商城客服", { exact: true }) }),
     ).toBeVisible({ timeout: 190000 });
     const events = await (
       await page.request.get(origin + "/api/chats/" + id + "/events")

@@ -27,7 +27,7 @@ try {
   ).toBeVisible();
   await page.screenshot({ path: path.join(dir, "home.png") });
   await page.getByRole("link", { name: "查看无线耳机", exact: true }).click();
-  await page.getByRole("button", { name: "AC-SKU-01", exact: true }).click();
+  await page.getByRole("button", { name: "雾银灰", exact: true }).click();
   await expect(page.getByRole("heading", { name: "¥51.00" })).toBeVisible();
   await page.screenshot({ path: path.join(dir, "product.png") });
   await page.getByRole("button", { name: "增加数量" }).click();
@@ -68,7 +68,7 @@ try {
     .first()
     .click();
   const chat = page.getByRole("dialog", { name: "在线客服" });
-  await expect(chat.locator(".context-chip")).toContainText("AC-SKU-01");
+  await expect(chat.locator(".context-chip")).toContainText("雾银灰");
   let outcome = { receipt, model: "not_run", errors };
   if (manual || process.argv.includes("--live")) {
     const message = page.waitForResponse(
