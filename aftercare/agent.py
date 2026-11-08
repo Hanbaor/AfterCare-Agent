@@ -25,6 +25,7 @@ from .conversation import (
     claims_handoff,
     conditional_handoff,
     declines_service,
+    lookup_condition_unmet,
 )
 from .assistant_tasks import handle as handle_assistance, reply_for as assistance_reply
 from .conversation import cancels_return, greeting, shopping_request, product_reply
@@ -1144,6 +1145,19 @@ async def run(job, variant="full"):
                                 "reply": grounded_reply("", observed),
                                 "item_handled": True,
                             }
+                elif (
+                    variant == "full"
+                    and name in {"create_handoff", "create_service_request"}
+                    and lookup_condition_unmet(st["goal"], observed)
+                ):
+                    # Opening a ticket is a write; the model cannot waive the customer's condition.
+                    value = {
+                        "ok": False,
+                        "error": {
+                            "code": "HANDOFF_CONDITION_NOT_MET",
+                            "message": "顾客只要求查不到时才转人工，本轮已查到结果，请直接回答，不要建单。",
+                        },
+                    }
                 else:
                     if variant == "full" and name == "create_handoff":
                         args["case_ref"] = str(chat)

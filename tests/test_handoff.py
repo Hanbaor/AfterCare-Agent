@@ -53,6 +53,16 @@ def test_status_boilerplate_is_not_a_refusal():
     assert conversation.cannot_help("目前无法开具专票。", "办不了就转人工")
 
 
+def test_lookup_condition_only_blocks_when_the_lookup_worked():
+    found = {"get_order": {"ok": True, "data": {"order_sn": "X"}}}
+    failed = {"get_order": {"ok": False, "error": {"code": "UPSTREAM"}}}
+    goal = "帮我查下订单状态，查不到再转人工"
+    assert conversation.lookup_condition_unmet(goal, found)
+    assert not conversation.lookup_condition_unmet(goal, failed)
+    assert not conversation.lookup_condition_unmet("实时物流查不到就转人工", found)
+    assert not conversation.lookup_condition_unmet("办不了就转人工", found)
+
+
 def test_ticket_number_outranks_other_results():
     ticket = {"ok": True, "data": {"ticket_ref": "T-1"}}
     status = {"ok": True, "data": {"status": "已完成", "order_sn": "X"}}

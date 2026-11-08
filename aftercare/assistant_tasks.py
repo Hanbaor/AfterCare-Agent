@@ -84,7 +84,9 @@ def reply_for(name, result):
             )
         subject = d.get("subject") or "服务记录"
         return (
-            "关于“"
+            "工单号 "
+            + str(d.get("ticket_ref") or d.get("id"))
+            + "：关于“"
             + subject
             + "”，目前是「"
             + labels.get(d["status"], "状态待核实")

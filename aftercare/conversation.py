@@ -255,6 +255,29 @@ def conditional_handoff(text):
     )
 
 
+LOOKUP_READS = (
+    "get_order",
+    "get_order_service_status",
+    "search_orders",
+    "get_after_sales_application",
+    "list_after_sales",
+    "search_after_sales_records",
+    "search_after_sales_policy",
+)
+
+
+def lookup_condition_unmet(goal, observed):
+    """"查不到再转人工" no longer applies once this turn's lookup returned data."""
+    if not re.search(r"查不到|查不了|查询不到|读不到", goal):
+        return False
+    if re.search(r"物流|快递|轨迹|包裹|送达", goal):
+        return False
+    return any(
+        (observed.get(name) or {}).get("ok") and observed[name].get("data")
+        for name in LOOKUP_READS
+    )
+
+
 def cannot_help(reply, goal):
     """Whether the reply admits it could not do what the customer asked.
 
