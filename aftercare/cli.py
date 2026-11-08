@@ -28,6 +28,11 @@ def main():
     ev.add_argument("--split", choices=["dev", "holdout"], required=True)
     ev.add_argument("--variant", choices=["full", "baseline"], required=True)
     ev.add_argument("--repeat", type=int, choices=[1, 2], default=2)
+    ev.add_argument("--suite", choices=["v2", "legacy"], default="v2")
+    ev.add_argument("--expect-model", default="Qwen/Qwen3.5-4B")
+    ev.add_argument(
+        "--only", help="Comma-separated development case IDs; not allowed for holdout"
+    )
     args = p.parse_args()
     if "microsoft" not in platform.release().lower() or not os.getenv(
         "WSL_DISTRO_NAME"
@@ -100,10 +105,21 @@ def main():
         import asyncio
 
         sys.path.insert(0, str(ROOT))
-        from evals.runner import campaign
-
         try:
-            asyncio.run(campaign(args.split, args.variant, args.repeat))
+            if args.suite == "v2":
+                from evals.v2.runner import campaign
+
+                campaign(
+                    args.split,
+                    args.variant,
+                    args.repeat,
+                    expect_model=args.expect_model,
+                    only=args.only,
+                )
+            else:
+                from evals.runner import campaign
+
+                asyncio.run(campaign(args.split, args.variant, args.repeat))
         except RuntimeError as exc:
             sys.exit(str(exc))
     elif args.cmd == "verify":
@@ -124,7 +140,10 @@ def main():
         sys.path.insert(0, str(ROOT))
         from evals.report import generate
 
-        print("正式评测报告数", len(generate()))
+        print("历史评测报告数", len(generate()))
+        from evals.v2.report import generate as generate_v2
+
+        print("V2 实际运行报告数", len(generate_v2()))
         path = ROOT / "docs/ACCEPTANCE.md"
         if not path.is_file():
             sys.exit("验收报告尚未生成")

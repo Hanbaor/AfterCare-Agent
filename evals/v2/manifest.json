@@ -1,0 +1,30 @@
+{
+  "version": "aftercare-eval-v2.0",
+  "state": "inputs_fixed_before_model_runs",
+  "counts": {
+    "dev": 24,
+    "holdout": 24
+  },
+  "splitting": "disjoint scenario combinations and dialogue templates; not only changed order IDs",
+  "truthfulness": "self-authored synthetic evaluation tasks; not enterprise conversations",
+  "legacy": "evals/dev.json and holdout.json retain their original v1 regression meaning",
+  "hashes": {
+    "dev": "7f95f4fba0555ae99773d7c0a1662f224b4178a729fb7677b26ebd503ddbd32f",
+    "holdout": "45364e1385b06d73a6290289e8745be0a80d9dfa618c4490a83aecfdd003911e"
+  },
+  "formal_runs": {
+    "holdout_tasks": 24,
+    "repeat": 2,
+    "variants": [
+      "full",
+      "baseline"
+    ],
+    "planned_per_variant": 48
+  },
+  "not_run_at_generation": [
+    "fixture validation",
+    "development model runs",
+    "formal paired runs",
+    "semantic review"
+  ]
+}
