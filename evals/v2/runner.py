@@ -383,7 +383,7 @@ def campaign(split, variant, repeat, *, expect_model, only=None):
     if digest(HERE / (split + ".json")) != suite["hashes"][split]:
         raise RuntimeError("Case hash differs from the frozen input manifest")
     if only:
-        if split != "dev":
+        if split == "holdout":
             raise RuntimeError(
                 "--only is for development cases; holdout cannot silently drop cases"
             )

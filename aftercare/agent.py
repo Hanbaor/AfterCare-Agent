@@ -937,15 +937,18 @@ async def run(job, variant="full"):
                     r"(?:请|麻烦|需要|要求|帮我|交给|找|转).{0,7}(?:人工|客服)",
                     st["goal"],
                 )
-                # A conditional request is owed a ticket once the model says it cannot help,
-                # even when its text never mentions a person.
-                unable = conditional_handoff(st["goal"]) and cannot_help(
-                    msg.get("content") or "", st["goal"]
+                # A conditional request is owed a ticket only once the model says it cannot
+                # help; a stock "contact a person if needed" line does not meet the condition.
+                owed = (
+                    cannot_help(msg.get("content") or "", st["goal"])
+                    if conditional_handoff(st["goal"])
+                    else offered
                 )
                 if (
-                    (offered or unable)
+                    owed
                     and requested
                     and not declines_service(st["goal"])
+                    and not lookup_condition_unmet(st["goal"], st["observed"])
                 ):
                     ticket = await escalate(st["goal"])
                     observed = {**st["observed"], "create_handoff": ticket}

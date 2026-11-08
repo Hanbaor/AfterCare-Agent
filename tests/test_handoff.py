@@ -114,6 +114,16 @@ def test_met_condition_creates_no_ticket(monkeypatch):
     assert "工单" not in reply
 
 
+def test_stock_contact_line_does_not_meet_a_condition(monkeypatch):
+    reply, tickets = run_turn(
+        monkeypatch,
+        "想退货，办不了再转人工",
+        "可以在确认收货后 7 天内申请。有异常可以联系人工核对。",
+    )
+    assert tickets == []
+    assert "工单" not in reply
+
+
 def test_handoff_claim_without_a_ticket_is_corrected(monkeypatch):
     reply, tickets = run_turn(monkeypatch, "退货政策是什么", "已为您转接人工客服，请稍候。")
     assert tickets == []
