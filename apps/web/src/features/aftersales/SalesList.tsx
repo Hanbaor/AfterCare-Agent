@@ -10,6 +10,29 @@ import { StatusTag, toneForStatus } from "../../ui/StatusTag";
 import { Count, pillGroup, pillItem } from "../../ui/Tabs";
 import { ItemSummary, MemberFrame, phase, SalesEmpty } from "./shared";
 
+/** Where an application sits between registration and the merchant's final answer. */
+function RecordProgress({ status }: { status: string }) {
+  const steps = ["已登记", "商家审核", status === "商家已拒绝" ? "已拒绝" : "处理完成"];
+  const at = ["处理完成", "商家已拒绝"].includes(status) ? 2 : status === "退货中" ? 1 : 0;
+  return (
+    <ol className="mt-4 flex items-center gap-1.5" aria-label={"处理进度：" + steps[at]}>
+      {steps.map((step, i) => (
+        <li key={step} className="flex-1">
+          <i
+            className={cx(
+              "block h-1 rounded-full transition-colors",
+              i <= at ? (status === "商家已拒绝" && i === 2 ? "bg-danger" : "bg-ink") : "bg-surface-2",
+            )}
+          />
+          <span className={cx("mt-1.5 block text-xs", i === at ? "font-medium text-ink" : "text-ink-subtle")}>
+            {step}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function SalesList({ api }: { api: Api }) {
   const params = new URLSearchParams(location.search);
   const [kind, setKind] = useState(
@@ -236,6 +259,7 @@ export function SalesList({ api }: { api: Api }) {
                   </StatusTag>
                 </div>
                 <ItemSummary p={r} />
+                {r.type === "application" && <RecordProgress status={r.status} />}
                 <div className="care-record-bottom mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline-soft pt-4">
                   <div className="sales-record-meta min-w-0 space-y-0.5 text-xs text-ink-muted">
                     <small className="tabular block text-xs">

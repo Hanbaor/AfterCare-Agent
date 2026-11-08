@@ -559,3 +559,4 @@ Intercom resists drop shadows. Depth is communicated by the white-on-cream surfa
 - **语义色**：规范里的 #0bdf50 用作文字对比度不足，状态文字使用 `success`（#0a7a35）。
 - **价格**：不用红色，用炭黑配 tabular 数字。
 - **阴影**：保持"不用投影"，只有浮层（抽屉、登录弹窗）使用一层 `shadow-overlay`，因为浮层需要和页面区分。
+- **表现力**：应用户要求放开"克制"。首页舞台、登录页、Agent 工作台和页脚使用暗场与橙色光效（Aurora、StarBorder、SpotlightCard 等，来自 React Bits）；功能性页面仍保持奶油底、白卡片的安静层次。

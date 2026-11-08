@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
 import { pillGroup, pillItem } from "../../ui/Tabs";
 import { Support } from "../support/Support";
 import { QualityConsole } from "./QualityConsole";
+import { Overview } from "./Overview";
 import { Reports } from "./Reports";
 
 const TABS = {
@@ -71,6 +72,7 @@ export function Console({ api }: { api: Api }) {
           ))}
         </nav>
       </div>
+      <Overview api={api} />
       {error && <ErrorState message={error} />}
       {pending && <LoadingState>正在加载记录…</LoadingState>}
       {tab !== "quality" && tab !== "tickets" && !pending && !error && !rows.length && (

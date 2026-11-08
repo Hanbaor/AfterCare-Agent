@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import listening from "../../media/listening.webp";
 import { money, type Contact } from "../../lib/types";
 import { Art } from "../../ui/Art";
-import { Button, buttonClass, LinkButton } from "../../ui/Button";
+import { Button, LinkButton } from "../../ui/Button";
 import { cx } from "../../ui/cx";
 import { inputClass, selectClass } from "../../ui/Field";
 import { AgentMark, Icon } from "../../ui/Icon";
+import { AgentShowcase, Hero, RecentlyViewed, ValueMarquee } from "./Showcase";
 import { EmptyState } from "../../ui/States";
 import { Pagination, pillGroup, pillItem } from "../../ui/Tabs";
 import { CatalogState, useCatalog, type Product } from "./catalog";
@@ -14,36 +14,9 @@ const filters = ["全部", "数码配件", "日常随行", "居家用品"];
 const initialParams = new URLSearchParams(location.search);
 const categoryUrl = (c: string) => "/categories?category=" + encodeURIComponent(c);
 
-function Hero() {
-  return (
-    <section className="market-hero grid grid-cols-1 overflow-hidden rounded-xl bg-black text-white md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <a
-        href="/products/83000"
-        className="market-banner flex flex-col justify-end p-6 md:order-none md:p-10 lg:p-14"
-        aria-label="去选购 无线耳机系列"
-      >
-        <small className="text-sm text-inverse-muted">拾物数码 · 音频系列</small>
-        <h1 className="mt-2 text-title md:text-display">无线耳机</h1>
-        <p className="mt-2 text-inverse-muted md:text-lead">选好规格，轻松下单</p>
-        <span className={buttonClass("secondary", "md", "banner-buy mt-5 self-start border-transparent md:mt-8")}>
-          去选购
-          <Icon name="arrowRight" className="size-4" />
-        </span>
-      </a>
-      <div
-        aria-hidden="true"
-        className="relative order-first min-h-48 bg-cover bg-[position:70%_center] md:order-none md:min-h-[26rem]"
-        style={{ backgroundImage: "url(" + listening + ")" }}
-      >
-        <i className="absolute inset-0 bg-gradient-to-t from-black to-transparent to-40% md:bg-gradient-to-r" />
-      </div>
-    </section>
-  );
-}
-
 function CategoryTiles({ contact }: { contact: Contact }) {
   const tile =
-    "category-tile flex items-center gap-3 rounded-lg border border-hairline-soft bg-surface p-3 text-left transition-colors hover:border-ink";
+    "category-tile flex items-center gap-3 rounded-lg border border-hairline-soft bg-surface p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-ink";
   const sub = "block text-xs font-normal text-ink-muted";
   return (
     <nav
@@ -85,48 +58,14 @@ function CategoryTiles({ contact }: { contact: Contact }) {
   );
 }
 
-function AgentPromise({ contact }: { contact: Contact }) {
-  const steps = [
-    ["orders", "定位订单", "从你的账号里找到这件商品"],
-    ["shield", "核验资格", "按商家政策核对期限与金额"],
-    ["lock", "由你确认", "看过方案、点了批准才会提交"],
-  ];
-  return (
-    <section className="grid grid-cols-1 items-center gap-6 rounded-xl border border-hairline-soft bg-surface p-6 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:p-8">
-      <div>
-        <AgentMark className="size-9 [&_svg]:size-5" />
-        <h2 className="mt-3 text-card md:text-headline">售后，直接说就行</h2>
-        <p className="mt-1.5 text-sm text-ink-muted">
-          用一句话描述问题，智能客服会查订单、核资格、拟好方案。没有你的批准，它不会动你的订单。
-        </p>
-        <Button variant="secondary" className="mt-4" onClick={() => contact()}>
-          联系客服
-        </Button>
-      </div>
-      <ol className="grid gap-3 sm:grid-cols-3">
-        {steps.map(([icon, title, desc], i) => (
-          <li key={title} className="rounded-lg bg-canvas p-4">
-            <div className="flex items-center justify-between text-ink-muted">
-              <Icon name={icon} />
-              <span className="tabular text-xs">0{i + 1}</span>
-            </div>
-            <b className="mt-5 block text-sm font-semibold">{title}</b>
-            <p className="mt-0.5 text-xs text-ink-muted">{desc}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-lg bg-surface transition-colors">
+    <article className="group relative flex flex-col overflow-hidden rounded-lg bg-surface transition duration-300 hover:-translate-y-1 hover:shadow-overlay">
       <a href={"/products/" + p.id} aria-label={"查看" + p.name} className="flex-1">
         <div className="overflow-hidden">
           <Art
             name={p.name}
-            className="rounded-none transition-transform duration-300 group-hover:scale-[1.03]"
+            className="rounded-none transition-transform duration-500 group-hover:scale-[1.08]"
           />
         </div>
         <div className="product-info p-3 md:p-4">
@@ -190,8 +129,10 @@ export function Store({ contact }: { contact: Contact }) {
   return (
     <main className="store page-container space-y-8 pt-4 pb-24 md:space-y-10 md:pt-6 lg:pb-16">
       {isHome && <Hero />}
+      {isHome && <ValueMarquee />}
       <CategoryTiles contact={contact} />
-      {isHome && <AgentPromise contact={contact} />}
+      {isHome && <AgentShowcase contact={contact} />}
+      {isHome && <RecentlyViewed />}
       <section className="space-y-4">
         <div
           id="collection"

@@ -8,6 +8,9 @@ import { inputClass } from "../../ui/Field";
 import { EmptyState, LoadingState } from "../../ui/States";
 import { StatusTag, toneForStatus } from "../../ui/StatusTag";
 import { Pagination, pillGroup, pillItem } from "../../ui/Tabs";
+import { AgentMark } from "../../ui/Icon";
+import ShinyText from "../../ui/reactbits/ShinyText";
+import SpotlightCard from "../../ui/reactbits/SpotlightCard";
 import { CatalogState } from "./catalog";
 
 const initialParams = new URLSearchParams(location.search);
@@ -86,6 +89,22 @@ export function Orders({
           退货 / 售后 ›
         </a>
       </div>
+      <SpotlightCard
+        theme="dark"
+        spotlightColor="rgba(255, 86, 0, 0.3)"
+        className="flex flex-wrap items-center gap-3 rounded-xl bg-inverse p-4 text-white md:px-5"
+      >
+        <AgentMark className="size-9 [&_svg]:size-5" />
+        <p className="min-w-40 flex-1 text-sm">
+          <ShinyText text="哪件商品有问题？" color="#ffffff" shineColor="#ff8a4c" speed={3} delay={2} />
+          <span className="mt-0.5 block text-xs text-inverse-muted">
+            直接告诉智能客服，它会查订单、核资格，你确认后才提交。
+          </span>
+        </p>
+        <Button size="sm" variant="secondary" className="border-transparent" onClick={() => contact()}>
+          问智能客服
+        </Button>
+      </SpotlightCard>
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         {shop === "mall" && (
           <nav className={cx(pillGroup, "order-tabs self-start")} aria-label="订单状态">

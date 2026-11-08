@@ -7,6 +7,7 @@ import { cx } from "../../ui/cx";
 import { AgentMark, Icon } from "../../ui/Icon";
 import { StatusTag } from "../../ui/StatusTag";
 import { PolicyScope } from "../aftersales/PolicyScope";
+import StarBorder from "../../ui/reactbits/StarBorder";
 import { AgentTrace } from "./AgentProcess";
 import type { AgentRun } from "./agentSteps";
 import {
@@ -285,12 +286,25 @@ export function ChatFeed({
                   ? "这一版方案不会再提交"
                   : "批准前不会向商城提交任何内容"}
             </span>
-            <a
-              className={buttonClass(settled ? "secondary" : "primary", "sm")}
-              href={"/confirm/" + d.action_ref + "?chat=" + encodeURIComponent(chat)}
-            >
-              {settled ? "查看确认页" : "打开确认页"} →
-            </a>
+            {settled ? (
+              <a
+                className={buttonClass("secondary", "sm")}
+                href={"/confirm/" + d.action_ref + "?chat=" + encodeURIComponent(chat)}
+              >
+                查看确认页 →
+              </a>
+            ) : (
+              <StarBorder
+                as="a"
+                color="#ff5600"
+                backgroundColor="#111111"
+                textColor="#ffffff"
+                className="text-sm font-medium"
+                href={"/confirm/" + d.action_ref + "?chat=" + encodeURIComponent(chat)}
+              >
+                打开确认页 →
+              </StarBorder>
+            )}
           </div>
         </div>
       );

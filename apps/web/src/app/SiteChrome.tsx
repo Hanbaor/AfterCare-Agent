@@ -1,8 +1,8 @@
 import type { Me } from "../lib/types";
 import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
-import { inputClass } from "../ui/Field";
 import { AgentMark, BrandMark, Icon } from "../ui/Icon";
+import { SearchBox } from "./SearchBox";
 
 const navItem = cx(
   "h-9 rounded-md px-3 text-sm whitespace-nowrap text-ink-muted transition-colors",
@@ -55,21 +55,7 @@ export function SiteHeader({
           )}
         </nav>
         <div className="account ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 md:flex-none">
-          <form className="global-search relative min-w-0 flex-1 md:w-56 md:flex-none" action="/">
-            <input
-              className={cx(inputClass, "h-9! pr-9")}
-              aria-label="全站商品搜索"
-              type="search"
-              name="q"
-              placeholder="搜索商品"
-            />
-            <button
-              aria-label="提交商品搜索"
-              className="absolute inset-y-0 right-0 grid w-9 place-items-center text-ink-muted hover:text-ink"
-            >
-              <Icon name="search" className="size-4" />
-            </button>
-          </form>
+          <SearchBox />
           {me ? (
             <>
               <span className="hidden max-w-24 truncate text-sm text-ink-muted lg:inline">
@@ -93,7 +79,10 @@ export function SiteHeader({
               <Icon name="bag" />
               <span className="sr-only">购物车</span>
               {bagCount > 0 && (
-                <b className="tabular absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-semibold text-white">
+                <b
+                  key={bagCount}
+                  className="tabular absolute -top-0.5 -right-0.5 grid h-4 min-w-4 animate-pop place-items-center rounded-full bg-agent px-1 text-[10px] font-semibold text-white"
+                >
                   {bagCount}
                 </b>
               )}
@@ -149,7 +138,7 @@ export function FloatingHelp({
     <button
       onClick={onClick}
       className={cx(
-        "floating-help fixed right-4 bottom-20 z-30 h-11 items-center gap-2 rounded-full border border-hairline bg-surface pr-4 pl-2 text-sm font-medium shadow-overlay transition-colors hover:border-ink md:right-6 md:bottom-6",
+        "floating-help fixed right-4 bottom-20 z-30 h-12 items-center gap-2 rounded-full bg-ink pr-5 pl-2 text-sm font-medium text-white shadow-overlay transition-transform duration-200 hover:-translate-y-0.5 md:right-6 md:bottom-6",
         hiddenOnSmall ? "hidden lg:flex" : "flex",
       )}
     >
@@ -161,11 +150,37 @@ export function FloatingHelp({
 
 export function SiteFooter() {
   return (
-    <footer className="shop-footer mt-6 border-t border-hairline-soft pb-20 md:pb-0">
-      <div className="page-container flex flex-wrap items-center justify-between gap-2 py-8 text-xs text-ink-muted">
-        <span className="font-medium text-ink">拾物商城</span>
-        <span>SHIWU STORE · 本机体验店，模拟下单不产生真实交易</span>
+    <footer className="shop-footer mt-10 overflow-hidden bg-inverse pb-20 text-white md:pb-0">
+      <div className="page-container grid grid-cols-2 gap-8 pt-12 md:grid-cols-[2fr_1fr_1fr]">
+        <div className="col-span-2 md:col-span-1">
+          <BrandMark className="size-9 bg-white! text-ink!" />
+          <p className="mt-3 max-w-xs text-sm text-inverse-muted">
+            数码与生活好物。买得放心，售后说一句就行。
+          </p>
+        </div>
+        {[
+          ["逛一逛", [["商城首页", "/"], ["全部分类", "/categories"], ["购物车", "/bag"]]],
+          ["帮助", [["我的订单", "/orders"], ["退款 / 售后", "/returns"], ["客户服务", "/support"]]],
+        ].map(([title, links]) => (
+          <nav key={title as string} aria-label={title as string} className="text-sm">
+            <b className="font-medium">{title as string}</b>
+            {(links as string[][]).map(([label, href]) => (
+              <a key={href} href={href} className="mt-2.5 block text-inverse-muted transition-colors hover:text-white">
+                {label}
+              </a>
+            ))}
+          </nav>
+        ))}
       </div>
+      <p
+        aria-hidden="true"
+        className="mt-8 -mb-[0.12em] text-center text-[21vw] leading-none font-semibold tracking-tight whitespace-nowrap text-white/[0.07] select-none xl:text-[15rem]"
+      >
+        SHIWU 拾物
+      </p>
+      <p className="page-container border-t border-white/10 py-4 text-xs text-inverse-muted">
+        拾物商城 · 本机体验店，模拟下单不产生真实交易
+      </p>
     </footer>
   );
 }

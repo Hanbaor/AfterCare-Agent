@@ -59,7 +59,7 @@ export function ReturnDetail({
   const p = { ...r, ...r?.request_summary };
   const steps = [
     { title: "申请已登记", body: "已取得商城申请编号，可持续查询原申请。", reached: true },
-    { title: r?.status, body: copy, reached: true },
+    { title: r?.status, body: "以商家的实际处理结果为准。", reached: true },
     ...(status !== 2 && status !== 3
       ? [{ title: "等待后续处理", body: "后续步骤取决于商家审核，不代表退款已完成。", reached: false }]
       : []),

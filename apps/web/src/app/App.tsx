@@ -19,6 +19,8 @@ import { cx } from "../ui/cx";
 import { Modal } from "../ui/Modal";
 import { LoadingState } from "../ui/States";
 import { LoginForm } from "./LoginForm";
+import { Toaster } from "../ui/Toast";
+import Aurora from "../ui/reactbits/Aurora";
 import { BottomNav, FloatingHelp, SiteFooter, SiteHeader } from "./SiteChrome";
 
 const confirmId = location.pathname.match(/^\/confirm\/([\w-]+)$/)?.[1];
@@ -288,10 +290,13 @@ export function App() {
         </main>
       ) : !me && protectedPage ? (
         <main className="login page-container grid grid-cols-1 items-center gap-8 py-10 pb-24 md:min-h-[calc(100dvh-4rem)] md:grid-cols-2 md:gap-16">
-          <aside className="max-w-md">
-            <small className="text-sm font-medium text-ink-muted">拾物会员</small>
+          <aside className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-black p-8 text-white md:min-h-[32rem] md:p-12">
+            <div className="absolute inset-0 -z-10 opacity-90" aria-hidden="true">
+              <Aurora colorStops={["#ff5600", "#ffb066", "#5a1800"]} amplitude={1.2} blend={0.7} speed={0.5} />
+            </div>
+            <small className="text-sm text-inverse-muted">拾物会员</small>
             <h1 className="mt-1 text-title md:text-display">{gateTitle}</h1>
-            <p className="mt-3 text-ink-muted md:text-lead">请使用购买时的账号登录。</p>
+            <p className="mt-3 text-inverse-muted md:text-lead">请使用购买时的账号登录。</p>
           </aside>
           <div className={cx(cardClass, "w-full max-w-md md:justify-self-end")}>{loginForm}</div>
         </main>
@@ -410,6 +415,7 @@ export function App() {
         !support &&
         me?.role !== "operator" && <BottomNav path={path} count={bagCount} />}
       {!loading && !protectedPage && <SiteFooter />}
+      <Toaster />
     </>
   );
 }

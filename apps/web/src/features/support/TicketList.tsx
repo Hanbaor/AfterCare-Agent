@@ -6,7 +6,7 @@ import { inputClass, selectClass } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
 import { StatusTag } from "../../ui/StatusTag";
-import { Count, pillGroup, pillItem } from "../../ui/Tabs";
+import { Count, pillItem } from "../../ui/Tabs";
 import { formatTime, serviceLabels, ticketStates, ticketTones } from "./labels";
 
 export function TicketList({
@@ -132,7 +132,7 @@ export function TicketList({
           </label>
         )}
       </div>
-      <div className={cx(pillGroup, "support-filters")} aria-label="工单状态">
+      <div className="support-filters grid grid-cols-4 gap-1 rounded-lg bg-surface-2 p-1" aria-label="工单状态">
         {[
           ["ALL", "全部"],
           ["OPEN", "待受理"],
@@ -141,7 +141,7 @@ export function TicketList({
         ].map(([v, label]) => (
           <button
             key={v}
-            className={cx(pillItem, "h-8! px-2! text-xs!")}
+            className={cx(pillItem, "flex h-auto! flex-col items-center gap-0.5 rounded-md! px-0! py-1.5 text-xs! [&>i]:ml-0!")}
             aria-pressed={filter === v}
             onClick={() => onFilter(v)}
           >

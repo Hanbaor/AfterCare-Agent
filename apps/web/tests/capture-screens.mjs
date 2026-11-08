@@ -243,7 +243,15 @@ async function prepareFixtures(browser) {
 }
 
 async function shoot(page, file, report, name) {
-  await page.waitForTimeout(1300);
+  // Scroll through once so scroll-triggered reveals have played before the capture.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 600) {
+      scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 70));
+    }
+    scrollTo(0, 0);
+  });
+  await page.waitForTimeout(1500);
   const overflow = await page.evaluate(() => {
     const doc = document.documentElement;
     return doc.scrollWidth - doc.clientWidth;

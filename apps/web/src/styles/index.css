@@ -74,6 +74,8 @@
   --text-button--line-height: 1.2;
 
   --animate-rise: rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-drop: drop 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pop: pop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-glow: glow 1.6s ease-in-out infinite;
   --animate-spin: spin 0.9s linear infinite;
   --animate-shimmer: shimmer 1.4s linear infinite;
@@ -86,6 +88,24 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.4);
+    }
+    to {
+      transform: scale(1);
     }
   }
   @keyframes glow {
@@ -107,6 +127,10 @@
       background-position: -200% 0;
     }
   }
+}
+
+@view-transition {
+  navigation: auto;
 }
 
 @layer base {

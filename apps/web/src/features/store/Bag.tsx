@@ -7,6 +7,7 @@ import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, ErrorState, LoadingState, Notice } from "../../ui/States";
 import { Stepper } from "../../ui/Stepper";
+import { useCatalog, type Product } from "./catalog";
 import { QuantityStepper } from "./ProductPage";
 
 export type Line = {
@@ -29,6 +30,37 @@ type Intent = {
   quantity?: number;
   lines?: Line[];
 };
+
+/** An empty bag is a moment to keep shopping, so it shows real catalog items. */
+function EmptyBagPicks() {
+  const { data } = useCatalog<{ items: Product[] }>(
+    "/browse?" + new URLSearchParams({ keyword: "", category: "全部", sort: "featured", page: "1" }),
+  );
+  if (!data) return null;
+  return (
+    <section className="mt-6">
+      <h2 className="mb-3 text-card">先看看这些</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {data.items.slice(0, 4).map((p) => (
+          <a
+            key={p.id}
+            href={"/products/" + p.id}
+            aria-label={"查看" + p.name}
+            className="group overflow-hidden rounded-lg bg-surface transition duration-300 hover:-translate-y-1 hover:shadow-overlay"
+          >
+            <div className="overflow-hidden">
+              <Art name={p.name} className="rounded-none transition-transform duration-500 group-hover:scale-[1.08]" />
+            </div>
+            <div className="p-3">
+              <b className="block truncate text-sm font-medium">{p.name}</b>
+              <span className="tabular text-sm font-semibold">{money(p.price_cents)}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function Bag({ api, owner }: { api: Api; owner: string }) {
   const params = new URLSearchParams(location.search),
@@ -259,6 +291,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
               />
             </div>
           )}
+          {bag && !bag.lines.length && !pending && <EmptyBagPicks />}
           {visible.map((l) => (
             <article
               className={cx(

@@ -4,6 +4,9 @@ import material from "../../media/material.webp";
 import { type Basket } from "./Bag";
 import { money, type Api, type Contact, type Enquiry, type Me } from "../../lib/types";
 import { Art, captions, range } from "../../ui/Art";
+import ClickSpark from "../../ui/reactbits/ClickSpark";
+import { toast } from "../../ui/Toast";
+import { rememberProduct, RecentlyViewed } from "./Showcase";
 import { Button, textLink } from "../../ui/Button";
 import { Disclosure } from "../../ui/Card";
 import { cx } from "../../ui/cx";
@@ -109,13 +112,16 @@ export function ProductPage({
         quantity: prior + qty,
       });
       window.dispatchEvent(new Event("bag-change"));
-      N("已加入购物车");
+      toast("已加入购物车", { href: "/bag", action: "查看购物车" });
     } catch (e) {
       N((e as Error).message);
     } finally {
       B(false);
     }
   }
+  useEffect(() => {
+    if (p) rememberProduct({ id: p.id, name: p.name, price_cents: p.price_cents });
+  }, [p]);
   useEffect(() => {
     if (!me && !loginOpen) choose("");
   }, [loginOpen, me]);
@@ -164,17 +170,25 @@ export function ProductPage({
         <div className="gallery md:sticky md:top-24">
           <div
             key={picture}
-            className="gallery-main relative overflow-hidden rounded-xl bg-inverse"
+            className="gallery-main group relative overflow-hidden rounded-xl bg-inverse"
+            onPointerMove={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.style.setProperty("--zoom-x", ((event.clientX - box.left) / box.width) * 100 + "%");
+              event.currentTarget.style.setProperty("--zoom-y", ((event.clientY - box.top) / box.height) * 100 + "%");
+            }}
             role="img"
             aria-label={p.name + (picture === 2 ? "材质近景" : picture ? "场景图" : "商品展示图")}
           >
             {picture ? (
               <div
-                className="aspect-square bg-cover bg-center"
+                className="aspect-square origin-[var(--zoom-x,50%)_var(--zoom-y,50%)] bg-cover bg-center transition-transform duration-300 group-hover:scale-150"
                 style={{ backgroundImage: "url(" + scenes[picture - 1] + ")" }}
               />
             ) : (
-              <Art name={p.name} className="rounded-none" />
+              <Art
+                name={p.name}
+                className="origin-[var(--zoom-x,50%)_var(--zoom-y,50%)] rounded-none transition-transform duration-300 group-hover:scale-150"
+              />
             )}
             <span className="tabular absolute right-3 bottom-3 rounded-xs bg-scrim px-2 py-0.5 text-xs text-white">
               {picture + 1} / {idx === 0 ? 3 : 1}
@@ -253,14 +267,16 @@ export function ProductPage({
               <Icon name="help" />
               客服
             </button>
-            <Button
-              variant="secondary"
-              className={cta}
-              disabled={pending || !v?.stock}
-              onClick={() => add("add")}
-            >
-              加入购物车
-            </Button>
+            <ClickSpark sparkColor="#ff5600" sparkSize={9} sparkRadius={22} sparkCount={9} className="flex flex-1">
+              <Button
+                variant="secondary"
+                className={cta}
+                disabled={pending || !v?.stock}
+                onClick={() => add("add")}
+              >
+                加入购物车
+              </Button>
+            </ClickSpark>
             <Button className={cta} disabled={pending || !v?.stock} onClick={() => add("buy")}>
               立即购买 →
             </Button>
@@ -340,6 +356,9 @@ export function ProductPage({
           })}
         </div>
       </section>
+      <div className="mt-10 md:mt-14">
+        <RecentlyViewed exclude={p.id} />
+      </div>
     </main>
   );
 }

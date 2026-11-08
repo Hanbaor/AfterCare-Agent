@@ -6,6 +6,8 @@ import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, LoadingState } from "../../ui/States";
 import { Stepper } from "../../ui/Stepper";
+import StarBorder from "../../ui/reactbits/StarBorder";
+import { ReceiptTicket } from "./ReceiptTicket";
 import { RETURN_STEPS } from "./ReturnRequest";
 import { ItemSummary, MemberFrame, phase, PolicySources, StatusBanner } from "./shared";
 
@@ -181,26 +183,30 @@ export function ReturnConfirmation({
             </StatusBanner>
             <Card className="care-form-panel">
               <h2 className="mb-4 text-card">申请商品</h2>
-              <ItemSummary p={a.proposal} />
+              <ItemSummary p={{ ...a.proposal, amount_cents: undefined }} />
               <DetailList
                 className="care-details mt-5 border-t border-hairline-soft pt-4"
                 rows={[
                   ["售后类型", "整项退货申请"],
                   ["申请原因", a.proposal.reason],
-                  [
-                    "参考申请金额",
-                    money(a.proposal.amount_cents),
-                    "care-price tabular text-lead font-semibold",
-                  ],
+                  ...(done
+                    ? []
+                    : ([
+                        [
+                          "参考申请金额",
+                          money(a.proposal.amount_cents),
+                          "care-price tabular text-lead font-semibold",
+                        ],
+                      ] as [string, string, string][])),
                   ["申请数量", a.proposal.quantity + " 件（该商品项的全部购买数量）"],
-                  ...(a.application
+                  ...(a.application && !done
                     ? ([["申请编号", a.application, "tabular font-medium"]] as [string, string, string][])
                     : []),
                 ]}
               />
             </Card>
             {waiting && (
-              <div className="care-confirm-actions flex flex-wrap justify-end gap-2">
+              <div className="care-confirm-actions flex flex-wrap items-center justify-end gap-2 [overflow-x:clip] py-1">
                 <Button
                   variant="secondary"
                   size="lg"
@@ -210,14 +216,18 @@ export function ReturnConfirmation({
                 >
                   撤销草稿
                 </Button>
-                <Button
-                  size="lg"
-                  className="care-primary"
+                <StarBorder
+                  as="button"
+                  type="button"
+                  color="#ff5600"
+                  backgroundColor="#111111"
+                  textColor="#ffffff"
+                  className="care-primary font-medium"
                   disabled={busy}
                   onClick={() => decide(true)}
                 >
                   {busy ? "正在保存确认…" : "确认并提交申请"}
-                </Button>
+                </StarBorder>
               </div>
             )}
             {!waiting && (
@@ -270,7 +280,11 @@ export function ReturnConfirmation({
               }
             />
           </div>
-          <BindingCard a={a} waiting={waiting} />
+          {done && a.application ? (
+            <ReceiptTicket a={a} status={receipt?.status} />
+          ) : (
+            <BindingCard a={a} waiting={waiting} />
+          )}
         </div>
       )}
     </MemberFrame>
