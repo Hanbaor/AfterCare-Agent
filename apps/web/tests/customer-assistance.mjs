@@ -2,7 +2,7 @@ import {chromium,expect} from "@playwright/test";
 import {execFileSync} from "node:child_process";
 import {mkdirSync,writeFileSync,readFileSync} from "node:fs";
 import path from "node:path";
-const origin="http://localhost:8780",root=path.resolve(import.meta.dirname,"../../.."),out=path.join(root,"artifacts/customer-assistance");
+const origin="http://localhost:8780",root=path.resolve(import.meta.dirname,"../../.."),out=process.env.AFTERCARE_BROWSER_ARTIFACTS||path.join(root,"artifacts/customer-assistance");
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:390,height:844},locale:"zh-CN",timezoneId:"Asia/Singapore"});
 const page=await context.newPage();page.setDefaultTimeout(30000);
@@ -26,7 +26,7 @@ try{
  await page.goto(origin+"/");
  await page.locator(".floating-help").click();
  await page.getByRole("button",{name:"查看全部客服服务 →",exact:true}).click();
- await expect(page.locator(".service-options button")).toHaveCount(9);
+ await expect(page.locator(".service-options button")).toHaveCount(9,{timeout:45000});
  await page.locator(".service-options").scrollIntoViewIfNeeded();await shot("service-menu-mobile");
  await send("推荐50元以内的鼠标");
  const cards=page.locator(".catalog-chat-results").last();

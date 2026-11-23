@@ -1,5 +1,7 @@
 import asyncio
+import json
 import os
+from pathlib import Path
 import socket
 import subprocess
 import sys
@@ -130,6 +132,25 @@ def test_response_loss_restart():
             )
             count, aid = q.fetchone()
             assert count == 1 and str(aid) == receipts[0]
+        if evidence_path := os.getenv("AFTERCARE_RECOVERY_EVIDENCE"):
+            output = Path(evidence_path)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(
+                json.dumps(
+                    {
+                        "action": ref,
+                        "lost_application": receipts[0],
+                        "recovered_application": result["application"],
+                        "before": "UNKNOWN",
+                        "after": result["state"],
+                        "worker_before": before,
+                        "worker_after": after,
+                        "mysql_rows": count,
+                    },
+                    indent=2,
+                )
+                + "\n"
+            )
         print(
             "dropped Java receipt",
             receipts[0],
