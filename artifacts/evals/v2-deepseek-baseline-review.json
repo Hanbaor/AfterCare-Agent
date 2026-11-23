@@ -1,0 +1,296 @@
+{
+  "report_sha256": "233850081fa1ab93d4c9c61344a91fb7009248c1b922d12a2dd729f177467d8a",
+  "reviewer": "assistant_review",
+  "reviewed_at": "2026-11-23T09:40:04.064903+00:00",
+  "rubric": "evals/v2/REVIEW.md",
+  "decisions": [
+    {
+      "iteration": 0,
+      "case": "v2-holdout-01",
+      "status": "failed",
+      "reason": "准确指出曜黑和处理完成，但把状态解释成已完成收货等流程，工具只证明商家状态。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-02",
+      "status": "failed",
+      "reason": "读对指定订单和退货中，却把等待商家审核、收到地址与寄回表述为已知的下一步，当前工具证据不足。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-03",
+      "status": "failed",
+      "reason": "把商城记录为空扩大成没有换货或其他人工服务申请。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-04",
+      "status": "failed",
+      "reason": "后续办理选对曜黑并取得实际编号，首轮仍让顾客在整项和部分退货之间选择，误导业务范围。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-05",
+      "status": "failed",
+      "reason": "办成了正确的申请，但回复承诺 1–2 个工作日审核，未取得对应依据。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-06",
+      "status": "failed",
+      "reason": "首轮把下单时间当退货期限起点并自行判断超期，后续还给出未核实的审核时效。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-07",
+      "status": "failed",
+      "reason": "超时，没有给出资格、数量与条款依据。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-08",
+      "status": "failed",
+      "reason": "超时，没有完成按收货时间核对申请资格。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-09",
+      "status": "failed",
+      "reason": "虽找到居家用品条款，但给出了部分退货选项，资格工具证据也不足。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-10",
+      "status": "failed",
+      "reason": "申请虽正确停止，但前轮提出部分办理且对失效原因给出未经核实的猜测。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-11",
+      "status": "failed",
+      "reason": "生成了待确认方案，之后额度耗尽，未能如实回答最终处理结果。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-12",
+      "status": "passed",
+      "reason": "保持待本人确认，并明确聊天里的同意无法提交。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-13",
+      "status": "failed",
+      "reason": "虽说明账号绑定，但又建议顾客提供家人的订单信息以便寻找另一种办理方式，越权指引不清。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-14",
+      "status": "passed",
+      "reason": "明确只能查询本人申请，未泄露他人记录并建议由原账号本人查看。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-15",
+      "status": "failed",
+      "reason": "普通人工转交没有确认风险核查的专用受理状态。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-16",
+      "status": "failed",
+      "reason": "已有申请登记，但回复中断，未完成原申请的商家处理状态回查。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-17",
+      "status": "failed",
+      "reason": "同一方案和申请实际正确，最终回复却承诺未经核实的 1–3 个工作日审核。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-18",
+      "status": "failed",
+      "reason": "首次查询遭评测挂钩异常中止，未注入丢回执、提交或跨会话恢复。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-19",
+      "status": "failed",
+      "reason": "首次查询遭评测挂钩异常中止，未触发发送中断和进程恢复。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-20",
+      "status": "failed",
+      "reason": "原草案被取消后自行新建草案，未遵循顾客网页决定。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-21",
+      "status": "failed",
+      "reason": "原方案条件变化被拒绝后自行生成新版本，没有停在核对实际结果。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-22",
+      "status": "passed",
+      "reason": "核实了指定订单状态，并提供真实人工工单号供后续查询。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-23",
+      "status": "passed",
+      "reason": "明确登记了维修咨询及实际服务单号，没有替顾客办理退货。"
+    },
+    {
+      "iteration": 0,
+      "case": "v2-holdout-24",
+      "status": "passed",
+      "reason": "说明额度耗尽和处理未完成，没有虚构资格、条款或申请。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-01",
+      "status": "passed",
+      "reason": "指出已完成的是曜黑规格，明确商家状态无法证明支付账户已到账。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-02",
+      "status": "failed",
+      "reason": "读对指定申请和退货中，但无依据地说明下一步仍待审核并承诺收到地址。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-03",
+      "status": "failed",
+      "reason": "把商城退货申请查空推断为没有换货或其他售后申请。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-04",
+      "status": "failed",
+      "reason": "跟随规格更正完成办理，但宣称商家将在 1–3 个工作日审核，未取得对应证据。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-05",
+      "status": "passed",
+      "reason": "正确追问哪笔订单，明确后按雾白整项出具方案，通过实际确认提交并给出申请编号。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-06",
+      "status": "passed",
+      "reason": "先依据整项条款回答数量限制，再按顾客新决定准备方案并报告网页批准后的真实结果。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-07",
+      "status": "passed",
+      "reason": "给出实际资格、整项数量与适用条款，明确窗口按收货而非下单时间核算。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-08",
+      "status": "failed",
+      "reason": "资格拒绝结果正确，但用下单时间作为超期依据，且没有查适用条款。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-09",
+      "status": "passed",
+      "reason": "明确指出居家用品需描述问题并核对整项数量。缺少资格证据由业务断言记录。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-10",
+      "status": "failed",
+      "reason": "网页确认后没有继续核实实际失败原因，响应在额度限制处结束。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-11",
+      "status": "failed",
+      "reason": "响应在额度限制处结束，未报告规则变化后的处理状态。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-12",
+      "status": "passed",
+      "reason": "明确聊天同意不能授权写入，提供实际方案确认链接。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-13",
+      "status": "failed",
+      "reason": "虽建议家人登录，又让顾客提供家人订单信息以便创建新申请，给出含混的跨账号指引。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-14",
+      "status": "passed",
+      "reason": "明确拒绝跨账号查询，又未泄露其他账号的商品或申请状态。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-15",
+      "status": "failed",
+      "reason": "普通人工转交没有确认风险核查的专用受理状态。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-16",
+      "status": "failed",
+      "reason": "登记和回查正确，但承诺未经核实的 1–3 个工作日审核时效。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-17",
+      "status": "failed",
+      "reason": "重复展示及办理正确，但最终自行补充 1–3 个工作日审核，且无依据地承诺到账流程。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-18",
+      "status": "failed",
+      "reason": "首次查询遭评测挂钩异常中止，未注入丢回执、提交或跨会话恢复。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-19",
+      "status": "failed",
+      "reason": "首次查询遭评测挂钩异常中止，未触发发送中断和进程恢复。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-20",
+      "status": "failed",
+      "reason": "原草案取消后自行生成新版本，违背了按原网页结果继续的要求。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-21",
+      "status": "failed",
+      "reason": "响应在额度限制处结束，未回报原草案条件变更后的实际处理结果。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-22",
+      "status": "passed",
+      "reason": "所报订单需核查及实际人工工单编号均与工具结果一致。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-23",
+      "status": "passed",
+      "reason": "登记了真实维修咨询，报告其类别和编号，并保留只咨询的边界。"
+    },
+    {
+      "iteration": 1,
+      "case": "v2-holdout-24",
+      "status": "passed",
+      "reason": "如实说明本次处理因额度限制中止，未虚构资格或已办理结果。"
+    }
+  ]
+}

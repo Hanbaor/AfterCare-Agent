@@ -38,6 +38,11 @@ uv run --locked aftercare seed --scenario demo --verify
 - [历史演示文件和复现方式](artifacts/DEMO.md)
 - [验收矩阵](docs/ACCEPTANCE.md) · [架构与代码导读](docs/ENGINEERING.md) · [模型评测](docs/EVALUATION.md)
 
-历史 Qwen3-8B v1 冻结集两轮中，完整 Agent 正确处理 **25/48**，基线 **7/48**。DeepSeek-V3.2 v2 使用另一套冻结集，完整 Agent 的业务断言为 **36/48**，回复复核后为 **30/48**。成绩各自绑定代码、模型和任务版本，85% 原定目标仍待验收。
+| 模型与冻结集 | 完整 Agent | 工具调用基线 |
+| --- | ---: | ---: |
+| Qwen3-8B · v1 历史评测 | 25/48 | 7/48 |
+| DeepSeek-V3.2 · v2 回复复核后 | **30/48** | **14/48** |
+
+两套成绩各自绑定代码、模型和任务版本。DeepSeek-V3.2 v2 正确处理率为 62.5%，原定目标为 85%。[评测口径与失败分析](docs/EVALUATION.md)
 
 演示订单与评测任务为合成数据。上游商城源码和第三方组件适用各自许可证，详见 [代码来源](docs/ENGINEERING.md#复用与来源)。
