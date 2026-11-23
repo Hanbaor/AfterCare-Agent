@@ -147,10 +147,11 @@ def decide(s, ref, version, h, approve):
             ).fetchone()
             if chat:
                 c.execute(
-                    "INSERT INTO job(id,chat,input) VALUES(gen_random_uuid(),%s,%s)",
+                    "INSERT INTO job(id,chat,input,customer_intent) VALUES(gen_random_uuid(),%s,%s,%s)",
                     (
                         chat["chat"],
                         "网页已批准原方案 " + str(ref) + "。请提交原行动，回查申请。",
+                        Jsonb({"kind": "approved_return_resume", "action_ref": str(ref)}),
                     ),
                 )
         return public(owned(c, s, ref))

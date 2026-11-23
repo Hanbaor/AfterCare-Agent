@@ -409,7 +409,11 @@ async def run(job, variant="full"):
     chat = job["chat"]
     model_task.set(str(chat))
     start = time.monotonic()
-    product_hint = (job.get("customer_intent") or {}) if variant == "full" else {}
+    intent = job.get("customer_intent") or {}
+    approved_ref = (
+        intent["action_ref"] if intent.get("kind") == "approved_return_resume" else None
+    )
+    product_hint = intent if variant == "full" else {}
     if product_hint.get("kind") == "product_question":
         # This context is a public catalogue hint, never an owned order or authority to write.
         job = {**job, "customer_intent": None}
@@ -1275,6 +1279,18 @@ async def run(job, variant="full"):
                 raise ValueError("本任务已达到模型或时间预算")
             return "tools"
 
+        def from_confirmation(st):
+            # Existing queued jobs used only the original system-generated text.
+            ref = st.get("resume_ref")
+            return bool(
+                approved_ref
+                or (
+                    ref
+                    and st["goal"]
+                    == f"网页已批准原方案 {ref}。请提交原行动，回查申请。"
+                )
+            )
+
         async def resume_action(st):
             # A web decision wakes the original case. Read the ledger through MCP before any write.
             ref = st["resume_ref"]
@@ -1294,6 +1310,16 @@ async def run(job, variant="full"):
                         await verified("commit_return_application", {"action_ref": ref})
                         or action
                     )
+                if from_confirmation(st):
+                    # The confirmation page can hold the same operation lease.
+                    # Re-read it instead of treating a concurrent submission as final.
+                    for _ in range(6):
+                        if action["state"] != "SUBMITTING":
+                            break
+                        await asyncio.sleep(1)
+                        action = (
+                            await verified("get_action", {"action_ref": ref}) or action
+                        )
                 if action["state"] == "SUCCEEDED":
                     receipt = await verified(
                         "get_after_sales_application",
@@ -1333,6 +1359,8 @@ async def run(job, variant="full"):
             }
 
         async def context_gate(st):
+            if from_confirmation(st):
+                return {}
             evidence = st.get("evidence", {})
             if (
                 variant == "full"
@@ -1739,11 +1767,14 @@ async def run(job, variant="full"):
             "expanded_searches": [],
             "grounding_repairs": 0,
             "needs_grounding": False,
-            "resume_ref": pending_ref
-            if not job.get("draft_reason_code")
-            and pending_ref
-            and pending_ref in job["input"]
-            else "",
+            "resume_ref": approved_ref
+            or (
+                pending_ref
+                if not job.get("draft_reason_code")
+                and pending_ref
+                and pending_ref in job["input"]
+                else ""
+            ),
             "observed": {},
             "messages": [*history, {"role": "user", "content": job["input"]}],
             "goal": job["input"],
