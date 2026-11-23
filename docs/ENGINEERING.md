@@ -36,6 +36,8 @@
 
 上游 mall 及其 mall-admin、portal、MySQL 表与配套服务沿用 Apache-2.0 代码及许可证。项目交付的差异在 integrations/mall/bridge.patch 和 bridge.sql。构建按固定 SHA 获取并验证补丁。SDK、模型、前端库、DSH 均使用各自的许可证。原始参考链接见任务书第二十一节。
 
+商城视觉使用 David Haz 的 React Bits 组件，保存在 `apps/web/src/ui/reactbits/`，各文件保留作者标注。[React Bits 上游许可证](https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md)
+
 [mall 固定提交](https://github.com/macrozheng/mall/commit/dcaa93b3150352e5044708d7211b5bed0af4509f) · [官方 MCP Python SDK v2](https://py.sdk.modelcontextprotocol.io/whats-new/) · [LangGraph 持久化](https://docs.langchain.com/oss/python/langgraph/persistence) · [DSH 官方实现](https://github.com/deepseek-ai/deepseek-harness) · [BGE 中文模型](https://huggingface.co/BAAI/bge-small-zh-v1.5) · [固定 ONNX 导出](https://huggingface.co/Xenova/bge-small-zh-v1.5/tree/75c43b069aac4d136ba6bc1122f995fedcfd2781)
 
 ## 当前客服扩展的阅读入口
