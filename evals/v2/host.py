@@ -53,25 +53,27 @@ if payload.get("fault") in {
 
     async def after_receipt(self, name, *args, **kwargs):
         result = await original_call(self, name, *args, **kwargs)
+        if name != "commit_return_application" or marker.exists():
+            return result
+
         value = result.structured_content or {}
-        state = (value.get("data") or {}).get("state")
-        if (
-            name == "commit_return_application"
-            and value.get("ok")
-            and not marker.exists()
-        ):
-            if payload["fault"] == "host_after_receipt" and state == "SUCCEEDED":
-                fault_event(
-                    "terminated_after_success_before_checkpoint",
-                    application=value["data"]["application"],
-                )
-                os._exit(71)
-            if payload["fault"] in {
-                "after_java_commit_drop_response",
-                "restart_before_send",
-            } and state in {"UNKNOWN", "SUBMITTING"}:
-                fault_event("terminated_with_unknown_result", state=state)
-                os._exit(72)
+        data = value.get("data")
+        if not value.get("ok") or not isinstance(data, dict):
+            return result
+
+        state = data.get("state")
+        if payload["fault"] == "host_after_receipt" and state == "SUCCEEDED":
+            fault_event(
+                "terminated_after_success_before_checkpoint",
+                application=data["application"],
+            )
+            os._exit(71)
+        if payload["fault"] in {
+            "after_java_commit_drop_response",
+            "restart_before_send",
+        } and state in {"UNKNOWN", "SUBMITTING"}:
+            fault_event("terminated_with_unknown_result", state=state)
+            os._exit(72)
         return result
 
     Client.call_tool = after_receipt

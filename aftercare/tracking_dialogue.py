@@ -69,6 +69,9 @@ def describe(kind, data):
     if kind == "action_status":
         state = data["state"]
         title = data["proposal"]["title"]
+        variant = data["proposal"].get("variant_label") or data["proposal"].get("sku")
+        if variant:
+            title += f"（{variant}）"
         message = title + " 的申请方案：" + PHASE.get(state, "需要核对") + "。"
         if state == "WAITING_APPROVAL":
             message += "请先在确认页核对并确认，之后才会登记申请。"
@@ -85,6 +88,9 @@ def describe(kind, data):
         return message
     status = data["status"]
     title = data.get("title") or "这条售后"
+    variant = data.get("variant_label") or data.get("sku")
+    if variant:
+        title += f"（{variant}）"
     text = title + " 的售后目前为「" + status + "」。"
     if status == "处理完成":
         text += "这是商家的售后处理状态，不能据此确认钱已到账。到账情况请以你的支付账户记录为准。"
