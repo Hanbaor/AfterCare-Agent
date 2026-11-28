@@ -31,9 +31,9 @@
 
 ## 实际核验
 
-[页面流程](../artifacts/product-followup/result.json)、[完整事件](../artifacts/product-followup/trace.json)、[构建](../artifacts/product-followup/build.txt)。
+[页面流程](../../artifacts/product-followup/result.json)、[完整事件](../../artifacts/product-followup/trace.json)、[构建](../../artifacts/product-followup/build.txt)。
 
 在 WSL Chromium 的 390px 手机视口和桌面视口完成上述流程、刷新恢复、本人确认加入两件，以及对未提供的蓝牙参数明确不作保证。实际商城购物车保存了所选 SKU 的两件，确认前为空。该明确流程模型尝试数为 0，不能当作真实模型正确率。
 
-首次演示脚本在刷新后尚未加载历史时计算消息数，断言失败；实际服务已生成正确核对卡。保留 [初次记录](../artifacts/product-followup/initial-result.json)，补上等待历史恢复后同一流程通过。没有再次运行全套工程测试。
+首次演示脚本在刷新后尚未加载历史时计算消息数，断言失败；实际服务已生成正确核对卡。保留 [初次记录](../../artifacts/product-followup/initial-result.json)，补上等待历史恢复后同一流程通过。没有再次运行全套工程测试。
 

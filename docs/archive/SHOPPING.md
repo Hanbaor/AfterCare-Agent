@@ -12,24 +12,24 @@
 
 首页的「产品全貌 / 材质近景」切换两幅不同构图。商品详情还有微距图。手机采用独立裁图，系统启用减少动态效果时关闭动效。素材是演示商品的生成视觉，不代表实物摄影或厂商规格。
 
-遇到模型限流，也可以从订单明细的聊天窗口点「申请整项退货」，选原因类型、填写说明后生成方案，再由本人核对批准。本机实际登记申请 700197，模型 HTTP 尝试为 0。[独立表单与商城回执](../artifacts/retail/explicit-form.json)
+遇到模型限流，也可以从订单明细的聊天窗口点「申请整项退货」，选原因类型、填写说明后生成方案，再由本人核对批准。本机实际登记申请 700197，模型 HTTP 尝试为 0。[独立表单与商城回执](../../artifacts/retail/explicit-form.json)
 
 ## 实际验证
 
 | 项目 | 结果 | 证据 |
 | --- | --- | --- |
-| 商城购买至售后 | passed | [真实 Qwen 对话、MCP 调用与商城记录](../artifacts/retail/shopping.json)，[深色首页](../artifacts/screens/studio/home.png)、[材质近景](../artifacts/screens/studio/material.png)、[结算](../artifacts/screens/studio/checkout.png)、[订单客服](../artifacts/screens/studio/support.png) |
-| 只咨询资格 | passed | [顾客一条问题，两个只读工具](../artifacts/retail/consultation.json)。同名耳机的不同 SKU 独立办理 |
-| WSL 回归 | passed | [32 个测试](../artifacts/retail/studio-suite.txt)。购物车竞争、跨会员提货、重复下单和两次读取故障后的真实交接另有[测试源码](../tests/test_shopping.py)；故障用例的模型决策为脚本，HTTP 故障、工具及工单是真的 |
-| 双端界面 | passed | Windows 客户端已打开首页并加载 12 件商品。Ubuntu Chromium 在桌面和 390px 宽度完成走查，浏览器测试未捕捉到页面运行异常。[手机首页](../artifacts/screens/studio/mobile.png) |
+| 商城购买至售后 | passed | [真实 Qwen 对话、MCP 调用与商城记录](../../artifacts/retail/shopping.json)，[深色首页](../../artifacts/screens/studio/home.png)、[材质近景](../../artifacts/screens/studio/material.png)、[结算](../../artifacts/screens/studio/checkout.png)、[订单客服](../../artifacts/screens/studio/support.png) |
+| 只咨询资格 | passed | [顾客一条问题，两个只读工具](../../artifacts/retail/consultation.json)。同名耳机的不同 SKU 独立办理 |
+| WSL 回归 | passed | [32 个测试](../../artifacts/retail/studio-suite.txt)。购物车竞争、跨会员提货、重复下单和两次读取故障后的真实交接另有[测试源码](../../tests/test_shopping.py)；故障用例的模型决策为脚本，HTTP 故障、工具及工单是真的 |
+| 双端界面 | passed | Windows 客户端已打开首页并加载 12 件商品。Ubuntu Chromium 在桌面和 390px 宽度完成走查，浏览器测试未捕捉到页面运行异常。[手机首页](../../artifacts/screens/studio/mobile.png) |
 
-最终界面的浏览器验证覆盖桌面、390px 手机、产品视图切换、匿名商品询价、登录恢复既有售后和无页面脚本异常。深色界面测试使用历史申请回放，订单表单路径另行实际创建申请。[界面测试](../artifacts/retail/studio-browser.txt) · [导购界面](../artifacts/screens/studio/guide.png)
+最终界面的浏览器验证覆盖桌面、390px 手机、产品视图切换、匿名商品询价、登录恢复既有售后和无页面脚本异常。深色界面测试使用历史申请回放，订单表单路径另行实际创建申请。[界面测试](../../artifacts/retail/studio-browser.txt) · [导购界面](../../artifacts/screens/studio/guide.png)
 
 | 其他验收 | 状态 | 范围 |
 | --- | --- | --- |
-| 新版 WSL 独立检出 | passed | 从锁定提交安装 uv/npm 依赖、构建前端、编译并检查 mall JAR，在隔离空 PostgreSQL 迁移到 005。[重建记录](../artifacts/retail/studio-rebuild.txt)。本轮新版本未再用全套空商城卷跑完整浏览器回归。 |
-| DSH 官方 Host | passed / blocked | 官方 Host 脚本通过同一个 MCP 准备和回查了申请 700166。[工具轨迹](../artifacts/retail/dsh-scripted.json)。[本次原生模型重演](../artifacts/retail/dsh-model-status.json)被供应商 HTTP 429 阻塞。 |
-| 新版与基线的配对效果 | blocked | 首次两组各执行了 48 次，94 次直接记录 HTTP 429，未得到有效的总体比较。加入共享限流等待、改用串行后，预检通过，完整版在第 5 个场景再次被限流并停止。此次串行基线 not_run。历史版本仍为完整 Agent 25/48、基线 7/48，85% 门槛 failed。[两轮原始数据](../artifacts/retail/evaluation/) |
+| 新版 WSL 独立检出 | passed | 从锁定提交安装 uv/npm 依赖、构建前端、编译并检查 mall JAR，在隔离空 PostgreSQL 迁移到 005。[重建记录](../../artifacts/retail/studio-rebuild.txt)。本轮新版本未再用全套空商城卷跑完整浏览器回归。 |
+| DSH 官方 Host | passed / blocked | 官方 Host 脚本通过同一个 MCP 准备和回查了申请 700166。[工具轨迹](../../artifacts/retail/dsh-scripted.json)。[本次原生模型重演](../../artifacts/retail/dsh-model-status.json)被供应商 HTTP 429 阻塞。 |
+| 新版与基线的配对效果 | blocked | 首次两组各执行了 48 次，94 次直接记录 HTTP 429，未得到有效的总体比较。加入共享限流等待、改用串行后，预检通过，完整版在第 5 个场景再次被限流并停止。此次串行基线 not_run。历史版本仍为完整 Agent 25/48、基线 7/48，85% 门槛 failed。[两轮原始数据](../../artifacts/retail/evaluation/) |
 
 ## 实现和复现
 

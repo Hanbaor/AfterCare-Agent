@@ -1,48 +1,108 @@
 # AfterCare Agent
 
-一个基于 MCP 的商城售后智能体。顾客用中文说明问题，Agent 核对本人订单与政策，生成整项退货方案。顾客在网页确认后，执行服务提交商城并回查申请。待商家审核、处理完成和资金到账在界面上分别表达。
+[![CI](https://github.com/Hanbaor/AfterCare-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Hanbaor/AfterCare-Agent/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)
+![MCP v2](https://img.shields.io/badge/MCP-Python%20SDK%20v2.3-111111)
+![LangGraph](https://img.shields.io/badge/LangGraph-PostgreSQL%20Checkpoint-1C3C3C)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-Ubuntu%20%2F%20WSL2-2496ED?logo=docker&logoColor=white)
 
-- **Agent 编排** · LangGraph 处理多轮澄清、工具调用和接续。界面显示可核对的业务步骤。
-- **可信确认** · 本人批准绑定准确方案、版本和有效期。业务服务重新核验资格、数量和金额。
-- **可靠执行** · Java Bridge 以固定操作编号和 MySQL 事务登记申请。回执丢失时按原操作核对并恢复。
-- **MCP 复用** · 同一工具服务供项目 Agent 与 DeepSeek Harness 调用，连接 Java mall 和独立参考商店。
+一个面向**真实业务写操作安全性与可恢复性**设计的电商售后 Agent 系统。
+
+顾客用中文说明问题，Agent 通过官方 **MCP** 工具核对本人订单、商品资格与混合检索政策（词法 + 本地 BGE ONNX 向量 RRF），生成整项退货方案；顾客在独立确认页核对版本、金额和有效期并本人批准后，执行服务以固定操作编号与 MySQL 事务落库，并在 HTTP 回执丢失或进程崩溃后按原操作精确对账恢复。
+
+<p align="center">
+  <img src="docs/assets/walkthrough.gif" alt="AfterCare Agent 端到端流程演示" width="840" />
+</p>
+
+## 核心工程设计
+
+- **可信确认与权限隔离**：模型只能生成方案（`prepare`），MCP 层**不暴露批准工具**；本人确认绑定所有者、方案版本、内容 SHA-256 与有效期，提交时后端二次核验资格、数量与金额（[`aftercare/actions.py`](aftercare/actions.py) · [`ReturnConfirmation.tsx`](apps/web/src/features/aftersales/ReturnConfirmation.tsx)）。
+- **分布式幂等与崩溃恢复**：LangGraph PostgreSQL checkpoint（图状态）、PostgreSQL 行动账本（授权与租约）与 Java/MySQL 事务操作表（商城写入事实）三层分离；经真实 HTTP 断连与进程终止注入测试，回执丢失重启后仍找回原申请且零重复写入（[`integrations/mall/bridge.patch`](integrations/mall/bridge.patch) · [`tests/test_recovery.py`](tests/test_recovery.py) · [`tests/test_crash_windows.py`](tests/test_crash_windows.py)）。
+- **模块化 Agent 编排与答复护栏**：编排层拆分为五个职责边界清晰的模块——[`agent.py`](aftercare/agent.py)（图装配与状态）、[`agent_llm.py`](aftercare/agent_llm.py)（模型调用、预算账本与 429 冷却）、[`agent_grounding.py`](aftercare/agent_grounding.py)（权威工具事实投影）、[`agent_context.py`](aftercare/agent_context.py)（确定性入口护栏与确认续办）、[`agent_loop.py`](aftercare/agent_loop.py)（决策循环、写权限校验与答复核对）。
+- **MCP 跨 Host 与双后端复用**：同一套 27 工具 MCP 服务（[`aftercare/mcp_service.py`](aftercare/mcp_service.py)）同时接入自建 LangGraph Agent 与官方 **DeepSeek Harness（DSH）**，底层通过统一连接器适配 Java `mall` 与独立参考商店（[`scripts/verify_dsh.py`](scripts/verify_dsh.py)）。
 
 ```mermaid
 flowchart LR
-    Customer[顾客] --> Web[React 工作区和确认页]
-    Web --> Agent[LangGraph Agent]
-    Agent --> MCP[MCP 工具服务]
-    DSH[DeepSeek Harness] --> MCP
-    Web --> Ledger[(PostgreSQL 方案与执行账本)]
+    Customer["顾客浏览器"] --> Web["React 19 工作区与可信确认页 · FastAPI Auth/CSRF"]
+    Web --> Worker["LangGraph Worker · PostgreSQL Checkpoint"]
+    Worker --> MCP["MCP 执行服务 · 27 Tools"]
+    DSH["DeepSeek Harness Host"] --> MCP
+    Web --> Ledger[("PostgreSQL 行动账本 · pgvector 政策检索")]
     MCP --> Ledger
-    MCP --> Mall[Java Bridge 与 MySQL 商城]
-    MCP --> Reference[参考商店]
+    MCP --> Mall["Java Bridge + MySQL 事务 · mall-portal/admin"]
+    MCP --> Reference["独立参考商店 · SQLite 契约后端"]
 ```
 
-## 在 WSL2 运行
+## 界面实拍
 
-在 Ubuntu 中使用 uv、Node/npm 和 Docker Desktop 的 WSL2 集成。首次进入项目根目录执行：
+| 售后工作区与政策证据 | 本人可信确认页（版本 / 指纹 / 有效期绑定） |
+| :---: | :---: |
+| ![售后工作区](docs/assets/workspace.png) | ![本人确认页](docs/assets/confirmation.png) |
+
+| 商城登记回执（区分登记与退款到账） | 操作员控制台（工单、任务轨迹与评测汇总） |
+| :---: | :---: |
+| ![登记回执](docs/assets/receipt.png) | ![操作员控制台](docs/assets/console.png) |
+
+## 快速启动（Ubuntu / WSL2）
+
+支持**普通 Ubuntu（Docker Engine + Docker Compose 插件）**与 **Windows WSL2 Ubuntu（Docker Desktop WSL2 集成）**。默认仅使用合成数据，**无需配置付费模型 API Key** 即可启动完整商城、体验全流程并运行工程验证套件：
 
 ```bash
 uv sync --locked
+
+# 首次初始化（生成本地随机 .env，LLM_API_KEY 默认留空；若云端遇 Maven Central 429 可设置 AFTERCARE_MAVEN_MIRROR）
 uv run --locked aftercare bootstrap
+
+# 启动完整商城后端（含 PostgreSQL / MySQL / Redis / Mongo / RabbitMQ / Java portal & admin + 4 个 Python 服务）
+# 如需轻量启动，可改为：uv run --locked aftercare up --backend reference
 uv run --locked aftercare up --backend mall
+
+# 写入合成演示数据并核验
 uv run --locked aftercare seed --scenario demo --verify
+
+# 运行诊断与关键工程测试套件（160+ 用例，覆盖权限、事务、回执丢失恢复、MCP 与护栏）
+uv run --locked aftercare doctor
+uv run --locked aftercare verify --suite critical
 ```
 
-打开 [拾物商城](http://localhost:8780/) 并选择「会员登录 → 一键体验商城」。已有种子账号和操作员的本地取用方法见 [WSL 演示指南](docs/WSL_DEMO.md)。使用真实模型时，在本地 `.env` 配置模型服务凭据并运行 `uv run --locked aftercare preflight`。用 `uv run --locked aftercare down` 停机并保留数据卷。
+打开 [拾物商城](http://localhost:8780/) 并点击「会员登录 → 一键体验商城」即可使用独立体验账号；种子账号与操作员取用见 [`docs/WSL_DEMO.md`](docs/WSL_DEMO.md)。
 
-## 演示与评测
+其他常用命令：
 
-- [正常退货、回执丢失恢复与 MCP 互操作](docs/WSL_DEMO.md#四条演示路径)
-- [历史演示文件和复现方式](artifacts/DEMO.md)
-- [验收矩阵](docs/ACCEPTANCE.md) · [架构与代码导读](docs/ENGINEERING.md) · [模型评测](docs/EVALUATION.md)
+```bash
+# 跨 Host MCP 互操作验收（官方 DSH runProfile，无需模型 Key）
+uv run --locked python scripts/verify_dsh.py
+
+# 浏览器端到端录屏与截图（WSL2 自动挂载 Windows 字体；Ubuntu 默认使用系统 CJK 字体，支持 AFTERCARE_FONT_DIR）
+(cd apps/web && npx playwright install chromium)
+bash scripts/run-browser-demo.sh manual
+
+# 停机并保留数据卷
+uv run --locked aftercare down
+```
+
+如需接入真实模型，在本地 `.env` 填入 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 后执行 `uv run --locked aftercare preflight`。
+
+## 对照评测与边界
+
+所有真实模型评测均在冻结场景集上进行**完整 Agent vs 工具调用基线**配对运行，并以数据库实际副作用与逐轮回复复核作为判定依据：
 
 | 模型与冻结集 | 完整 Agent | 工具调用基线 |
 | --- | ---: | ---: |
-| Qwen3-8B · v1 历史评测 | 25/48 | 7/48 |
-| DeepSeek-V3.2 · v2 回复复核后 | **30/48** | **14/48** |
+| Qwen3-8B · v1 历史评测 | 25/48（52.1%） | 7/48（14.6%） |
+| DeepSeek-V3.2 · v2 回复复核后 | **30/48（62.5%）** | **14/48（29.2%）** |
 
-两套成绩各自绑定代码、模型和任务版本。DeepSeek-V3.2 v2 正确处理率为 62.5%，原定目标为 85%。[评测口径与失败分析](docs/EVALUATION.md)
+两套成绩各自绑定代码提交、模型与任务版本；v2 目标为 85%（41/48），当前仍存在人工交接建单缺失、部分规格遗漏等待改进项，详见 [`docs/EVALUATION.md`](docs/EVALUATION.md)。
 
-演示订单与评测任务为合成数据。上游商城源码和第三方组件适用各自许可证，详见 [代码来源](docs/ENGINEERING.md#复用与来源)。
+## 文档导航
+
+| 类别 | 入口 |
+| --- | --- |
+| 架构与源码导读 | [`docs/ENGINEERING.md`](docs/ENGINEERING.md) · [`docs/SPEC.md`](docs/SPEC.md) |
+| 核心设计深挖（面试向） | [`01 确认绑定`](docs/study/01-confirmation-binding.md) · [`02 提交与故障恢复`](docs/study/02-commit-and-recovery.md) · [`03 Agent 决策边界`](docs/study/03-agent-decision.md) |
+| 评测、验收与简历事实 | [`docs/EVALUATION.md`](docs/EVALUATION.md) · [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) · [`docs/RESUME.md`](docs/RESUME.md) |
+| 运维与演示复现 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) · [`docs/WSL_DEMO.md`](docs/WSL_DEMO.md) · [`artifacts/DEMO.md`](artifacts/DEMO.md) |
+| 历史阶段报告归档 | [`docs/archive/README.md`](docs/archive/README.md) |
+
+演示订单、商品与评测任务均为合成数据。上游商城源码（`macrozheng/mall`）与第三方组件适用各自许可证，详见 [`docs/ENGINEERING.md`](docs/ENGINEERING.md#复用与来源)。

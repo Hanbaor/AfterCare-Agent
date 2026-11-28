@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+jobs:
+  python-unit-and-lint:
+    name: Python Lint & Offline Unit Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint maintained modules
+        run: >
+          uv run --locked ruff check
+          aftercare/agent.py
+          aftercare/agent_llm.py
+          aftercare/agent_grounding.py
+          aftercare/agent_context.py
+          aftercare/agent_loop.py
+          tests/test_ubuntu_compat.py
+          tests/test_agent_modules.py
+          scripts/check-docs-links.py
+      - name: Run offline unit tests
+        run: >
+          uv run --locked pytest -q
+          tests/test_ubuntu_compat.py
+          tests/test_agent_modules.py
+          tests/test_item_request_optional.py
+          tests/test_model_context.py
+
+  web-build:
+    name: Web TypeScript & Production Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install and build web workspace
+        working-directory: apps/web
+        run: |
+          npm ci --no-audit
+          npm run build
+
+  scripts-and-docs:
+    name: Shell Syntax & Docs Link Integrity
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell script syntax
+        run: bash -n scripts/*.sh
+      - name: Verify internal Markdown links
+        run: python3 scripts/check-docs-links.py

@@ -15,7 +15,7 @@
 
 1. 从 apps/web/src/app/App.tsx 的页面路由、features/store/Store.tsx、features/chat/Chat.tsx 和 features/aftersales/ReturnConfirmation.tsx 开始。设计令牌在 styles/index.css，通用组件在 ui/，Agent 过程由 features/chat/agentSteps.ts 从持久化事件和方案权威状态推导。顾客从本人会话获取数据，前端不保存授权会员编号。确认页从服务端重读方案。退出及切换账号使旧请求失效。
 2. aftercare/web.py 与 auth.py 处理网页 cookie、CSRF、角色与所有权。db.py 中的 binding 表把用户和商店映射为后端会员。CLI 受控种子使用不同数据库凭据，worker 不加载商城执行凭据。
-3. 消息写入 chat、job 与 event。worker.py 领取持久化工作，agent.py 的 decision 和 tools 节点决定是否追问、查询政策、查看原行动、提交或交接。图实例按会话读 PostgreSQL checkpoint。相同 job 的重投会读取已有 checkpoint。client.py 用官方 Client 协商 Streamable HTTP。
+3. 消息写入 chat、job 与 event。worker.py 领取持久化工作，编排入口拆分在五个职责清晰的模块：`agent.py`（State、RunContext 与七节点 LangGraph 装配）、`agent_llm.py`（模型客户端、PostgreSQL 预算账本与 429 冷却门控）、`agent_grounding.py`（工具证据裁剪与权威回复投影）、`agent_context.py`（确定性入口护栏、商品上下文与确认回执续办）、`agent_loop.py`（模型决策循环、工具写权限护栏与答复核对修复）。图实例按会话读 PostgreSQL checkpoint，相同 job 的重投会读取已有 checkpoint；client.py 用官方 Client 协商 Streamable HTTP。
 4. mcp_service.py 注册 27 个业务工具。inspect 的参数白名单与官方 SDK 的类型校验共同拒绝注入身份、金额或任意地址。结构化结果具有 trace_id、业务数据或错误代码。工具层不 import Agent 图。
 5. commerce.py 根据已验证的商店选择 HTTP 适配，保留原始状态，未知状态返回需核查。mall 使用数字订单和明细，参考商店使用 BUY、L 前缀及单独的申请状态。商店端核算整项金额，Python 传递整数分。
 6. policy.py 先按商店、版本、日期及范围过滤。中文词项交集与余弦向量各取前八条，RRF 使用 1/(60+rank) 融合，返回三条来源。词法词序未作 BM25 加权。BGE 中文 small v1.5 使用固定的 Xenova 量化 ONNX 导出，校验 tokenizer 和模型 SHA-256，取 CLS 并归一化。

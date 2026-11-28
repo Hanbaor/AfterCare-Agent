@@ -1,6 +1,6 @@
 # 服务记录的连续追问与切换（2026-11-07）
 
-实现提交 4509a39a30a8ad61caf896f14cf66fa378a88fb9；[证据与版本清单](../artifacts/service-context/manifest.json)。
+实现提交 4509a39a30a8ad61caf896f14cf66fa378a88fb9；[证据与版本清单](../../artifacts/service-context/manifest.json)。
 
 本次修复的是顾客在同一段对话中查询、选择和补充不同服务单时的上下文归属。服务工单仍是人工受理记录，不等同维修完成、换货发出或实际退款。
 
@@ -19,15 +19,15 @@
 
 | 项目 | 状态 | 实际范围 |
 | --- | --- | --- |
-| Qwen3.5-4B 三轮服务对话 | passed | [原始结果](../artifacts/model-context/service-probe-20261107T154628Z.json)：耳机回复、是否免费修好、换问台灯，均读取正确记录；7 次真实模型调用，共 39,317 token，未创建退货方案或增加服务单。运行基于 81f1b04，发生于本次上下文增量前，不冒充修改后的完整模型回归 |
-| 切换后留言归属 | passed | [真实 LangGraph/MCP/PG 流程](../artifacts/service-context/result.json)：创建耳机工单后换问台灯，补充台灯，再选耳机并补充；两条消息分别落到正确记录。用于模拟自由问题工具选择的 2 个模型输出是脚本，供应商调用 0 |
-| 列表序号 / 刷新 / 追问 | passed | [浏览器结果](../artifacts/service-context/browser-result.json)、[实际事件](../artifacts/service-context/browser-events.json)：WSL Chromium 390px，真实 worker 与 MCP，无模拟模型也无供应商调用 |
+| Qwen3.5-4B 三轮服务对话 | passed | [原始结果](../../artifacts/model-context/service-probe-20261107T154628Z.json)：耳机回复、是否免费修好、换问台灯，均读取正确记录；7 次真实模型调用，共 39,317 token，未创建退货方案或增加服务单。运行基于 81f1b04，发生于本次上下文增量前，不冒充修改后的完整模型回归 |
+| 切换后留言归属 | passed | [真实 LangGraph/MCP/PG 流程](../../artifacts/service-context/result.json)：创建耳机工单后换问台灯，补充台灯，再选耳机并补充；两条消息分别落到正确记录。用于模拟自由问题工具选择的 2 个模型输出是脚本，供应商调用 0 |
+| 列表序号 / 刷新 / 追问 | passed | [浏览器结果](../../artifacts/service-context/browser-result.json)、[实际事件](../../artifacts/service-context/browser-events.json)：WSL Chromium 390px，真实 worker 与 MCP，无模拟模型也无供应商调用 |
 | 当前新模型完整配对 | not_run | 以上是开发场景和产品路径，不是 48 次冻结运行的成绩 |
 | 任意自然语言和多目标请求 | not_run | 本轮没有证明所有改口、代词、多事项都能正确理解 |
 
 此前 Qwen3-8B 的失败仍保存在 MODEL_RESPONSE_GROUNDING.md，没有因这次通过而删除。项目累计模型账本为 1,356 次尝试 / 4,557,452 token；2,200 / 6,000,000 上限不变，没有改动另一个项目。
 
-![手机端跟进原服务单](../artifacts/service-context/followup-mobile.png)
+![手机端跟进原服务单](../../artifacts/service-context/followup-mobile.png)
 
 ## 复现与接续
 

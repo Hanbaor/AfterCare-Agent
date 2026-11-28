@@ -6,11 +6,11 @@
 
 ## 兼容性处理
 
-真实 Function Calling 预检通过：[结果](../artifacts/model-context/qwen35-preflight.json)。
+真实 Function Calling 预检通过：[结果](../../artifacts/model-context/qwen35-preflight.json)。
 
 首次 JSON 对话得到结构化内容，但不使用的 service_category 为 null，旧 ItemRequest 校验报错。现在仅对不相关字段的 null 使用原默认值；intent=service 时 category 仍必须有效，intent=draft 时 reason_code 仍必须有效。未提供原因时保留空值，仍会要求补充，不自动代填原因。
 
-[两个针对性校验](../artifacts/model-context/qwen35-nullable-checks.txt) 与 [修复后的真实 JSON 模式](../artifacts/model-context/qwen35-json-fixed.json) 通过。后者正确识别“先不要办理，只了解条件”为 consult。
+[两个针对性校验](../../artifacts/model-context/qwen35-nullable-checks.txt) 与 [修复后的真实 JSON 模式](../../artifacts/model-context/qwen35-json-fixed.json) 通过。后者正确识别“先不要办理，只了解条件”为 consult。
 
 初次 JSON 校验失败导致切换步骤尚未执行，随后误启动了一次预期用于新模型的开发脚本；实际仍用了 Qwen3-8B，产生 2 次供应商尝试并遇到限流。记录保留在 MODEL_RESPONSE_GROUNDING.md，未删除或重置用量。付费开发脚本现要求 --expect-model，配置不符会在任何请求前退出。
 
@@ -18,7 +18,7 @@
 
 服务重载后，使用新体验会员模拟购买一件鼠标并提货，通过 /api/messages 入队到实际运行中的 worker，问“这件商品能退吗？只核对条件，不要生成申请”。
 
-[worker 结果](../artifacts/model-context/qwen35-worker.json)、[完整事件](../artifacts/model-context/qwen35-worker-trace.json)：
+[worker 结果](../../artifacts/model-context/qwen35-worker.json)、[完整事件](../../artifacts/model-context/qwen35-worker-trace.json)：
 
 - 实际供应商模型为 Qwen/Qwen3.5-4B，1 次模型请求，供应商返回 351 token。
 - 通过 MCP 调用了 check_return_eligibility 与 search_after_sales_policy。
