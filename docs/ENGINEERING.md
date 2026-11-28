@@ -55,3 +55,9 @@
 - after_sales_query.py / features/aftersales/SalesList.tsx / tracking_dialogue.py：分别分页查询商城申请与 PostgreSQL 办理任务，过期归类、同名商品核对及部分失败提示；通过 MCP 对接 Java /returns/page 与独立参考 /claim-window。迁移 018、商城索引和补丁升级见 AFTER_SALES_PAGINATION.md。
 
 - service_dialogue.py：只解析完整的列表请求、列表序号和已选记录的简短追问；新商品与新问题回到 Agent 定位。service_choices / service_selected 分开保存，补充消息只用当前明确选择，不能由更早的 append 工具结果抢占。详见 SERVICE_CONTEXT.md。
+
+- 可观测性、政策混合检索透视与交互式故障演练：
+  - `policy.search_explained` 与 `GET /api/policy-explorer` / 前端 `/policy`（`PolicyExplorer.tsx`）：公开实时透视中文 Jieba 词项交集、本地 512 维 BGE ONNX 余弦相似度、RRF（k=60）融合得分、条款内容 SHA-256 与单次检索耗时。
+  - `observability.py` 与 `GET /api/ops/{metrics,actions,traces/{chat}}` / `POST /api/ops/reconcile` / 前端 `/console`「运行监控」「行动账本」：直接聚合 PostgreSQL 行动账本状态分布、MCP 工具调用均值/P95 延迟与成功率、`model_context` 裁剪字节压缩率、共享模型预算，以及 DeepSeek-V3.2 v2 配对复核汇总，并支持按行动反查会话执行 Trace 与按需对账扫描。
+  - `recovery_lab.py` 与 `POST /api/ops/recovery-lab/{scenario}` / 前端 `/console`「故障演练」：仅在操作员登录且 `LOCAL_SHOP_DEMO=1` 时启用，通过独立受控子进程（不放宽 `ROLE_KEYS["web"]` 凭据隔离边界）在隔离的 `QA` 合成订单上现场复现「回执丢失对账恢复」「内容指纹篡改/越权提交拦截」「双线程并发提交幂等锁」三类工程不变量。
+

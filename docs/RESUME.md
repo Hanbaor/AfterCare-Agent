@@ -72,3 +72,11 @@ mall、mall-admin、Spring Boot、LangGraph、官方 MCP SDK、DSH、React、BGE
 - 将 1,788 行单体 `aftercare/agent.py` 按职责拆分为 `agent.py`、`agent_llm.py`、`agent_grounding.py`、`agent_context.py`、`agent_loop.py` 五个模块并保持接口向后兼容，新增离线单测与 GitHub Actions CI（Python lint/单测、前端 TypeScript/Vite 构建、Shell 语法与文档内链校验）。
 - 整理 `docs/` 顶层入口并将 27 篇历史阶段文档归档至 `docs/archive/`（零断链），补充干净环境下的全套关键测试、DSH 互操作与浏览器录屏实测。
 
+## 可观测性、政策混合检索透视与交互式故障演练
+
+- 新增 **售后政策混合检索实验室**（`/policy` · `GET /api/policy-explorer`）：无需登录即可输入任意售后问题，实时可视化 Jieba 中文分词命中、本地 512 维 BGE ONNX 余弦相似度、RRF（k=60）融合得分、条款 SHA-256 与单次检索耗时。
+- 新增 **操作员运行监控与行动状态机账本**（`/console`「运行监控」「行动账本」 · `aftercare/observability.py`）：实时统计 PostgreSQL 行动账本状态分布、MCP 工具调用成功率及均值/P95 延迟、`model_context` 上下文裁剪压缩率、共享模型预算、DeepSeek-V3.2 v2 复核对比（30/48 vs 14/48），支持一键按需对账扫描与单会话完整事件 Trace 追踪。
+- 新增 **交互式故障恢复实验室**（`/console`「故障演练」 · `aftercare/recovery_lab.py`）：保持 `ROLE_KEYS["web"]` 凭据隔离边界，仅在隔离 `QA` 合成订单上现场注入并验证「回执丢失对账找回」「旧版指纹篡改与未批准越权提交拦截」「双线程并发提交幂等锁」三大工程不变量。
+- 统一升级前端视觉层次与交互体验（首页交互式 3 场景 Agent 链路演示、卡片阴影与微动效、回执单号一键复制、事件类型筛选与移动端适配），并通过桌面/移动端实拍与自动化集成测试验收。
+
+
