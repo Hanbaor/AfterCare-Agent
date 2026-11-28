@@ -48,6 +48,8 @@
   --radius-full: 9999px;
 
   --shadow-*: initial;
+  --shadow-card: 0 1px 2px rgb(17 17 17 / 0.04), 0 8px 24px -14px rgb(17 17 17 / 0.1);
+  --shadow-card-hover: 0 2px 6px rgb(17 17 17 / 0.06), 0 18px 36px -14px rgb(17 17 17 / 0.14);
   --shadow-overlay: 0 24px 64px rgb(17 17 17 / 0.18);
 
   --text-*: initial;
@@ -139,6 +141,11 @@
   }
   body {
     @apply bg-canvas font-sans text-base text-ink antialiased;
+    background-image: radial-gradient(
+      900px 420px at 82% -8%,
+      rgb(255 86 0 / 0.055),
+      transparent 70%
+    );
     font-feature-settings: "cv11", "ss03";
     overflow-x: clip;
   }

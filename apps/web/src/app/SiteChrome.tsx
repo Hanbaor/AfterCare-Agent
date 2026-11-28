@@ -5,8 +5,8 @@ import { AgentMark, BrandMark, Icon } from "../ui/Icon";
 import { SearchBox } from "./SearchBox";
 
 const navItem = cx(
-  "h-9 rounded-md px-3 text-sm whitespace-nowrap text-ink-muted transition-colors",
-  "inline-flex items-center hover:bg-surface-2 hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink",
+  "h-9 rounded-full px-3.5 text-sm whitespace-nowrap text-ink-muted transition-all duration-150",
+  "inline-flex items-center hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-card",
 );
 
 export function SiteHeader({
@@ -26,20 +26,23 @@ export function SiteHeader({
 }) {
   const here = (p: string) => (path === p ? ("page" as const) : undefined);
   return (
-    <header className="mast sticky top-0 z-40 border-b border-hairline-soft bg-canvas/95 backdrop-blur">
-      <div className="page-container flex h-16 items-center gap-3 md:gap-6">
-        <a href="/" className="brand flex shrink-0 items-center gap-2" aria-label="拾物商城首页">
+    <header className="mast sticky top-0 z-40 border-b border-hairline-soft/90 bg-canvas/90 backdrop-blur-md">
+      <div className="page-container flex h-16 items-center gap-3 md:gap-5">
+        <a href="/" className="brand flex shrink-0 items-center gap-2.5" aria-label="拾物商城首页">
           <BrandMark />
           <span className="wordmark hidden text-base font-semibold sm:inline">
-            拾物<span className="ml-1.5 text-xs font-normal text-ink-subtle">SHIWU</span>
+            拾物<span className="ml-1.5 text-xs font-normal tracking-wider text-ink-subtle">SHIWU</span>
           </span>
         </a>
-        <nav aria-label="商城导航" className="hidden items-center gap-0.5 md:flex">
+        <nav aria-label="商城导航" className="hidden items-center gap-1 md:flex">
           <a className={navItem} href="/" aria-current={here("/")}>
             逛商城
           </a>
           <a className={navItem} href="/orders" aria-current={here("/orders")}>
             我的订单
+          </a>
+          <a className={navItem} href="/policy" aria-current={here("/policy")}>
+            政策检索
           </a>
           <a className={navItem} href="/support" aria-current={here("/support")}>
             客户服务
@@ -138,7 +141,7 @@ export function FloatingHelp({
     <button
       onClick={onClick}
       className={cx(
-        "floating-help fixed right-4 bottom-20 z-30 h-12 items-center gap-2 rounded-full bg-ink pr-5 pl-2 text-sm font-medium text-white shadow-overlay transition-transform duration-200 hover:-translate-y-0.5 md:right-6 md:bottom-6",
+        "floating-help fixed right-4 bottom-20 z-30 h-12 items-center gap-2 rounded-full bg-ink pr-5 pl-2 text-sm font-medium text-white shadow-overlay ring-1 ring-white/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover md:right-6 md:bottom-6",
         hiddenOnSmall ? "hidden lg:flex" : "flex",
       )}
     >
@@ -160,7 +163,15 @@ export function SiteFooter() {
         </div>
         {[
           ["逛一逛", [["商城首页", "/"], ["全部分类", "/categories"], ["购物车", "/bag"]]],
-          ["帮助", [["我的订单", "/orders"], ["退款 / 售后", "/returns"], ["客户服务", "/support"]]],
+          [
+            "帮助",
+            [
+              ["我的订单", "/orders"],
+              ["退款 / 售后", "/returns"],
+              ["政策检索", "/policy"],
+              ["客户服务", "/support"],
+            ],
+          ],
         ].map(([title, links]) => (
           <nav key={title as string} aria-label={title as string} className="text-sm">
             <b className="font-medium">{title as string}</b>

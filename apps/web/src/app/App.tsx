@@ -6,6 +6,7 @@ import { ProductPage } from "../features/store/ProductPage";
 import { Store } from "../features/store/Store";
 import { Account } from "../features/store/Account";
 import { AfterSales } from "../features/aftersales/AfterSales";
+import { PolicyExplorer } from "../features/aftersales/PolicyExplorer";
 import { ReturnConfirmation } from "../features/aftersales/ReturnConfirmation";
 import { Chat } from "../features/chat/Chat";
 import { ProductHelp } from "../features/chat/ProductHelp";
@@ -300,6 +301,8 @@ export function App() {
           </aside>
           <div className={cx(cardClass, "w-full max-w-md md:justify-self-end")}>{loginForm}</div>
         </main>
+      ) : path === "/policy" ? (
+        <PolicyExplorer defaultShop={me?.shop ?? defaultShop} />
       ) : path === "/console" || me?.role === "operator" ? (
         me?.role === "operator" ? (
           <Console key={identityKey} api={api} />

@@ -37,6 +37,11 @@ const paths: Record<string, string> = {
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   star: "M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6l-4.9 2.6.9-5.5-4-3.9 5.5-.8L12 4z",
   link: "M7 17 17 7M9 7h8v8",
+  activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  terminal: "M4 17l6-5-6-5M12 19h8",
+  copy: "M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
+  layers: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+  zap: "M13 2L3 14h7l-1 8 10-12h-7l1-8z",
 };
 
 export type IconName = keyof typeof paths | string;
