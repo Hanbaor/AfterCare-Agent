@@ -16,7 +16,7 @@ const categoryUrl = (c: string) => "/categories?category=" + encodeURIComponent(
 
 function CategoryTiles({ contact }: { contact: Contact }) {
   const tile =
-    "category-tile flex items-center gap-3 rounded-lg border border-hairline-soft bg-surface p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-ink";
+    "category-tile flex items-center gap-3 rounded-xl border border-hairline-soft bg-surface p-3.5 text-left shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-hairline hover:shadow-card-hover";
   const sub = "block text-xs font-normal text-ink-muted";
   return (
     <nav
@@ -60,17 +60,19 @@ function CategoryTiles({ contact }: { contact: Contact }) {
 
 function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-lg bg-surface transition duration-300 hover:-translate-y-1 hover:shadow-overlay">
+    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-hairline-soft bg-surface shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-hairline hover:shadow-card-hover">
       <a href={"/products/" + p.id} aria-label={"查看" + p.name} className="flex-1">
-        <div className="overflow-hidden">
+        <div className="overflow-hidden bg-canvas/45">
           <Art
             name={p.name}
-            className="rounded-none transition-transform duration-500 group-hover:scale-[1.08]"
+            className="rounded-none transition-transform duration-500 group-hover:scale-[1.06]"
           />
         </div>
-        <div className="product-info p-3 md:p-4">
-          <small className="block text-xs text-ink-muted">{p.category}</small>
-          <h3 className="mt-0.5 truncate text-sm font-medium">{p.name}</h3>
+        <div className="product-info p-3.5 md:p-4">
+          <small className="inline-block rounded-xs bg-canvas px-1.5 py-0.5 text-[11px] text-ink-muted">
+            {p.category}
+          </small>
+          <h3 className="mt-1.5 truncate text-sm font-medium">{p.name}</h3>
           <strong className="tabular mt-1.5 block text-base font-semibold">
             {money(p.price_cents)}{" "}
             <small className="text-xs font-normal text-ink-muted">起</small>
@@ -78,7 +80,7 @@ function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
         </div>
       </a>
       <button
-        className="product-help absolute right-1.5 bottom-2 h-7 rounded-xs px-2 text-xs text-ink-muted transition-colors hover:bg-canvas hover:text-ink md:right-2.5 md:bottom-3"
+        className="product-help absolute right-2 bottom-2.5 h-7 rounded-full border border-transparent px-2.5 text-xs text-ink-muted transition-colors hover:border-hairline-soft hover:bg-canvas hover:text-ink md:right-3 md:bottom-3.5"
         aria-label={"咨询" + p.name}
         onClick={() => contact({ name: p.name, productId: p.id })}
       >

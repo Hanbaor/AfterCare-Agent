@@ -57,6 +57,11 @@ services:
       mongo: {condition: service_started}
       rabbit: {condition: service_started}
     ports: ["127.0.0.1:18785:8085"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8085/actuator/health >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
     environment: &mallenv
       BRIDGE_SECRET: ${BRIDGE_SECRET}
       SCENARIO_CLOCK: "${AFTERCARE_SCENARIO_CLOCK:-2026-11-04T04:00:00Z}"
@@ -79,6 +84,11 @@ services:
     command: ["java", "-Xmx320m", "-jar", "/admin.jar"]
     volumes: ["./.runtime/mall-src/mall-admin/target/mall-admin-1.0-SNAPSHOT.jar:/admin.jar:ro"]
     ports: ["127.0.0.1:18780:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
     environment: *mallenv
     depends_on:
       mysql: {condition: service_healthy}

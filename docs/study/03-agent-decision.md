@@ -25,12 +25,13 @@ flowchart TD
 
 | 位置 | 作用 |
 |---|---|
-| `aftercare/agent.py:709` `decide` | 组装模型上下文、调用模型、处理转人工兜底和虚假声明 |
-| `aftercare/agent.py:991` `execute` | 执行工具，读操作失败重试，连续失败转人工，写操作前做条件检查 |
-| `aftercare/agent.py:1268` `route` | 预算护栏：8 次决策、180 秒 |
-| `aftercare/agent.py:1277` `resume_action` | 批准后唤醒，先通过 MCP 读账本再决定 |
-| `aftercare/agent.py:263` `grounded_reply` | 按工具结果生成回复，优先级高于模型文本 |
-| `aftercare/agent.py:1667-1668` | checkpoint 按会话 `thread_id` 持久化 |
+| `aftercare/agent_loop.py` `decide` | 组装模型上下文、调用模型、处理转人工兜底和虚假声明 |
+| `aftercare/agent_loop.py` `execute` | 执行工具，读操作失败重试，连续失败转人工，写操作前做条件检查 |
+| `aftercare/agent_loop.py` `route` | 预算护栏：8 次决策、180 秒 |
+| `aftercare/agent_context.py` `context_gate` / `resume_action` | 确定性入口路由；批准后唤醒，先通过 MCP 读账本再决定 |
+| `aftercare/agent_grounding.py` `grounded_reply` | 按工具结果生成回复，优先级高于模型文本 |
+| `aftercare/agent_llm.py` `completion` | 预算账本、最小请求间隔与 429 冷却门控 |
+| `aftercare/agent.py` `build_graph` / `run` | 七节点图装配与按会话 `thread_id` 持久化 checkpoint |
 | `aftercare/conversation.py` | 转人工、谢绝、条件式请求的确定性判断 |
 | `aftercare/worker.py` | 用数据库租约领取任务，相同任务重投时从 checkpoint 继续 |
 

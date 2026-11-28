@@ -21,12 +21,12 @@ wsl -d Ubuntu --cd /mnt/d/AfterCare-Agent -- /home/lzy/.local/bin/uv run --locke
 
 | 项目 | 状态 | 实际结果 |
 | --- | --- | --- |
-| 商品、游客登录续接及不同屏宽 | passed | mall 返回 12 件商品。切换耳机规格、登录后直接看到对应规格的客服窗口。1366 和 390 像素宽度浏览器走查通过。Windows 客户端也实际打开首页并加载目录。[首页](../artifacts/screens/storefront/home.png) · [移动端](../artifacts/screens/storefront/mobile-home.png) |
-| 从已购明细发起纯咨询 | passed | Qwen/Qwen3-8B 在真实用户会话中运行。Agent 通过 MCP 查 mall 的选中明细和政策，展示 3 件合计 147.00 元及 P03-1。该商品项商城申请为 0。[订单客服](../artifacts/screens/storefront/order-chat.png) · [回答](../artifacts/screens/storefront/answered.png) · [工具轨迹](../artifacts/storefront-traces.json) |
-| 从订单对话发起申请 | passed | demo6 在独立 QA 订单用中文说明右耳无声，第二条消息要求发方案。确认后原会话恢复，mall 回查申请 700142 待商家审核，直接查询该测试订单只有一条申请。[确认截图](../artifacts/screens/storefront/verified.png) · [回查截图](../artifacts/screens/storefront/real-agent-receipt.png) · [本机原始录像](../.runtime/storefront-application/natural-language.webm) |
-| 刷新恢复与隔离 | passed | 刷新恢复原聊天，从订单进入售后记录查到同一编号和金额。伪造其他顾客商品项时，实际 MCP 拒绝读取，在模型调用前结束。两账号切换且旧请求迟到的浏览器用例也已通过。[售后记录](../artifacts/screens/storefront/returns.png) · [隔离用例](../tests/test_storefront.py) |
-| 后端回归 | passed | 29 项在 WSL2 已有数据卷执行，包含响应丢失、重启、并发、工作流和新增商城测试。[实测输出](../artifacts/storefront-suite.txt) · [工具与服务](../artifacts/storefront-environment.txt) |
-| 新版 Agent 冻结集与 DSH 真实模型复测 | not_run | 本轮跑了商城浏览器和同一 MCP 的工程回归。原版完整 Agent 25/48、基线 7/48、85% 门槛 failed；DSH 的历史互操作结果和评测代码版本详见[原验收矩阵](ACCEPTANCE.md)。 |
+| 商品、游客登录续接及不同屏宽 | passed | mall 返回 12 件商品。切换耳机规格、登录后直接看到对应规格的客服窗口。1366 和 390 像素宽度浏览器走查通过。Windows 客户端也实际打开首页并加载目录。[首页](../../artifacts/screens/storefront/home.png) · [移动端](../../artifacts/screens/storefront/mobile-home.png) |
+| 从已购明细发起纯咨询 | passed | Qwen/Qwen3-8B 在真实用户会话中运行。Agent 通过 MCP 查 mall 的选中明细和政策，展示 3 件合计 147.00 元及 P03-1。该商品项商城申请为 0。[订单客服](../../artifacts/screens/storefront/order-chat.png) · [回答](../../artifacts/screens/storefront/answered.png) · [工具轨迹](../../artifacts/storefront-traces.json) |
+| 从订单对话发起申请 | passed | demo6 在独立 QA 订单用中文说明右耳无声，第二条消息要求发方案。确认后原会话恢复，mall 回查申请 700142 待商家审核，直接查询该测试订单只有一条申请。[确认截图](../../artifacts/screens/storefront/verified.png) · [回查截图](../../artifacts/screens/storefront/real-agent-receipt.png) · [本机原始录像](../.runtime/storefront-application/natural-language.webm) |
+| 刷新恢复与隔离 | passed | 刷新恢复原聊天，从订单进入售后记录查到同一编号和金额。伪造其他顾客商品项时，实际 MCP 拒绝读取，在模型调用前结束。两账号切换且旧请求迟到的浏览器用例也已通过。[售后记录](../../artifacts/screens/storefront/returns.png) · [隔离用例](../../tests/test_storefront.py) |
+| 后端回归 | passed | 29 项在 WSL2 已有数据卷执行，包含响应丢失、重启、并发、工作流和新增商城测试。[实测输出](../../artifacts/storefront-suite.txt) · [工具与服务](../../artifacts/storefront-environment.txt) |
+| 新版 Agent 冻结集与 DSH 真实模型复测 | not_run | 本轮跑了商城浏览器和同一 MCP 的工程回归。原版完整 Agent 25/48、基线 7/48、85% 门槛 failed；DSH 的历史互操作结果和评测代码版本详见[原验收矩阵](../ACCEPTANCE.md)。 |
 
 本轮测试曾发现模型跳过资格核验以及把整项金额再次乘数量。现在订单明细会话先核验会员归属下的明细，再检索政策，接入客服的购买数量、整项参考金额与资格展示直接使用该次工具回执。对同名不同规格的订单，浏览器保存各自的会话引用。页面内的规格和商品 ID 仅用于定位，最终金额和资格由商城决定。
 
@@ -34,7 +34,7 @@ wsl -d Ubuntu --cd /mnt/d/AfterCare-Agent -- /home/lzy/.local/bin/uv run --locke
 
 ## WSL 验证与录制
 
-现有机器使用 Ubuntu WSL2，工程位于 `/mnt/d/AfterCare-Agent`。以下命令在项目根的 Ubuntu shell 执行。依赖首次安装、模型配置与数据初始化见[项目说明](../README.md)。
+现有机器使用 Ubuntu WSL2，工程位于 `/mnt/d/AfterCare-Agent`。以下命令在项目根的 Ubuntu shell 执行。依赖首次安装、模型配置与数据初始化见[项目说明](../../README.md)。
 
 ```bash
 export PATH="$HOME/.local/bin:$HOME/.volta/bin:$PATH"

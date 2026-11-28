@@ -268,6 +268,104 @@ def search(
         return results
 
 
+def search_explained(
+    shop, query, category=None, *, version=None, as_of=None, limit=5
+):
+    """Run the same hybrid lexical + BGE ONNX vector RRF pipeline with full score breakdown."""
+    import time
+
+    started = time.monotonic()
+    clean_query = (query or "").strip()
+    if not clean_query:
+        raise BusinessError("QUERY_REQUIRED", "请输入要检索的售后政策关键词或问题")
+    if shop not in RULES:
+        raise BusinessError("INVALID_SHOP", "未知商店")
+    if category in ("", "all", "*"):
+        category = None
+    version = version or RULES[shop]["version"]
+    as_of = as_of or today()
+    criteria = (
+        "shop=%s AND version=%s AND (category='*' OR category=%s) "
+        "AND %s::date BETWEEN since AND until_date"
+    )
+    args = (shop, version, category, as_of)
+    query_terms = terms(clean_query)
+    embedding = vector("为这个句子生成表示以用于检索相关文章：" + clean_query)
+    with db() as c:
+        c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        if not c.execute(
+            "SELECT 1 FROM policy WHERE shop=%s AND version=%s LIMIT 1",
+            (shop, version),
+        ).fetchone():
+            raise BusinessError("INDEX_UNAVAILABLE", "当前规则版本的政策尚未入库")
+        lexical_rows = c.execute(
+            "SELECT clause, ARRAY(SELECT unnest(terms) INTERSECT SELECT unnest(%s::text[])) AS matched "
+            "FROM policy WHERE "
+            + criteria
+            + " ORDER BY cardinality(ARRAY(SELECT unnest(terms) INTERSECT SELECT unnest(%s::text[]))) DESC, clause LIMIT 8",
+            (query_terms, *args, query_terms),
+        ).fetchall()
+        semantic_rows = c.execute(
+            "SELECT clause, (1 - (embedding <=> %s::vector))::float AS similarity "
+            "FROM policy WHERE "
+            + criteria
+            + " ORDER BY embedding <=> %s::vector, clause LIMIT 8",
+            (embedding, *args, embedding),
+        ).fetchall()
+        lexical_info = {}
+        for rank, row in enumerate([r for r in lexical_rows if r["matched"]], 1):
+            lexical_info[row["clause"]] = {
+                "rank": rank,
+                "hits": len(row["matched"]),
+                "matched_terms": list(row["matched"]),
+            }
+        semantic_info = {}
+        for rank, row in enumerate(semantic_rows, 1):
+            semantic_info[row["clause"]] = {
+                "rank": rank,
+                "similarity": round(float(row["similarity"]), 4),
+            }
+        rrf_scores = {}
+        for clause, info in lexical_info.items():
+            rrf_scores[clause] = rrf_scores.get(clause, 0.0) + 1.0 / (60 + info["rank"])
+        for clause, info in semantic_info.items():
+            rrf_scores[clause] = rrf_scores.get(clause, 0.0) + 1.0 / (60 + info["rank"])
+        ordered = sorted(rrf_scores, key=lambda key: (-rrf_scores[key], key))[:limit]
+        items = []
+        for idx, clause in enumerate(ordered, 1):
+            row = c.execute(
+                "SELECT " + COLUMNS + " FROM policy WHERE " + criteria + " AND clause=%s",
+                (*args, clause),
+            ).fetchone()
+            if row is None:
+                continue
+            item = source(row)
+            lex = lexical_info.get(clause)
+            sem = semantic_info.get(clause)
+            item["retrieval"] = {
+                "final_rank": idx,
+                "rrf_score": round(rrf_scores[clause], 5),
+                "lexical_rank": lex["rank"] if lex else None,
+                "lexical_hits": lex["hits"] if lex else 0,
+                "matched_terms": lex["matched_terms"] if lex else [],
+                "vector_rank": sem["rank"] if sem else None,
+                "vector_similarity": sem["similarity"] if sem else None,
+            }
+            items.append(item)
+    return {
+        "query": clean_query,
+        "shop": shop,
+        "version": version,
+        "category": category or "*",
+        "as_of": str(as_of),
+        "query_terms": query_terms,
+        "model": "Xenova/bge-small-zh-v1.5 (ONNX INT8 · 512d)",
+        "fusion": "RRF k=60 (Lexical ∩ Jieba + Cosine Vector)",
+        "elapsed_ms": round((time.monotonic() - started) * 1000, 1),
+        "items": items,
+    }
+
+
 def validate_sources(shop, proposal, quote):
     """Recheck an approved proposal before first submission, not before result replay."""
     scope = context(shop, quote)

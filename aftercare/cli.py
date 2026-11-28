@@ -34,10 +34,8 @@ def main():
         "--only", help="Comma-separated development case IDs; not allowed for holdout"
     )
     args = p.parse_args()
-    if "microsoft" not in platform.release().lower() or not os.getenv(
-        "WSL_DISTRO_NAME"
-    ):
-        p.error("必须在本机 WSL2 中运行")
+    if platform.system() != "Linux":
+        p.error("必须在 Linux 或 WSL2 环境中运行")
     if args.cmd == "bootstrap":
         run("bash", "scripts/bootstrap.sh")
     elif args.cmd == "up":

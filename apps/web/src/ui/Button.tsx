@@ -5,11 +5,12 @@ import type {
 } from "react";
 import { cx } from "./cx";
 
-export type Variant = "primary" | "secondary" | "ghost" | "danger";
+export type Variant = "primary" | "secondary" | "ghost" | "danger" | "agent";
 export type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary: "bg-ink text-white hover:bg-black active:bg-black",
+  agent: "bg-agent text-white hover:bg-agent-ink active:bg-agent-ink",
   secondary:
     "border border-hairline bg-surface text-ink hover:border-ink active:bg-canvas",
   ghost: "text-ink-muted hover:bg-surface-2 hover:text-ink",

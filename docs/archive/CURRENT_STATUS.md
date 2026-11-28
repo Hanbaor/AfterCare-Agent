@@ -57,7 +57,7 @@ Windows 浏览器打开 [商城](http://localhost:8780/)：
 
 发行版 Ubuntu，WSL2 Linux 内核。项目绝对路径 /mnt/d/AfterCare-Agent，对应 Windows D:\AfterCare-Agent，保留既有仓库与数据卷。当前分支 codex/service-quality，未推送远程。
 
-实测版本：Python 3.12.3、uv 0.13.5、Node 24.21.0、npm 11.19.0、Git 2.43.0、Docker 28.2.2、Compose v2.37.1-desktop.1；MCP 2.3.0、LangGraph 1.2.19、FastAPI 0.162.0。[完整检查](../artifacts/domestic-doctor.txt)
+实测版本：Python 3.12.3、uv 0.13.5、Node 24.21.0、npm 11.19.0、Git 2.43.0、Docker 28.2.2、Compose v2.37.1-desktop.1；MCP 2.3.0、LangGraph 1.2.19、FastAPI 0.162.0。[完整检查](../../artifacts/domestic-doctor.txt)
 
 先在 PowerShell 进入已有 WSL：
 
@@ -86,19 +86,19 @@ uv run --locked aftercare down
 
 | 验收项 | 状态 | 实际证据与界限 |
 | --- | --- | --- |
-| WSL 运行、锁文件同步、Linux 工具路径 | passed | [doctor](../artifacts/domestic-doctor.txt)、[uv sync --locked](../artifacts/current-lock-sync.txt) |
-| npm ci 与生产构建 | passed | [安装](../artifacts/domestic-npm-ci.txt)、[构建](../artifacts/domestic-final-build.txt) |
-| 整套工程回归 | passed | [57 项、215.04 秒](../artifacts/domestic-full-regression.txt)，包含模拟模型的确定性测试，不能当作真实模型正确率 |
-| 售后申请、确认、重复点击、刷新、图片权限 | passed | [真实浏览器结果](../artifacts/domestic-ux/result.json)，新申请 9000010068，商城待审核 |
-| 选择结算、独立购买、回执丢失后找回原订单 | passed | [真实商城结果](../artifacts/retail-checkout/result.json)、[7 项接口回归](../artifacts/checkout-selection-tests.txt) |
-| 多标签页身份切换及延迟响应 | passed | [浏览器结果](../artifacts/session-isolation/result.json)、[2 项接口回归](../artifacts/session-context-tests.txt) |
-| 客服选择订单与真实模型咨询 | passed | [真实模型结果](../artifacts/customer-chat-live/result.json)、[工具轨迹](../artifacts/customer-chat-live/trace.json)。实查规格、资格、政策，遵守“不提交”，新申请数为 0；仅一个专项场景 |
-| 排版安全与聊天阅读位置 | passed | [脚本渲染测试](../artifacts/chat-formatting/result.json)，不计为模型实测 |
-| Windows 本机页面访问 | passed | [6 个页面 HTTP 200](../artifacts/domestic-windows-access.json)，交互测试实际在 WSL Chromium |
+| WSL 运行、锁文件同步、Linux 工具路径 | passed | [doctor](../../artifacts/domestic-doctor.txt)、[uv sync --locked](../../artifacts/current-lock-sync.txt) |
+| npm ci 与生产构建 | passed | [安装](../../artifacts/domestic-npm-ci.txt)、[构建](../../artifacts/domestic-final-build.txt) |
+| 整套工程回归 | passed | [57 项、215.04 秒](../../artifacts/domestic-full-regression.txt)，包含模拟模型的确定性测试，不能当作真实模型正确率 |
+| 售后申请、确认、重复点击、刷新、图片权限 | passed | [真实浏览器结果](../../artifacts/domestic-ux/result.json)，新申请 9000010068，商城待审核 |
+| 选择结算、独立购买、回执丢失后找回原订单 | passed | [真实商城结果](../../artifacts/retail-checkout/result.json)、[7 项接口回归](../../artifacts/checkout-selection-tests.txt) |
+| 多标签页身份切换及延迟响应 | passed | [浏览器结果](../../artifacts/session-isolation/result.json)、[2 项接口回归](../../artifacts/session-context-tests.txt) |
+| 客服选择订单与真实模型咨询 | passed | [真实模型结果](../../artifacts/customer-chat-live/result.json)、[工具轨迹](../../artifacts/customer-chat-live/trace.json)。实查规格、资格、政策，遵守“不提交”，新申请数为 0；仅一个专项场景 |
+| 排版安全与聊天阅读位置 | passed | [脚本渲染测试](../../artifacts/chat-formatting/result.json)，不计为模型实测 |
+| Windows 本机页面访问 | passed | [6 个页面 HTTP 200](../../artifacts/domestic-windows-access.json)，交互测试实际在 WSL Chromium |
 | 当前代码新的完整模型配对评测 | not_run | 本次没有以这一个模型样本替代冻结/回归集 |
-| 原正式模型评测的 85% 目标 | failed | 历史完整 Agent 25/48、基线 7/48，见 [原报告](EVALUATION.md)，不是当前代码成绩 |
-| 当前代码 DSH 真实对话复测 | not_run | 上版证据仍保留；[最近原生 DSH](../artifacts/service-dsh-native.json)需要两次续办提示，automatic_completion=false |
-| 扩展静态风格规则 | failed | [90 项提示](../artifacts/retail-lint-backlog.txt)保留，F/E9 检查通过 |
+| 原正式模型评测的 85% 目标 | failed | 历史完整 Agent 25/48、基线 7/48，见 [原报告](../EVALUATION.md)，不是当前代码成绩 |
+| 当前代码 DSH 真实对话复测 | not_run | 上版证据仍保留；[最近原生 DSH](../../artifacts/service-dsh-native.json)需要两次续办提示，automatic_completion=false |
+| 扩展静态风格规则 | failed | [90 项提示](../../artifacts/retail-lint-backlog.txt)保留，F/E9 检查通过 |
 | 物理手机、生产压力、安全审计 | not_run | 浏览器视口模拟不能代替这些验收 |
 | 真实支付、物流及换货维修履约接入 | blocked | 尚无实际商家执行系统与生产接入配置；现在只有模拟购物、真实本地退货登记及服务工单受理 |
 

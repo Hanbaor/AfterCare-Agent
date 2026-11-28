@@ -15,7 +15,7 @@
 
 1. 从 apps/web/src/app/App.tsx 的页面路由、features/store/Store.tsx、features/chat/Chat.tsx 和 features/aftersales/ReturnConfirmation.tsx 开始。设计令牌在 styles/index.css，通用组件在 ui/，Agent 过程由 features/chat/agentSteps.ts 从持久化事件和方案权威状态推导。顾客从本人会话获取数据，前端不保存授权会员编号。确认页从服务端重读方案。退出及切换账号使旧请求失效。
 2. aftercare/web.py 与 auth.py 处理网页 cookie、CSRF、角色与所有权。db.py 中的 binding 表把用户和商店映射为后端会员。CLI 受控种子使用不同数据库凭据，worker 不加载商城执行凭据。
-3. 消息写入 chat、job 与 event。worker.py 领取持久化工作，agent.py 的 decision 和 tools 节点决定是否追问、查询政策、查看原行动、提交或交接。图实例按会话读 PostgreSQL checkpoint。相同 job 的重投会读取已有 checkpoint。client.py 用官方 Client 协商 Streamable HTTP。
+3. 消息写入 chat、job 与 event。worker.py 领取持久化工作，编排入口拆分在五个职责清晰的模块：`agent.py`（State、RunContext 与七节点 LangGraph 装配）、`agent_llm.py`（模型客户端、PostgreSQL 预算账本与 429 冷却门控）、`agent_grounding.py`（工具证据裁剪与权威回复投影）、`agent_context.py`（确定性入口护栏、商品上下文与确认回执续办）、`agent_loop.py`（模型决策循环、工具写权限护栏与答复核对修复）。图实例按会话读 PostgreSQL checkpoint，相同 job 的重投会读取已有 checkpoint；client.py 用官方 Client 协商 Streamable HTTP。
 4. mcp_service.py 注册 27 个业务工具。inspect 的参数白名单与官方 SDK 的类型校验共同拒绝注入身份、金额或任意地址。结构化结果具有 trace_id、业务数据或错误代码。工具层不 import Agent 图。
 5. commerce.py 根据已验证的商店选择 HTTP 适配，保留原始状态，未知状态返回需核查。mall 使用数字订单和明细，参考商店使用 BUY、L 前缀及单独的申请状态。商店端核算整项金额，Python 传递整数分。
 6. policy.py 先按商店、版本、日期及范围过滤。中文词项交集与余弦向量各取前八条，RRF 使用 1/(60+rank) 融合，返回三条来源。词法词序未作 BM25 加权。BGE 中文 small v1.5 使用固定的 Xenova 量化 ONNX 导出，校验 tokenizer 和模型 SHA-256，取 CLS 并归一化。
@@ -55,3 +55,9 @@
 - after_sales_query.py / features/aftersales/SalesList.tsx / tracking_dialogue.py：分别分页查询商城申请与 PostgreSQL 办理任务，过期归类、同名商品核对及部分失败提示；通过 MCP 对接 Java /returns/page 与独立参考 /claim-window。迁移 018、商城索引和补丁升级见 AFTER_SALES_PAGINATION.md。
 
 - service_dialogue.py：只解析完整的列表请求、列表序号和已选记录的简短追问；新商品与新问题回到 Agent 定位。service_choices / service_selected 分开保存，补充消息只用当前明确选择，不能由更早的 append 工具结果抢占。详见 SERVICE_CONTEXT.md。
+
+- 可观测性、政策混合检索透视与交互式故障演练：
+  - `policy.search_explained` 与 `GET /api/policy-explorer` / 前端 `/policy`（`PolicyExplorer.tsx`）：公开实时透视中文 Jieba 词项交集、本地 512 维 BGE ONNX 余弦相似度、RRF（k=60）融合得分、条款内容 SHA-256 与单次检索耗时。
+  - `observability.py` 与 `GET /api/ops/{metrics,actions,traces/{chat}}` / `POST /api/ops/reconcile` / 前端 `/console`「运行监控」「行动账本」：直接聚合 PostgreSQL 行动账本状态分布、MCP 工具调用均值/P95 延迟与成功率、`model_context` 裁剪字节压缩率、共享模型预算，以及 DeepSeek-V3.2 v2 配对复核汇总，并支持按行动反查会话执行 Trace 与按需对账扫描。
+  - `recovery_lab.py` 与 `POST /api/ops/recovery-lab/{scenario}` / 前端 `/console`「故障演练」：仅在操作员登录且 `LOCAL_SHOP_DEMO=1` 时启用，通过独立受控子进程（不放宽 `ROLE_KEYS["web"]` 凭据隔离边界）在隔离的 `QA` 合成订单上现场复现「回执丢失对账恢复」「内容指纹篡改/越权提交拦截」「双线程并发提交幂等锁」三类工程不变量。
+

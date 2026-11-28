@@ -21,11 +21,11 @@
 
 ## 实际核验
 
-[结果](../artifacts/service-inbox/result.json)、[构建](../artifacts/service-inbox/build.txt)、[顾客桌面](../artifacts/service-inbox/customer-desktop.png)、[手机](../artifacts/service-inbox/customer-mobile.png)、[客服筛选](../artifacts/service-inbox/operator-filter.png)。
+[结果](../../artifacts/service-inbox/result.json)、[构建](../../artifacts/service-inbox/build.txt)、[顾客桌面](../../artifacts/service-inbox/customer-desktop.png)、[手机](../../artifacts/service-inbox/customer-mobile.png)、[客服筛选](../../artifacts/service-inbox/operator-filter.png)。
 
 实际使用本机 demo6 现有的 107 条服务记录，全部分页加载且无重复；搜索最旧记录，查询时保留未发送回复。控制台读取到参考商店 95 条记录。新体验会员的一条独立服务单用于历史正文、字面特殊字符和跨会员隔离核验。没有修改 demo6 的业务记录。
 
-同一次验证通过官方 MCP Client 发现 26 个工具，调用新接口连续读取两页且无交集。数据库实测 PostgreSQL 16.12、迁移 017。另经 DSH 官方 runProfile 实际发现 26 个工具，并对新接口执行两次只读分页调用，结果无重复，[DSH 轨迹](../artifacts/service-inbox/dsh.json)。这是 MCP 协议与产品流程验证，不是 DSH 自主对话、模型效果评测或生产负载成绩。
+同一次验证通过官方 MCP Client 发现 26 个工具，调用新接口连续读取两页且无交集。数据库实测 PostgreSQL 16.12、迁移 017。另经 DSH 官方 runProfile 实际发现 26 个工具，并对新接口执行两次只读分页调用，结果无重复，[DSH 轨迹](../../artifacts/service-inbox/dsh.json)。这是 MCP 协议与产品流程验证，不是 DSH 自主对话、模型效果评测或生产负载成绩。
 
 运行入口：
 

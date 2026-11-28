@@ -30,7 +30,7 @@ uv run --locked python -m aftercare.scale_data
 uv run --locked python scripts/verify-scale.py
 ```
 
-生成器仅管理 SC1 命名空间，在写入前拒绝非本版本数据冲突。批次支持重复执行，库存和已有业务记录不被重置。复跑已核对记录数、明细归属、商品与 SKU 对应关系，以及历史售后数量和金额。历史售后先预留自增编号上界，避免并发的新申请占用尚未生成的编号。相关查询添加会员时间、订单明细、商品筛选、SKU 归属和申请订单索引。[生成器](../aftercare/scale_data.py) · [实际清单](../data/manifests/scale-v1.json) · [复跑记录](../artifacts/scale/repeat.txt)
+生成器仅管理 SC1 命名空间，在写入前拒绝非本版本数据冲突。批次支持重复执行，库存和已有业务记录不被重置。复跑已核对记录数、明细归属、商品与 SKU 对应关系，以及历史售后数量和金额。历史售后先预留自增编号上界，避免并发的新申请占用尚未生成的编号。相关查询添加会员时间、订单明细、商品筛选、SKU 归属和申请订单索引。[生成器](../../aftercare/scale_data.py) · [实际清单](../../data/manifests/scale-v1.json) · [复跑记录](../../artifacts/scale/repeat.txt)
 
 ## 公开企业历史交易
 
@@ -53,16 +53,16 @@ UCI Online Retail 由 Daqing Chen 提供，来源是英国一家非实体网店�
 uv run --locked python -m aftercare.public_retail
 ```
 
-下载的 23,715,478 字节压缩包位于 .cache/retail，受 Git 忽略。导入脚本、许可出处、文件哈希和统计清单已提交。相同来源指纹重复执行会复用已完整导入的事务数据，下载内容改变则拒绝导入。[导入器](../aftercare/public_retail.py) · [实测来源清单](../data/manifests/uci-online-retail.json)
+下载的 23,715,478 字节压缩包位于 .cache/retail，受 Git 忽略。导入脚本、许可出处、文件哈希和统计清单已提交。相同来源指纹重复执行会复用已完整导入的事务数据，下载内容改变则拒绝导入。[导入器](../../aftercare/public_retail.py) · [实测来源清单](../../data/manifests/uci-online-retail.json)
 
 ## 页面与性能核验
 
 新版手机端提供首页、分类、购物车、我的底部导航；详情页的客服和购买操作固定在底部，购物车合计位于导航上方。客服在手机上使用全屏会话。已在 360、390、430、768 和 1366 像素视口核对布局，并模拟缩小视口检查输入区。浏览器验收使用 WSL Chromium 触屏模拟，Windows 侧 localhost HTTP 返回 200，未进行实体手机触控测试。
 
-规模校验实际请求首两页、最后一页、三个分类、关键字、价格排序、规模商品详情和本人两页订单。本次顺序 HTTP 样本中位数 116.71 毫秒、最大 1,868.01 毫秒。它包含客户端与服务调用耗时，属于本机顺序样本；并发容量仍需单独测试。[查询测量](../artifacts/scale/verification.json) · [手机页面流程](../artifacts/scale/mobile.txt) · [32 项回归](../artifacts/scale/critical.txt)
+规模校验实际请求首两页、最后一页、三个分类、关键字、价格排序、规模商品详情和本人两页订单。本次顺序 HTTP 样本中位数 116.71 毫秒、最大 1,868.01 毫秒。它包含客户端与服务调用耗时，属于本机顺序样本；并发容量仍需单独测试。[查询测量](../../artifacts/scale/verification.json) · [手机页面流程](../../artifacts/scale/mobile.txt) · [32 项回归](../../artifacts/scale/critical.txt)
 
 ## Agent 效果状态
 
 本次完整 Agent 在原来的 24 个保留场景上运行两轮，26/48 通过。该集合此前已用于分析，所以本次按回归结果记录。简单基线完成 47 个场景中的 10 个，最后一项触及累计预算阈值。根据用户新的用量授权提高累计阈值后，单独续跑又遇到读取超时。原始批次、暂停和续跑失败都保留，尚无新的完全成功的配对验收。
 
-模型请求新增数据库共享的发出时间，当前间隔为 8 秒，原本的累计用量和 429 冷却记录保留。新的实例应根据自己的供应商限制配置 MODEL_MIN_INTERVAL。后续还需处理泛化任务中的订单定位、资格证据完整性与超时问题，再在新的保留任务上验收。并发数据生成与评测曾在同一实例运行，本轮不将延迟差异归因于 Agent 算法。[本轮原始评测](../artifacts/scale/evaluation/)
+模型请求新增数据库共享的发出时间，当前间隔为 8 秒，原本的累计用量和 429 冷却记录保留。新的实例应根据自己的供应商限制配置 MODEL_MIN_INTERVAL。后续还需处理泛化任务中的订单定位、资格证据完整性与超时问题，再在新的保留任务上验收。并发数据生成与评测曾在同一实例运行，本轮不将延迟差异归因于 Agent 算法。[本轮原始评测](../../artifacts/scale/evaluation/)
