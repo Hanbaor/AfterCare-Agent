@@ -23,14 +23,20 @@ jobs:
           aftercare/agent_grounding.py
           aftercare/agent_context.py
           aftercare/agent_loop.py
+          aftercare/observability.py
+          aftercare/policy.py
+          aftercare/recovery_lab.py
           tests/test_ubuntu_compat.py
           tests/test_agent_modules.py
+          tests/test_observability_unit.py
+          tests/test_observability_and_lab.py
           scripts/check-docs-links.py
       - name: Run offline unit tests
         run: >
           uv run --locked pytest -q
           tests/test_ubuntu_compat.py
           tests/test_agent_modules.py
+          tests/test_observability_unit.py
           tests/test_item_request_optional.py
           tests/test_model_context.py
 
