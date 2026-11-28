@@ -19,9 +19,9 @@ flowchart LR
     MCP --> Reference[参考商店]
 ```
 
-## 在 WSL2 运行
+## 在 Ubuntu / WSL2 运行
 
-在 Ubuntu 中使用 uv、Node/npm 和 Docker Desktop 的 WSL2 集成。首次进入项目根目录执行：
+支持普通 Ubuntu（安装 uv、Node/npm、Docker Engine 与 Docker Compose 插件）以及 Windows WSL2 Ubuntu（Docker Desktop 的 WSL2 集成）。首次进入项目根目录执行：
 
 ```bash
 uv sync --locked
@@ -30,7 +30,7 @@ uv run --locked aftercare up --backend mall
 uv run --locked aftercare seed --scenario demo --verify
 ```
 
-打开 [拾物商城](http://localhost:8780/) 并选择「会员登录 → 一键体验商城」。已有种子账号和操作员的本地取用方法见 [WSL 演示指南](docs/WSL_DEMO.md)。使用真实模型时，在本地 `.env` 配置模型服务凭据并运行 `uv run --locked aftercare preflight`。用 `uv run --locked aftercare down` 停机并保留数据卷。
+仅使用独立参考商店时，可将 `up` 命令换为 `uv run --locked aftercare up --backend reference`（同样再执行 `seed`）。若云端或网络环境下 Maven Central 限流，可在 `bootstrap` 前设置 `AFTERCARE_MAVEN_MIRROR`（如 `https://maven-central.storage-download.googleapis.com/maven2`）。打开 [拾物商城](http://localhost:8780/) 并选择「会员登录 → 一键体验商城」。已有种子账号和操作员的本地取用方法见 [WSL 演示指南](docs/WSL_DEMO.md)。浏览器录屏脚本 `scripts/run-browser-demo.sh` 在 WSL2 下会自动挂载 `/mnt/c/Windows/Fonts`，在普通 Ubuntu 下默认使用系统字体（建议安装 `fonts-noto-cjk` 或 `fonts-wqy-zenhei`，也可用 `AFTERCARE_FONT_DIR` 指定额外字体目录）。使用真实模型时，在本地 `.env` 配置模型服务凭据并运行 `uv run --locked aftercare preflight`。用 `uv run --locked aftercare down` 停机并保留数据卷。
 
 ## 演示与评测
 

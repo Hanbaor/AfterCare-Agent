@@ -2,7 +2,7 @@
 
 ## 系统连接
 
-Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent。使用 wsl.exe -d Ubuntu 登录。Git、uv、构建、服务和测试都在 Ubuntu 或由 Ubuntu 启动的 Linux 容器中运行。Windows 仅打开页面。切勿用 Windows 原生 npm 处理该工作区的 node_modules。
+普通 Ubuntu（含云端 Linux）安装 uv、Node/npm、Docker Engine 及 Docker Compose 插件后，直接在项目根目录运行所有命令即可。WSL2 环境下，Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent，使用 wsl.exe -d Ubuntu 登录；Git、uv、构建、服务和测试都在 Ubuntu 或由 Ubuntu 启动的 Linux 容器中运行，Windows 仅打开页面，切勿用 Windows 原生 npm 处理该工作区的 node_modules。
 
 启动数据库、服务与种子见 README。重新加载 .env 后用 aftercare down 再 up。依赖与模型配置更改后必须重新 preflight。云端凭据仅存本地 .env。DSH 原生模型入口的本地适配器将推理请求记入同一限额，DSH 进程本身只接触临时令牌。
 

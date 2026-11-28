@@ -23,7 +23,7 @@ TRACE = []
 def dsh():
     node = shutil.which("node")
     if not node or node.startswith("/mnt/"):
-        raise RuntimeError("需要 WSL Node")
+        raise RuntimeError("需要 Linux Node（含 WSL2）")
     with signed("demo6", "mall") as signed_in:
         issued = signed_in.post("/api/tool-token", json={})
         issued.raise_for_status()
