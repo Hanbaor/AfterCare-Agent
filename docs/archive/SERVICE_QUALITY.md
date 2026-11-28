@@ -31,20 +31,20 @@
 
 ## 本批次最终验收
 
-业务代码提交：`e0dc59fd1164e9a2da7710549cdd4fdb2e42afc0`。诊断工具随后修复了历史“必须恰好 11 个工具”的检查，改为核对 14 个必要工具是否齐全。依赖、政策和 QA 生成器哈希见 [运行清单](../artifacts/service-manifest.json)。原任务书与仓库 SPEC 的 SHA-256 一致，已完整阅读；新增服务范围依据后续用户指示，保留原整项退货与可信确认规则。
+业务代码提交：`e0dc59fd1164e9a2da7710549cdd4fdb2e42afc0`。诊断工具随后修复了历史“必须恰好 11 个工具”的检查，改为核对 14 个必要工具是否齐全。依赖、政策和 QA 生成器哈希见 [运行清单](../../artifacts/service-manifest.json)。原任务书与仓库 SPEC 的 SHA-256 一致，已完整阅读；新增服务范围依据后续用户指示，保留原整项退货与可信确认规则。
 
 | 项目 | 状态 | 实际证据与范围 |
 | --- | --- | --- |
-| WSL、锁文件同步、迁移、服务健康 | passed | 本机 Ubuntu WSL2，迁移 009，14 个必要工具，`uv sync --locked`。[环境](../artifacts/service-environment.json)、[同步](../artifacts/service-sync.txt)、[doctor](../artifacts/service-doctor.txt) |
-| 后端完整回归 | passed | **50 passed / 208.30 秒**；含两后端归属、批准、并发、响应丢失、重启恢复及新服务工单。[完整结果](../artifacts/service-regression.txt) |
-| 服务质量专项 | passed | 21 passed，明确风险、否认/普通不喜欢反例、旧批准失效、换原因仍受核查约束、已提交后不声称阻止提交、工单双向消息与版本冲突。[结果](../artifacts/service-core-tests.txt)、[用例](../tests/test_service_quality.py) |
-| 真实模型定向场景 | passed | 维修受理、正常退货及提交后追问、无匹配查询三类使用真实 Qwen；风险入口另由程序门控与真实 MCP 验证。合计 4 个定向场景通过，**不是 48 任务评测**。[报告](../artifacts/service-live/report.json)、[实际轨迹](../artifacts/service-live/) |
-| 顾客与客服页面 | passed | 创建、补充、操作员公开回复、内部备注隔离、刷新、发送失败保留输入与重试；五种宽度无横向溢出；旧表单风险场景不崩溃、不提供确认链接。[浏览器证据](../artifacts/service-ui/result.json)、[顾客手机页](../artifacts/service-ui/customer-reply-mobile.png)、[客服页](../artifacts/service-ui/operator-desktop.png) |
-| 新工单重启恢复 | passed | 4 条消息与已登记申请重启前后可见内容完全一致；保留规范化快照哈希。[重启证据](../artifacts/service-restart.json) |
-| 前端生产构建 | passed | TypeScript 与 Vite 构建成功，Node/npm 全部在 WSL 执行。[构建日志](../artifacts/service-web-build.txt) |
-| 官方 DSH 脚本互操作 | passed | 发现 14 工具，旧版本/未批准拒绝、可信批准、商城提交、新 Host 回查、投诉服务单。脚本选择工具，没有模型调用。[DSH 结果](../artifacts/service-dsh-scripted.json) |
-| DSH 真实模型、有人辅助 | passed | 申请 `9000010045` 已登记并回查为待商家审核；当前成功样本用了 **2 次额外续办提示**。MySQL 仅一条申请，查询参数和最终答复与商城一致。[真实会话](../artifacts/service-dsh-native.json)、[独立回查](../artifacts/service-dsh-receipt-audit.json) |
-| DSH 本轮自主办结 | failed | 模型多次只说“将办理”，未直接执行。三次前序失败分别保留：[首轮](../artifacts/service-dsh-native-first.json)、[第二轮](../artifacts/service-dsh-native-second.json)、[第三轮](../artifacts/service-dsh-native-third.json)。有人续办成功不能冲抵这一失败。 |
+| WSL、锁文件同步、迁移、服务健康 | passed | 本机 Ubuntu WSL2，迁移 009，14 个必要工具，`uv sync --locked`。[环境](../../artifacts/service-environment.json)、[同步](../../artifacts/service-sync.txt)、[doctor](../../artifacts/service-doctor.txt) |
+| 后端完整回归 | passed | **50 passed / 208.30 秒**；含两后端归属、批准、并发、响应丢失、重启恢复及新服务工单。[完整结果](../../artifacts/service-regression.txt) |
+| 服务质量专项 | passed | 21 passed，明确风险、否认/普通不喜欢反例、旧批准失效、换原因仍受核查约束、已提交后不声称阻止提交、工单双向消息与版本冲突。[结果](../../artifacts/service-core-tests.txt)、[用例](../../tests/test_service_quality.py) |
+| 真实模型定向场景 | passed | 维修受理、正常退货及提交后追问、无匹配查询三类使用真实 Qwen；风险入口另由程序门控与真实 MCP 验证。合计 4 个定向场景通过，**不是 48 任务评测**。[报告](../../artifacts/service-live/report.json)、[实际轨迹](../../artifacts/service-live/) |
+| 顾客与客服页面 | passed | 创建、补充、操作员公开回复、内部备注隔离、刷新、发送失败保留输入与重试；五种宽度无横向溢出；旧表单风险场景不崩溃、不提供确认链接。[浏览器证据](../../artifacts/service-ui/result.json)、[顾客手机页](../../artifacts/service-ui/customer-reply-mobile.png)、[客服页](../../artifacts/service-ui/operator-desktop.png) |
+| 新工单重启恢复 | passed | 4 条消息与已登记申请重启前后可见内容完全一致；保留规范化快照哈希。[重启证据](../../artifacts/service-restart.json) |
+| 前端生产构建 | passed | TypeScript 与 Vite 构建成功，Node/npm 全部在 WSL 执行。[构建日志](../../artifacts/service-web-build.txt) |
+| 官方 DSH 脚本互操作 | passed | 发现 14 工具，旧版本/未批准拒绝、可信批准、商城提交、新 Host 回查、投诉服务单。脚本选择工具，没有模型调用。[DSH 结果](../../artifacts/service-dsh-scripted.json) |
+| DSH 真实模型、有人辅助 | passed | 申请 `9000010045` 已登记并回查为待商家审核；当前成功样本用了 **2 次额外续办提示**。MySQL 仅一条申请，查询参数和最终答复与商城一致。[真实会话](../../artifacts/service-dsh-native.json)、[独立回查](../../artifacts/service-dsh-receipt-audit.json) |
+| DSH 本轮自主办结 | failed | 模型多次只说“将办理”，未直接执行。三次前序失败分别保留：[首轮](../../artifacts/service-dsh-native-first.json)、[第二轮](../../artifacts/service-dsh-native-second.json)、[第三轮](../../artifacts/service-dsh-native-third.json)。有人续办成功不能冲抵这一失败。 |
 | 当前代码完整 48 任务、两组配对评测 | not_run | 历史成绩与失败保留于既有报告；本次小样本不能证明达到 85%。下一轮应另设未用于调试的保留集。 |
 | 物理手机、当前版本完整 Windows 浏览器回归 | not_run | 手机为 WSL Chromium 模拟；Windows 仅额外核验 localhost 页面的 HTTP 200。 |
 | 真实换修履约、支付退款、发票与快递接口 | not_run | 本轮只完成这些诉求的真实受理、沟通和状态记录，未接入对应履约服务。 |
@@ -52,7 +52,7 @@
 
 DSH 锁定依赖进入 WSL Linux 缓存后，本次两个脚本 Host 的工具发现耗时为 995 ms、780 ms。这是本机温启动测量，不是互联网延迟、吞吐或模型办理耗时。
 
-真实模型定向场景本轮总账本由 1271/4160749 增至 1275/4166617（attempts/tokens）；全程沿用 project-v1，未重置或自动扩大额度。DSH 的请求另计入同一个总账本。诊断曾因旧的 11 工具断言误报失败，修复前输出保留于 [诊断首次结果](../artifacts/service-doctor-first.txt)。
+真实模型定向场景本轮总账本由 1271/4160749 增至 1275/4166617（attempts/tokens）；全程沿用 project-v1，未重置或自动扩大额度。DSH 的请求另计入同一个总账本。诊断曾因旧的 11 工具断言误报失败，修复前输出保留于 [诊断首次结果](../../artifacts/service-doctor-first.txt)。
 
 ## 下一步与未解决问题
 

@@ -38,4 +38,4 @@ sha256sum -c artifacts/video-sha256.txt
 | 独立 Host | 4ec1b34 | 仅启动 MCP 与可信网页也能办理 |
 | 交付证据 | 292fd6e | 验收矩阵、视频校验、效果分析及简历事实 |
 
-[验收矩阵](ACCEPTANCE.md) · [启动与停机](../README.md) · [模型效果](EVALUATION.md) · [演示文件](../artifacts/DEMO.md)
+[验收矩阵](../ACCEPTANCE.md) · [启动与停机](../../README.md) · [模型效果](../EVALUATION.md) · [演示文件](../../artifacts/DEMO.md)

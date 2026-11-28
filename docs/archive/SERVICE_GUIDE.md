@@ -59,7 +59,7 @@ uv run --locked python scripts/demo-user.py operator
 uv run --locked aftercare down
 ```
 
-本次工具实测为 Python 3.12.3、uv 0.13.5、Node 24.21.0、npm 11.19.0、Git 2.43.0。详细路径与包版本见 [环境证据](../artifacts/service-environment.json)。Windows HTTP 已核验本地地址返回 200；交互验证使用 WSL Playwright Chromium，手机为视口模拟，不等于物理手机或 Windows 浏览器完整回归。
+本次工具实测为 Python 3.12.3、uv 0.13.5、Node 24.21.0、npm 11.19.0、Git 2.43.0。详细路径与包版本见 [环境证据](../../artifacts/service-environment.json)。Windows HTTP 已核验本地地址返回 200；交互验证使用 WSL Playwright Chromium，手机为视口模拟，不等于物理手机或 Windows 浏览器完整回归。
 
 ## 验证与接续
 
@@ -78,9 +78,9 @@ uv run --locked python integrations/dsh/native/demo.py
 
 核心代码：
 
-- [service_cases.py](../aftercare/service_cases.py)：服务类型、客户消息、操作员回复、版本与命令去重、人工核查结论。
-- [review.py](../aftercare/review.py)：有限、可审计的升级核查提示。
-- [actions.py](../aftercare/actions.py)：人工核查和原有批准、幂等、未知结果机制衔接。
-- [agent.py](../aftercare/agent.py)：服务意图处理、事实优先的上下文、提交后回查。
-- [failures.py](../aftercare/failures.py)：异常组分类与基于真实查询的失败回复。
-- [Support.tsx](../apps/web/src/Support.tsx)：顾客服务记录及客服处理界面。
+- [service_cases.py](../../aftercare/service_cases.py)：服务类型、客户消息、操作员回复、版本与命令去重、人工核查结论。
+- [review.py](../../aftercare/review.py)：有限、可审计的升级核查提示。
+- [actions.py](../../aftercare/actions.py)：人工核查和原有批准、幂等、未知结果机制衔接。
+- [agent.py](../../aftercare/agent.py)：服务意图处理、事实优先的上下文、提交后回查。
+- [failures.py](../../aftercare/failures.py)：异常组分类与基于真实查询的失败回复。
+- [Support.tsx](../../apps/web/src/features/support/Support.tsx)：顾客服务记录及客服处理界面。

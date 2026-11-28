@@ -44,11 +44,11 @@ Java 改动先完成 scripts/build-mall.sh，再执行统一 up；不要一边�
 
 ## 本轮最终核验
 
-- 修复日期序列化及故障代理后，[完整工程回归 123 项通过](../artifacts/policy-scope/full-regression.txt)。
-- 进一步修正会入真实 worker 队列的旧测试夹具后，[123 项再次通过](../artifacts/policy-scope/free-regression.txt)，[共享预算增量为 0](../artifacts/policy-scope/free-test-budget.json)。初轮 10 项失败保留在 full-regression-initial.txt，不删除失败换分。
-- [确认页实际流程](../artifacts/policy-scope/browser/result.json)：显示 v2 品类和适用日期；核对后商品品类变化时无新申请，具体原因刷新后可见。手机视口与桌面截图均来自 WSL Chromium。
-- [DSH 25 工具 / 24 次调用](../artifacts/policy-scope/dsh-interop.json)完成脚本互操作。不是自主模型对话评测。
-- [当前 doctor](../artifacts/policy-scope/doctor.txt)检查迁移 015、活动 policy demo-v2 的 15 条、锁定 BGE、服务和工具目录。
+- 修复日期序列化及故障代理后，[完整工程回归 123 项通过](../../artifacts/policy-scope/full-regression.txt)。
+- 进一步修正会入真实 worker 队列的旧测试夹具后，[123 项再次通过](../../artifacts/policy-scope/free-regression.txt)，[共享预算增量为 0](../../artifacts/policy-scope/free-test-budget.json)。初轮 10 项失败保留在 full-regression-initial.txt，不删除失败换分。
+- [确认页实际流程](../../artifacts/policy-scope/browser/result.json)：显示 v2 品类和适用日期；核对后商品品类变化时无新申请，具体原因刷新后可见。手机视口与桌面截图均来自 WSL Chromium。
+- [DSH 25 工具 / 24 次调用](../../artifacts/policy-scope/dsh-interop.json)完成脚本互操作。不是自主模型对话评测。
+- [当前 doctor](../../artifacts/policy-scope/doctor.txt)检查迁移 015、活动 policy demo-v2 的 15 条、锁定 BGE、服务和工具目录。
 - 原操作暂未查到结果时，也要重新核验证据后才能发送请求；若不一致，保留 UNKNOWN/未决占用并继续查原 key。已有真实回执则正常恢复，不重新办理。
 
 实际数据清单见 data/manifests/policy-v2.json：每商店 15 条活动版本，合计 30；两商店共 24 条 v1 历史索引仍保留。原 48 任务已使用过且为 v1，不能冒充当前 v2 的新冻结评测。目标保持 active，接续见 AGENT_FAILURE_TRIAGE.md。

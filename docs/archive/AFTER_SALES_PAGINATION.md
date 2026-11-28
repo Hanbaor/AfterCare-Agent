@@ -1,6 +1,6 @@
 # 售后申请与办理任务的全量查询
 
-2026-11-07，当前分支 codex/service-quality。源码提交 36b0c9e576bedcdd650b75b10472d6e378a6db89；[证据清单](../artifacts/after-sales-pages/manifest.json) 记录环境、数据与预算快照。本轮只核验新增查询和页面路径，未重新执行整套工程回归或付费模型评测。
+2026-11-07，当前分支 codex/service-quality。源码提交 36b0c9e576bedcdd650b75b10472d6e378a6db89；[证据清单](../../artifacts/after-sales-pages/manifest.json) 记录环境、数据与预算快照。本轮只核验新增查询和页面路径，未重新执行整套工程回归或付费模型评测。
 
 ## 顾客现在可以做什么
 
@@ -31,20 +31,20 @@
 
 | 项目 | 状态 | 结果 |
 | --- | --- | --- |
-| 全量后端查询 | passed | [真实 MCP/后端结果](../artifacts/after-sales-pages/result.json)：demo6 mall 219 条申请 / 5 页、133 条任务 / 3 页；reference 60 条申请 / 2 页、69 条任务 / 2 页，每页最多 50，未重复 |
+| 全量后端查询 | passed | [真实 MCP/后端结果](../../artifacts/after-sales-pages/result.json)：demo6 mall 219 条申请 / 5 页、133 条任务 / 3 页；reference 60 条申请 / 2 页、69 条任务 / 2 页，每页最多 50，未重复 |
 | 权限、状态和查询 | passed | 同上：跨会员游标拒绝、百分号下划线按字面、服务端状态统计一致、原 WAITING_APPROVAL 过期后显示 EXPIRED |
-| 商城断开时查询既有任务 | passed | [进程内注入不可达端点](../artifacts/after-sales-pages/task-without-merchant.json)，真实 PG 返回原任务；筛选至无结果的状态也不依赖商城 |
-| 顾客桌面及手机视口 | passed | [浏览器流程](../artifacts/after-sales-pages/browser-result.json)：翻页、旧记录搜索、规格数量、过期筛选、刷新恢复、390px 无横向溢出；实际 WSL Chromium，不是物理手机 |
-| 客服页内查询 | passed | [实际 worker/MCP 事件](../artifacts/after-sales-pages/chat-trace.json)：3 次新工具读取，未决任务优先，10 条候选提示更多，0 模型尝试 |
-| DSH 互操作 | passed | [同一结果文件中的 dsh](../artifacts/after-sales-pages/result.json)：官方 runProfile 发现 27 工具，2 次真实只读分页调用；由脚本选择工具，不是模型自主对话 |
-| Java / 前端构建与部署 | passed | [Java](../artifacts/after-sales-pages/java-build.txt)、[前端](../artifacts/after-sales-pages/web-build.txt)、[更新日志](../artifacts/after-sales-pages/deploy.txt)，现有服务健康 |
-| 固定源码补丁重放 | passed | [重放证据](../artifacts/after-sales-pages/patch-replay.json)：从固定上游恢复修改文件并应用完整补丁，Bridge 与实际构建源码一致；不等同完整 S6 空环境重建 |
+| 商城断开时查询既有任务 | passed | [进程内注入不可达端点](../../artifacts/after-sales-pages/task-without-merchant.json)，真实 PG 返回原任务；筛选至无结果的状态也不依赖商城 |
+| 顾客桌面及手机视口 | passed | [浏览器流程](../../artifacts/after-sales-pages/browser-result.json)：翻页、旧记录搜索、规格数量、过期筛选、刷新恢复、390px 无横向溢出；实际 WSL Chromium，不是物理手机 |
+| 客服页内查询 | passed | [实际 worker/MCP 事件](../../artifacts/after-sales-pages/chat-trace.json)：3 次新工具读取，未决任务优先，10 条候选提示更多，0 模型尝试 |
+| DSH 互操作 | passed | [同一结果文件中的 dsh](../../artifacts/after-sales-pages/result.json)：官方 runProfile 发现 27 工具，2 次真实只读分页调用；由脚本选择工具，不是模型自主对话 |
+| Java / 前端构建与部署 | passed | [Java](../../artifacts/after-sales-pages/java-build.txt)、[前端](../../artifacts/after-sales-pages/web-build.txt)、[更新日志](../../artifacts/after-sales-pages/deploy.txt)，现有服务健康 |
+| 固定源码补丁重放 | passed | [重放证据](../../artifacts/after-sales-pages/patch-replay.json)：从固定上游恢复修改文件并应用完整补丁，Bridge 与实际构建源码一致；不等同完整 S6 空环境重建 |
 | 新模型完整公平配对 / 自主 DSH | not_run | 本轮没有调用模型，不能更新准确率 |
 | 生产压力、物理手机与完整清洁重建 | not_run | 这些数据是既有本地演示/验证记录，不代表企业吞吐或正式生产数据 |
 
-首次后端核验把短编号「1」误当唯一搜索命中；首次浏览器脚本把「27」误当首屏唯一命中。实际是包含该数字的其他订单/申请也匹配，分别修正为遍历过滤后的分页；原始失败保留在 [后端初次结果](../artifacts/after-sales-pages/initial-probe.txt) 与 [页面初次结果](../artifacts/after-sales-pages/initial-browser-result.json)。没有通过改窄产品搜索语义来让脚本通过。
+首次后端核验把短编号「1」误当唯一搜索命中；首次浏览器脚本把「27」误当首屏唯一命中。实际是包含该数字的其他订单/申请也匹配，分别修正为遍历过滤后的分页；原始失败保留在 [后端初次结果](../../artifacts/after-sales-pages/initial-probe.txt) 与 [页面初次结果](../../artifacts/after-sales-pages/initial-browser-result.json)。没有通过改窄产品搜索语义来让脚本通过。
 
-![手机查询已过期任务](../artifacts/after-sales-pages/old-task-mobile.png)
+![手机查询已过期任务](../../artifacts/after-sales-pages/old-task-mobile.png)
 
 ## 复现
 

@@ -20,7 +20,7 @@
 
 ## 核验与限制
 
-[实际页面结果](../artifacts/unified-service/result.json)、[事件轨迹](../artifacts/unified-service/trace.json)、[生产构建](../artifacts/unified-service/build.txt)。
+[实际页面结果](../../artifacts/unified-service/result.json)、[事件轨迹](../../artifacts/unified-service/trace.json)、[生产构建](../../artifacts/unified-service/build.txt)。
 
 一个新体验会员在 WSL Chromium 的 390px 视口打开商品 83009：咨询已选规格价格（一次 MCP get_product）、明确转人工、由独立操作员登录通过实际服务接口写入 QA 回复、页面无需刷新显示回复、保留未发送文本、重新打开恢复记录。另一会员读取更新被拒绝；流程未修改购物车。模型尝试数为 0，属于实际产品流程核验，不是模型正确率或真实人工运营成绩。
 
@@ -37,4 +37,4 @@
 
 待确认保存的留言保留原文本、目标工单和消息 ID，网络错误不清空内容。刷新后可以重试原留言；接口根据原消息 ID 回放而不新增重复记录。确认完成前不允许编辑同一操作的内容或切换接收方。历史服务记录和图片仍可核对。
 
-[最新页面流程](../artifacts/unified-service-v2/result.json)、[事件](../artifacts/unified-service-v2/trace.json)、[构建](../artifacts/unified-service-v2/build.txt)。实际进行了“消息已提交，再丢弃 HTTP 响应”的浏览器故障注入；重新打开商品客服后，以原消息 ID 重试，服务单只保存一条该消息，购物车未修改。页面同时验证了回复自动同步、主输入框草稿保留与一个文字输入区。模型尝试为 0。之前的页面核验保留在 unified-service 目录，不覆盖其历史证据。
+[最新页面流程](../../artifacts/unified-service-v2/result.json)、[事件](../../artifacts/unified-service-v2/trace.json)、[构建](../../artifacts/unified-service-v2/build.txt)。实际进行了“消息已提交，再丢弃 HTTP 响应”的浏览器故障注入；重新打开商品客服后，以原消息 ID 重试，服务单只保存一条该消息，购物车未修改。页面同时验证了回复自动同步、主输入框草稿保留与一个文字输入区。模型尝试为 0。之前的页面核验保留在 unified-service 目录，不覆盖其历史证据。

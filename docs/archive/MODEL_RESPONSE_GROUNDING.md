@@ -19,14 +19,14 @@ model_context.py 只处理发给模型的视图，MCP 原始结果、数据库�
 
 | 实际记录 | 结果 | 说明 |
 | --- | --- | --- |
-| [首次真实开发对话](../artifacts/model-context/service-probe-20261107T132633Z.json) | failed | Qwen3-8B 把长句当关键词，且错误指定 COMPLAINT；空结果后直接答没有记录，后续触发 TPM 限流 |
-| [查询修复后的对话](../artifacts/model-context/service-probe-20261107T133350Z.json) | failed | 找到记录但不读取详情，且将耳机处理建议用于台灯；保留原始回复 |
-| [发布前核对后的对话](../artifacts/model-context/service-probe-20261107T134005Z.json) | failed / 部分完成 | 第一轮已通过实际详情读取正确答复；第二轮被本地等待边界拦截，第三轮未运行 |
-| [继续未完成部分](../artifacts/model-context/service-resume-20261107T134924Z.json) | failed | 真实供应商 TPM 限流，停止该批次 |
-| [模型切换未完成时误启动的旧模型验证](../artifacts/model-context/service-probe-20261107T140942Z.json) | failed | 错误在依赖步骤完成前启动，仍用了 Qwen3-8B；2 次供应商尝试（1 次成功、1 次限流），未删除用量 |
-| [受控工程回放](../artifacts/model-context/grounding-replay.json) | passed | 两段记录下来的模型回复，加一段合成的“已免费修好”断言；用真实 MCP 回查对应记录，未将错误文本发布为工单答复。0 次模型调用 |
-| [聊天候选卡与选择](../artifacts/model-context/service-ui.json) | passed | 初始列表事件是实际 MCP 查询结果的 UI 回放，点击后由真实 worker/MCP 读选中的记录。0 次模型调用 |
-| [上下文保护检查](../artifacts/model-context/projection-checks.txt) | passed | 三项针对性检查：事实与条款保留、精确结果去重、Schema 字段/约束保留 |
+| [首次真实开发对话](../../artifacts/model-context/service-probe-20261107T132633Z.json) | failed | Qwen3-8B 把长句当关键词，且错误指定 COMPLAINT；空结果后直接答没有记录，后续触发 TPM 限流 |
+| [查询修复后的对话](../../artifacts/model-context/service-probe-20261107T133350Z.json) | failed | 找到记录但不读取详情，且将耳机处理建议用于台灯；保留原始回复 |
+| [发布前核对后的对话](../../artifacts/model-context/service-probe-20261107T134005Z.json) | failed / 部分完成 | 第一轮已通过实际详情读取正确答复；第二轮被本地等待边界拦截，第三轮未运行 |
+| [继续未完成部分](../../artifacts/model-context/service-resume-20261107T134924Z.json) | failed | 真实供应商 TPM 限流，停止该批次 |
+| [模型切换未完成时误启动的旧模型验证](../../artifacts/model-context/service-probe-20261107T140942Z.json) | failed | 错误在依赖步骤完成前启动，仍用了 Qwen3-8B；2 次供应商尝试（1 次成功、1 次限流），未删除用量 |
+| [受控工程回放](../../artifacts/model-context/grounding-replay.json) | passed | 两段记录下来的模型回复，加一段合成的“已免费修好”断言；用真实 MCP 回查对应记录，未将错误文本发布为工单答复。0 次模型调用 |
+| [聊天候选卡与选择](../../artifacts/model-context/service-ui.json) | passed | 初始列表事件是实际 MCP 查询结果的 UI 回放，点击后由真实 worker/MCP 读选中的记录。0 次模型调用 |
+| [上下文保护检查](../../artifacts/model-context/projection-checks.txt) | passed | 三项针对性检查：事实与条款保留、精确结果去重、Schema 字段/约束保留 |
 
 首个页面验证遇到 Web 工具入口未允许 search_service_requests（MCP Server 已有该工具），已补齐允许列表后通过。初次页面结果保留为 service-ui-initial.json。
 
