@@ -80,8 +80,13 @@ def _step(steps, *, title, layer, status, pg_state, merchant_state, detail, star
     )
 
 
+SCENARIOS = ("receipt-loss", "tamper-guard", "concurrent-idempotency")
+
+
 def run_scenario(scenario: str):
     """Execute one deterministic fault-recovery scenario against live PostgreSQL + merchant DB."""
+    if scenario not in SCENARIOS:
+        raise BusinessError("UNKNOWN_SCENARIO", f"不支持的演练场景：{scenario}")
     shop = active()
     s = scope("demo6", shop)
     steps = []
