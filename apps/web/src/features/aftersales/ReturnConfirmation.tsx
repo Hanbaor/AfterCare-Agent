@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getAppSearch } from "../../lib/sandbox";
 import { dateText, money, type Api, type Row } from "../../lib/types";
 import { Button, LinkButton } from "../../ui/Button";
 import { Card, DetailList } from "../../ui/Card";
@@ -60,7 +61,7 @@ export function ReturnConfirmation({
   const [resume, setResume] = useState(0);
   const committing = useRef(false),
     live = useRef(true);
-  const chat = new URLSearchParams(location.search).get("chat");
+  const chat = new URLSearchParams(getAppSearch()).get("chat");
   async function read() {
     try {
       const next = await api("confirm/" + refId);
@@ -233,8 +234,8 @@ export function ReturnConfirmation({
                 <StarBorder
                   as="button"
                   type="button"
-                  color="#ff5600"
-                  backgroundColor="#111111"
+                  color="#1e7dff"
+                  backgroundColor="#16243d"
                   textColor="#ffffff"
                   className="care-primary font-medium"
                   disabled={busy}

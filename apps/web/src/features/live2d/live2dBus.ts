@@ -12,12 +12,14 @@ export type Live2DModelSpec = {
   expressions: Partial<Record<Live2DMood, string>>;
 };
 
+const BASE = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+
 export const LIVE2D_MODELS: Record<Live2DModelId, Live2DModelSpec> = {
   haru: {
     id: "haru",
     name: "小拾 · Haru",
     role: "首席售后顾问",
-    path: "/live2d/Haru/Haru.model3.json",
+    path: `${BASE}live2d/Haru/Haru.model3.json`,
     scale: 1.9,
     position: [0, -0.78],
     expressions: {
@@ -33,7 +35,7 @@ export const LIVE2D_MODELS: Record<Live2DModelId, Live2DModelSpec> = {
     id: "hiyori",
     name: "小拾 · Hiyori",
     role: "元气商城助理",
-    path: "/live2d/Hiyori/Hiyori.model3.json",
+    path: `${BASE}live2d/Hiyori/Hiyori.model3.json`,
     scale: 1.85,
     position: [0, -0.72],
     expressions: {},

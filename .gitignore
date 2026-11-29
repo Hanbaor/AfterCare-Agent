@@ -7,6 +7,7 @@
 vendor/
 node_modules/
 dist/
+dist-sandbox/
 __pycache__/
 .pytest_cache/
 *.sqlite*

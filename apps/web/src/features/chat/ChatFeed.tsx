@@ -296,8 +296,8 @@ export function ChatFeed({
             ) : (
               <StarBorder
                 as="a"
-                color="#ff5600"
-                backgroundColor="#111111"
+                color="#1e7dff"
+                backgroundColor="#16243d"
                 textColor="#ffffff"
                 className="text-sm font-medium"
                 href={"/confirm/" + d.action_ref + "?chat=" + encodeURIComponent(chat)}

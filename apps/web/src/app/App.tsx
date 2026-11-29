@@ -13,6 +13,15 @@ import { ProductHelp } from "../features/chat/ProductHelp";
 import { Console } from "../features/console/Console";
 import { Desk } from "../features/desk/Desk";
 import { Support } from "../features/support/Support";
+import {
+  getAppPath,
+  getAppSearch,
+  isSandbox,
+  navigateApp,
+  subscribeNavigation,
+  subscribeSandboxRole,
+  switchSandboxRole,
+} from "../lib/sandbox";
 import type { Api, Enquiry, Me } from "../lib/types";
 import { Button, LinkButton, textLink } from "../ui/Button";
 import { cardClass } from "../ui/Card";
@@ -25,15 +34,72 @@ import Aurora from "../ui/reactbits/Aurora";
 import { Live2DCompanion } from "../features/live2d/Live2DCompanion";
 import { BottomNav, SiteFooter, SiteHeader } from "./SiteChrome";
 
-const confirmId = location.pathname.match(/^\/confirm\/([\w-]+)$/)?.[1];
-
 function Message({ children }: { children: React.ReactNode }) {
   return (
     <main className="page-container py-20 text-center text-sm text-ink-muted">{children}</main>
   );
 }
 
+function SandboxBar({ path, role }: { path: string; role?: string }) {
+  const pill = (active: boolean) =>
+    cx(
+      "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap",
+      active
+        ? "bg-agent text-white shadow-xs"
+        : "bg-white/85 text-ink hover:bg-white border border-hairline-soft",
+    );
+  return (
+    <div className="border-b border-hairline bg-agent-soft/75 backdrop-blur-sm">
+      <div className="page-container flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+        <div className="flex items-center gap-2 text-agent-ink">
+          <span className="size-2 shrink-0 rounded-full bg-agent" />
+          <span className="font-semibold">在线交互沙盒</span>
+          <span className="hidden text-ink-muted sm:inline">
+            · 真实 WebGL Live2D + 全功能前端预览（后端 API 由本地模拟驱动，后续可直连云端服务）
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            className={pill(role !== "operator" && path === "/")}
+            onClick={() => switchSandboxRole("customer", "/")}
+          >
+            逛商城（顾客）
+          </button>
+          <button
+            type="button"
+            className={pill(path === "/policy")}
+            onClick={() => switchSandboxRole("customer", "/policy")}
+          >
+            政策检索 RAG
+          </button>
+          <button
+            type="button"
+            className={pill(path.startsWith("/confirm/"))}
+            onClick={() => switchSandboxRole("customer", "/confirm/act-demo-ready")}
+          >
+            退货双确认页
+          </button>
+          <button
+            type="button"
+            className={pill(role === "operator" || path === "/console")}
+            onClick={() => switchSandboxRole("operator", "/console")}
+          >
+            操作员控制台
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
+  const [routeTick, setRouteTick] = useState(0);
+  useEffect(() => subscribeNavigation(() => setRouteTick((n) => n + 1)), []);
+  const path = getAppPath();
+  const search = getAppSearch();
+  const confirmId = path.match(/^\/confirm\/([\w-]+)$/)?.[1];
+
   const [me, storeMe] = useState<Me | null>(null),
     [loading, setLoading] = useState(true),
     [error, err] = useState(""),
@@ -124,10 +190,9 @@ export function App() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
-  const path = location.pathname;
   const legacy = path === "/service";
   const productId = path.match(/^\/products\/(\d+)$/)?.[1];
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(search);
   const requestedChat = path === "/orders" ? params.get("chat") : null;
   const [support, S] = useState<{
     context?: Enquiry;
@@ -136,6 +201,10 @@ export function App() {
   } | null>(requestedChat ? { chat: requestedChat } : null);
   const [login, setLogin] = useState(false);
   const [currentProduct, productChanged] = useState<Enquiry>();
+  useEffect(() => {
+    if (!isSandbox) return;
+    S(null);
+  }, [routeTick]);
   syncSession.current = async (force = false) => {
     if (authChanging.current) return;
     const serial = ++syncSerial.current;
@@ -170,6 +239,12 @@ export function App() {
     }
   };
   useEffect(() => {
+    if (!isSandbox) return;
+    return subscribeSandboxRole(() => {
+      void syncSession.current(true);
+    });
+  }, []);
+  useEffect(() => {
     const switched = (e: StorageEvent) => {
       if (e.key === "aftercare-auth-event") void syncSession.current(true);
     };
@@ -188,12 +263,15 @@ export function App() {
   }, []);
   const identityKey = me?.context_tag ?? "anonymous";
   const contact = (context = currentProduct) => {
+    if (isSandbox && me?.role === "operator") {
+      switchSandboxRole("customer");
+    }
     S({ context });
     if (!me && !context?.productId) setLogin(true);
   };
   const closeSupport = () => {
     S(null);
-    if (requestedChat) history.replaceState(null, "", "/orders");
+    if (requestedChat && !isSandbox) history.replaceState(null, "", "/orders");
   };
   const openLogin = () => {
     err("");
@@ -206,7 +284,7 @@ export function App() {
       epoch.current++;
       S(null);
       setMe(null);
-      if (!legacy) location.assign("/");
+      if (!legacy) navigateApp("/");
     } catch (x) {
       err(String(x));
     }
@@ -232,8 +310,8 @@ export function App() {
       notifyAuthChange();
       setLogin(false);
       if (next.role === "operator" && path !== "/console")
-        location.assign("/console");
-      if (next.shop === "reference" && productId) location.assign("/orders");
+        navigateApp("/console");
+      if (next.shop === "reference" && productId) navigateApp("/orders");
     } catch (x) {
       err(String(x));
     } finally {
@@ -278,6 +356,7 @@ export function App() {
         : "我的订单与服务";
   return (
     <>
+      {isSandbox && <SandboxBar path={path} role={me?.role} />}
       <SiteHeader
         me={me}
         path={path}
@@ -313,12 +392,12 @@ export function App() {
       ) : me && !me.bound.includes(me.shop) ? (
         <Message>账号尚未绑定该商城，请联系操作员。</Message>
       ) : confirmId ? (
-        <ReturnConfirmation key={identityKey} api={api} refId={confirmId} />
+        <ReturnConfirmation key={identityKey + ":" + confirmId} api={api} refId={confirmId} />
       ) : legacy ? (
         <Desk key={identityKey} api={api} me={me!} />
       ) : path === "/bag" || path === "/checkout" ? (
         me?.shop === "mall" ? (
-          <Bag key={identityKey} api={api} owner={me.owner} />
+          <Bag key={identityKey + ":" + path + search} api={api} owner={me.owner} />
         ) : (
           <Message>
             本商店未提供购物车。
@@ -332,9 +411,9 @@ export function App() {
       ) : path === "/support" ? (
         <Support key={identityKey} api={api} />
       ) : path === "/returns" ? (
-        <AfterSales key={identityKey} api={api} me={me!} contact={contact} />
+        <AfterSales key={identityKey + ":" + search} api={api} me={me!} contact={contact} />
       ) : path === "/orders" ? (
-        <Orders key={identityKey} api={api} contact={contact} shop={me!.shop} />
+        <Orders key={identityKey + ":" + search} api={api} contact={contact} shop={me!.shop} />
       ) : (me?.shop ?? defaultShop) === "reference" ? (
         <main className="page-container py-16">
           <small className="text-sm font-medium text-ink-muted">参考商店</small>
@@ -350,6 +429,7 @@ export function App() {
         </main>
       ) : productId ? (
         <ProductPage
+          key={productId}
           id={productId}
           contact={contact}
           onSelection={productChanged}
@@ -359,7 +439,7 @@ export function App() {
           loginOpen={login}
         />
       ) : (
-        <Store contact={contact} />
+        <Store key={path + search} contact={contact} />
       )}
       {!loading &&
         !legacy &&

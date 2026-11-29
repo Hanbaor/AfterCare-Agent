@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isSandbox, navigateApp } from "../lib/sandbox";
 import { money } from "../lib/types";
 import { Art } from "../ui/Art";
 import { cx } from "../ui/cx";
@@ -64,7 +65,12 @@ export function SearchBox() {
       onSubmit={(event) => {
         if (cursor >= 0 && hits[cursor]) {
           event.preventDefault();
-          location.assign("/products/" + hits[cursor].id);
+          setOpen(false);
+          navigateApp("/products/" + hits[cursor].id);
+        } else if (isSandbox) {
+          event.preventDefault();
+          setOpen(false);
+          navigateApp(text.trim() ? "/?q=" + encodeURIComponent(text.trim()) : "/");
         }
       }}
     >

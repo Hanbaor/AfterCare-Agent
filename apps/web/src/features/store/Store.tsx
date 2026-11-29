@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getAppPath, getAppSearch } from "../../lib/sandbox";
 import { money, type Contact } from "../../lib/types";
 import { Art } from "../../ui/Art";
 import { Button, LinkButton } from "../../ui/Button";
@@ -11,7 +12,6 @@ import { Pagination, pillGroup, pillItem } from "../../ui/Tabs";
 import { CatalogState, useCatalog, type Product } from "./catalog";
 
 const filters = ["全部", "数码配件", "日常随行", "居家用品"];
-const initialParams = new URLSearchParams(location.search);
 const categoryUrl = (c: string) => "/categories?category=" + encodeURIComponent(c);
 
 function CategoryTiles({ contact }: { contact: Contact }) {
@@ -91,6 +91,8 @@ function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
 }
 
 export function Store({ contact }: { contact: Contact }) {
+  const initialParams = new URLSearchParams(getAppSearch());
+  const currentPath = getAppPath();
   const [category, C] = useState(initialParams.get("category") || "全部"),
     [query, Q] = useState(initialParams.get("q") || ""),
     [sort, S] = useState("featured");
@@ -123,7 +125,7 @@ export function Store({ contact }: { contact: Contact }) {
   );
   const products = result?.items;
   const visible = products || [];
-  const isHome = !initialParams.has("q") && location.pathname !== "/categories";
+  const isHome = !initialParams.has("q") && currentPath !== "/categories";
   const turn = (next: number) => {
     setPage(next);
     document.getElementById("collection")?.scrollIntoView();
@@ -142,7 +144,7 @@ export function Store({ contact }: { contact: Contact }) {
         >
           <div>
             <small className="text-sm font-medium text-ink-muted">
-              {location.pathname === "/categories" ? "商品分类" : "为你推荐"}
+              {currentPath === "/categories" ? "商品分类" : "为你推荐"}
             </small>
             <h2 className="mt-0.5 text-headline">
               {query ? "搜索结果" : category === "全部" ? "精选好物" : category}
@@ -236,7 +238,7 @@ export function Store({ contact }: { contact: Contact }) {
           />
         )}
       </section>
-      {location.pathname === "/categories" && (
+      {currentPath === "/categories" && (
         <LinkButton variant="ghost" href="/">
           返回商城首页
         </LinkButton>

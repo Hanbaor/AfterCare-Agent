@@ -31,6 +31,7 @@ export function Live2DCompanion({
   const [collapsed, setCollapsed] = useState<boolean>(
     () => localStorage.getItem(COLLAPSED_KEY) === "1",
   );
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [mood, setMood] = useState<Live2DMood>("idle");
   const [badgeOverride, setBadgeOverride] = useState<string | undefined>();
   const [text, setText] = useState(MOOD_META.idle.defaultText);
@@ -41,22 +42,44 @@ export function Live2DCompanion({
   const [speakSeq, setSpeakSeq] = useState(0);
   const [speakMs, setSpeakMs] = useState(2600);
 
+  function speakAloud(line: string, force = false) {
+    if ((!voiceEnabled && !force) || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(line.replace(/[~～]/g, ""));
+      utter.lang = "zh-CN";
+      utter.rate = 1.05;
+      utter.pitch = modelId === "hiyori" ? 1.18 : 1.06;
+      const zhVoice = window.speechSynthesis
+        .getVoices()
+        .find((v) => v.lang.toLowerCase().startsWith("zh"));
+      if (zhVoice) utter.voice = zhVoice;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore browser speech restrictions.
+    }
+  }
+
   // React to global Agent / Policy / Recovery Lab events.
   useEffect(() => {
     return onLive2D((payload) => {
       const nextMood = payload.mood ?? "idle";
+      const nextText = payload.text || MOOD_META[nextMood].defaultText;
       setMood(nextMood);
       setBadgeOverride(payload.badge);
       setExprIndex(-1);
-      setText(payload.text || MOOD_META[nextMood].defaultText);
+      setText(nextText);
       setBubbleOpen(true);
       setSpeakMs(payload.speakMs ?? 2400);
       setSpeakSeq((n) => n + 1);
+      speakAloud(nextText);
       if (payload.motion || nextMood === "done" || nextMood === "alert") {
         setMotionSeq((n) => n + 1);
       }
     });
-  }, []);
+  }, [voiceEnabled, modelId]);
 
   // Context-aware greeting when navigating between pages.
   useEffect(() => {
@@ -78,6 +101,22 @@ export function Live2DCompanion({
     }
   }, [path]);
 
+  function toggleVoice() {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    if (next) {
+      const line = "语音播报已开启！以后每次核验和回复我都会念给你听哦～";
+      setText(line);
+      setBadgeOverride("语音已开");
+      setBubbleOpen(true);
+      setSpeakSeq((n) => n + 1);
+      speakAloud(line, true);
+    } else if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setBadgeOverride("已静音");
+    }
+  }
+
   function toggleModel() {
     const next: Live2DModelId = modelId === "haru" ? "hiyori" : "haru";
     setModelId(next);
@@ -85,13 +124,14 @@ export function Live2DCompanion({
     localStorage.setItem(MODEL_KEY, next);
     setMood("done");
     setBadgeOverride("换班上线");
-    setText(
+    const line =
       next === "hiyori"
         ? "锵锵！元气助理 Hiyori 换班上线啦～点我可以随时召唤智能客服哦！"
-        : "首席售后顾问 Haru 回到岗位啦，8 种表情差分已就绪～",
-    );
+        : "首席售后顾问 Haru 回到岗位啦，8 种表情差分已就绪～";
+    setText(line);
     setBubbleOpen(true);
     setSpeakSeq((n) => n + 1);
+    speakAloud(line);
   }
 
   function cycleExpression() {
@@ -99,15 +139,19 @@ export function Live2DCompanion({
       const next = (exprIndex + 1) % expressions.length;
       setExprIndex(next);
       setBadgeOverride("表情 " + expressions[next]);
-      setText(`已切换 Live2D 表情 ${expressions[next]}，动动鼠标看看我的眼神跟随吧～`);
+      const line = `已切换 Live2D 表情 ${expressions[next]}，动动鼠标看看我的眼神跟随吧～`;
+      setText(line);
       setBubbleOpen(true);
       setSpeakSeq((n) => n + 1);
+      speakAloud(line);
     } else {
       setMotionSeq((n) => n + 1);
       setBadgeOverride("互动动作");
-      setText("给你演示一个 Live2D 互动动作！随时点下方按钮打开在线客服～");
+      const line = "给你演示一个 Live2D 互动动作！随时点下方按钮打开在线客服～";
+      setText(line);
       setBubbleOpen(true);
       setSpeakSeq((n) => n + 1);
+      speakAloud(line);
     }
   }
 
@@ -119,16 +163,19 @@ export function Live2DCompanion({
   function handleTap(area: string) {
     setExprIndex(-1);
     setBadgeOverride("触碰互动");
+    let line: string;
     if (area === "Head") {
       setMood("shy");
-      setText("哎呀～别戳头啦，发型会乱掉的！要查订单还是退货直接告诉我嘛～");
+      line = "哎呀～别戳头啦，发型会乱掉的！要查订单还是退货直接告诉我嘛～";
     } else {
       setMood("done");
-      setText("我在听哦！点下面的「找小拾聊天」，我就能帮你核对订单与售后政策～");
+      line = "我在听哦！点下面的「找小拾聊天」，我就能帮你核对订单与售后政策～";
     }
+    setText(line);
     setBubbleOpen(true);
     setMotionSeq((n) => n + 1);
     setSpeakSeq((n) => n + 1);
+    speakAloud(line);
   }
 
   const spec = LIVE2D_MODELS[modelId];
@@ -238,7 +285,7 @@ export function Live2DCompanion({
                 type="button"
                 onClick={cycleExpression}
                 title="切换 Live2D 表情/动作"
-                className="grid h-9 shrink-0 px-2.5 place-items-center rounded-xl text-[11px] font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                className="grid h-9 shrink-0 px-2 place-items-center rounded-xl text-[11px] font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
               >
                 表情
               </button>
@@ -246,9 +293,23 @@ export function Live2DCompanion({
                 type="button"
                 onClick={toggleModel}
                 title={`切换模型（当前：${spec.name}）`}
-                className="grid h-9 shrink-0 px-2.5 place-items-center rounded-xl text-[11px] font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                className="grid h-9 shrink-0 px-2 place-items-center rounded-xl text-[11px] font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
               >
                 换人
+              </button>
+              <button
+                type="button"
+                onClick={toggleVoice}
+                title={voiceEnabled ? "关闭语音播报" : "开启中文语音播报"}
+                aria-pressed={voiceEnabled}
+                className={cx(
+                  "grid h-9 shrink-0 px-2 place-items-center rounded-xl text-[11px] font-medium whitespace-nowrap transition-colors",
+                  voiceEnabled
+                    ? "bg-agent-soft text-agent-ink"
+                    : "text-ink-muted hover:bg-surface-2 hover:text-ink",
+                )}
+              >
+                {voiceEnabled ? "语音开" : "静音"}
               </button>
               <button
                 type="button"

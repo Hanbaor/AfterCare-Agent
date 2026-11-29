@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getAppPath, getAppSearch, navigateApp } from "../../lib/sandbox";
 import { money, type Api } from "../../lib/types";
 import { Art } from "../../ui/Art";
 import { Button, LinkButton, buttonClass } from "../../ui/Button";
@@ -63,8 +64,8 @@ function EmptyBagPicks() {
 }
 
 export function Bag({ api, owner }: { api: Api; owner: string }) {
-  const params = new URLSearchParams(location.search),
-    direct = location.pathname === "/checkout",
+  const params = new URLSearchParams(getAppSearch()),
+    direct = getAppPath() === "/checkout",
     sku = params.get("sku") || "",
     directQuantity = Number(params.get("quantity") || "1");
   const [bag, setBag] = useState<Basket>(),
@@ -135,7 +136,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   }, [revision, direct, sku, directQuantity]);
   function finish(receipt: { order_sn: string }) {
     sessionStorage.removeItem(slot);
-    location.assign("/orders?number=" + encodeURIComponent(receipt.order_sn));
+    window.dispatchEvent(new Event("bag-change"));
+    navigateApp("/orders?number=" + encodeURIComponent(receipt.order_sn));
   }
   async function readOperation(intent: Intent) {
     const receipt = await api("shopping/operations/" + intent.operation);

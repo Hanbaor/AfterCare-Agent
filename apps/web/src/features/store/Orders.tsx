@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getAppSearch } from "../../lib/sandbox";
 import { money, type Api, type Contact, type Row } from "../../lib/types";
 import { Art } from "../../ui/Art";
 import { Button, LinkButton, textLink } from "../../ui/Button";
@@ -11,8 +12,6 @@ import { Pagination, pillGroup, pillItem } from "../../ui/Tabs";
 import { AgentMark } from "../../ui/Icon";
 import { CatalogState } from "./catalog";
 
-const initialParams = new URLSearchParams(location.search);
-
 export function Orders({
   api,
   contact,
@@ -22,6 +21,7 @@ export function Orders({
   contact: Contact;
   shop: string;
 }) {
+  const initialParams = new URLSearchParams(getAppSearch());
   const [orders, setOrders] = useState<Row[]>(),
     [total, setTotal] = useState(0),
     [page, setPage] = useState(1);
