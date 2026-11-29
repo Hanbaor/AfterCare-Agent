@@ -224,14 +224,15 @@ export function SilverMaidCanvas({
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
+    const ASSET_VER = "?v=fb2";
     Promise.all([
-      loadImg(ASSET_DIR + "base.png"),
-      loadImg(ASSET_DIR + "face_frame.png"),
-      loadImg(ASSET_DIR + "face_smile.png"),
-      loadImg(ASSET_DIR + "face_shy.png"),
-      loadImg(ASSET_DIR + "face_blink.png"),
-      loadImg(ASSET_DIR + "iris_l.png"),
-      loadImg(ASSET_DIR + "iris_r.png"),
+      loadImg(ASSET_DIR + "base.png" + ASSET_VER),
+      loadImg(ASSET_DIR + "face_frame.png" + ASSET_VER),
+      loadImg(ASSET_DIR + "face_smile.png" + ASSET_VER),
+      loadImg(ASSET_DIR + "face_shy.png" + ASSET_VER),
+      loadImg(ASSET_DIR + "face_blink.png" + ASSET_VER),
+      loadImg(ASSET_DIR + "iris_l.png" + ASSET_VER),
+      loadImg(ASSET_DIR + "iris_r.png" + ASSET_VER),
     ])
       .then(([baseImg, frameImg, smileImg, shyImg, blinkImg, irisL, irisR]) => {
         if (!alive) return;
