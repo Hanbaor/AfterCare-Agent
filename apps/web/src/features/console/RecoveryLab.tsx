@@ -5,6 +5,7 @@ import { cardClass } from "../../ui/Card";
 import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { ErrorState } from "../../ui/States";
+import { emitLive2D } from "../live2d/live2dBus";
 
 const SCENARIOS = [
   {
@@ -50,10 +51,26 @@ export function RecoveryLab({ api }: { api: Api }) {
     setSelected(id);
     setRunning(true);
     setError("");
+    emitLive2D({
+      mood: "alert",
+      text: "故障注入演练开始！正在隔离 QA 订单上实时验证三层账本与幂等锁防线…",
+      motion: "TapBody",
+      speakMs: 2600,
+    });
     try {
-      setResult(await api("ops/recovery-lab/" + id, {}));
+      const res = await api("ops/recovery-lab/" + id, {});
+      setResult(res);
+      emitLive2D({
+        mood: res.passed ? "done" : "alert",
+        text: res.passed
+          ? `演练全部断言通过（${res.elapsed_ms} ms）！商城最终记录数 merchant_rows=${res.summary?.merchant_rows}，零重复！`
+          : "演练检测到异常，请展开下方步骤检查状态。",
+        motion: "TapBody",
+        speakMs: 2800,
+      });
     } catch (e) {
       setError((e as Error).message);
+      emitLive2D({ mood: "alert", text: "故障演练执行失败，请查看错误提示。" });
     } finally {
       setRunning(false);
     }
@@ -61,17 +78,23 @@ export function RecoveryLab({ api }: { api: Api }) {
 
   return (
     <div className="space-y-5 animate-rise">
-      <section className="rounded-2xl bg-inverse p-6 text-white md:p-7">
+      <section
+        className={cx(cardClass, "border-hairline p-6 md:p-7")}
+        style={{
+          background:
+            "radial-gradient(55% 85% at 92% 10%, rgba(30, 125, 255, 0.1) 0%, transparent 65%), linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%)",
+        }}
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-inverse-muted">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1 text-xs font-semibold text-agent-ink">
               <Icon name="zap" className="size-3.5 text-agent" />
               真实数据库故障注入与幂等验证 · 仅使用隔离 QA 订单
             </span>
-            <h2 className="mt-3 text-card md:text-headline">
+            <h2 className="mt-3 text-card text-ink md:text-headline">
               交互式故障恢复实验室
             </h2>
-            <p className="mt-1.5 text-sm text-inverse-muted">
+            <p className="mt-1.5 text-sm text-ink-muted">
               一键在真实 PostgreSQL 行动账本与商城事务库上复现关键工程不变量，不修改演示订单，不消耗模型额度。
             </p>
           </div>
@@ -96,21 +119,26 @@ export function RecoveryLab({ api }: { api: Api }) {
                 className={cx(
                   "rounded-xl border p-4 text-left transition-all duration-150",
                   active
-                    ? "border-agent bg-white/10"
-                    : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]",
+                    ? "border-agent bg-agent-soft/60 shadow-card"
+                    : "border-hairline-soft bg-white hover:border-hairline hover:shadow-card",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-xs bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white">
+                  <span
+                    className={cx(
+                      "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                      active ? "bg-agent text-white" : "bg-surface-2 text-ink-muted",
+                    )}
+                  >
                     {sc.badge}
                   </span>
                   <Icon
                     name={sc.icon}
-                    className={cx("size-4", active ? "text-agent" : "text-inverse-muted")}
+                    className={cx("size-4", active ? "text-agent" : "text-ink-subtle")}
                   />
                 </div>
-                <p className="mt-3 text-sm font-semibold text-white">{sc.title}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-inverse-muted">{sc.summary}</p>
+                <p className="mt-3 text-sm font-semibold text-ink">{sc.title}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{sc.summary}</p>
               </button>
             );
           })}

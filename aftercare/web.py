@@ -662,6 +662,9 @@ dist = ROOT / "apps/web/dist"
 app.mount(
     "/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets"
 )
+app.mount(
+    "/live2d", StaticFiles(directory=dist / "live2d", check_dir=False), name="live2d"
+)
 
 
 @app.get("/")

@@ -13,44 +13,44 @@
   --color-current: currentColor;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-canvas: #f5f1ec;
+  --color-canvas: #f4f8ff;
   --color-surface: #ffffff;
-  --color-surface-2: #ebe7e1;
-  --color-ink: #111111;
-  --color-ink-muted: #626260;
-  --color-ink-subtle: #7b7b78;
-  --color-ink-tertiary: #9c9fa5;
-  --color-hairline: #d3cec6;
-  --color-hairline-soft: #ebe7e1;
-  --color-inverse: #1c1c1b;
-  --color-inverse-muted: #a9a8a3;
-  --color-scrim: rgb(17 17 17 / 0.42);
+  --color-surface-2: #e7f0fd;
+  --color-ink: #16243d;
+  --color-ink-muted: #586c8c;
+  --color-ink-subtle: #7c90b0;
+  --color-ink-tertiary: #9aaac4;
+  --color-hairline: #c6d9f4;
+  --color-hairline-soft: #e2ecf9;
+  --color-inverse: #14223b;
+  --color-inverse-muted: #9fb4d4;
+  --color-scrim: rgb(20 34 59 / 0.42);
 
-  /* Reserved for the Agent: marks, process timeline, awaiting-confirmation. */
-  --color-agent: #ff5600;
-  --color-agent-ink: #b93d00;
-  --color-agent-soft: #fff0e6;
+  /* Reserved for the Virtual Agent: Live2D accents, process timeline, awaiting-confirmation. */
+  --color-agent: #1e7dff;
+  --color-agent-ink: #0f5ad6;
+  --color-agent-soft: #e8f2ff;
 
-  --color-success: #0a7a35;
-  --color-success-soft: #e4f4e9;
-  --color-warning: #8f5a00;
-  --color-warning-soft: #fbf0d9;
-  --color-danger: #c41c1c;
-  --color-danger-soft: #fbe9e7;
+  --color-success: #0c8a4b;
+  --color-success-soft: #e6f7ee;
+  --color-warning: #a16207;
+  --color-warning-soft: #fef5df;
+  --color-danger: #d92d4b;
+  --color-danger-soft: #fdecef;
 
   --radius-*: initial;
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   --radius-2xl: 24px;
   --radius-full: 9999px;
 
   --shadow-*: initial;
-  --shadow-card: 0 1px 2px rgb(17 17 17 / 0.04), 0 8px 24px -14px rgb(17 17 17 / 0.1);
-  --shadow-card-hover: 0 2px 6px rgb(17 17 17 / 0.06), 0 18px 36px -14px rgb(17 17 17 / 0.14);
-  --shadow-overlay: 0 24px 64px rgb(17 17 17 / 0.18);
+  --shadow-card: 0 1px 2px rgb(22 36 61 / 0.04), 0 10px 28px -16px rgb(30 125 255 / 0.14);
+  --shadow-card-hover: 0 4px 10px rgb(22 36 61 / 0.06), 0 20px 40px -16px rgb(30 125 255 / 0.2);
+  --shadow-overlay: 0 24px 64px rgb(20 34 59 / 0.18);
 
   --text-*: initial;
   --text-display: 3.25rem;
@@ -113,10 +113,10 @@
   @keyframes glow {
     0%,
     100% {
-      box-shadow: 0 0 0 0 rgb(255 86 0 / 0.35);
+      box-shadow: 0 0 0 0 rgb(30 125 255 / 0.35);
     }
     50% {
-      box-shadow: 0 0 0 6px rgb(255 86 0 / 0);
+      box-shadow: 0 0 0 6px rgb(30 125 255 / 0);
     }
   }
   @keyframes spin {
@@ -141,11 +141,9 @@
   }
   body {
     @apply bg-canvas font-sans text-base text-ink antialiased;
-    background-image: radial-gradient(
-      900px 420px at 82% -8%,
-      rgb(255 86 0 / 0.055),
-      transparent 70%
-    );
+    background-image:
+      radial-gradient(920px 460px at 88% -6%, rgb(30 125 255 / 0.1), transparent 68%),
+      radial-gradient(720px 400px at 8% 14%, rgb(56 189 248 / 0.08), transparent 64%);
     font-feature-settings: "cv11", "ss03";
     overflow-x: clip;
   }

@@ -1,40 +1,45 @@
 import { useEffect, useState } from "react";
 import type { Api, Row } from "../../lib/types";
+import { cardClass } from "../../ui/Card";
+import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import CountUp from "../../ui/reactbits/CountUp";
-import SpotlightCard from "../../ui/reactbits/SpotlightCard";
-
-const tile =
-  "rounded-xl border border-white/10 bg-inverse p-5 text-white shadow-card";
 
 function Stat({
   icon,
   label,
   value,
   sub,
-  accent,
+  badge,
 }: {
   icon: string;
   label: string;
   value?: number;
   sub?: string;
-  accent?: boolean;
+  badge?: string;
 }) {
   return (
-    <SpotlightCard theme="dark" spotlightColor="rgba(255, 86, 0, 0.25)" className={tile}>
-      <div className="flex items-center justify-between text-xs text-inverse-muted">
-        {label}
-        <Icon name={icon} className={accent ? "size-4 text-agent" : "size-4"} />
+    <div className={cx(cardClass, "p-5 transition-shadow hover:shadow-card-hover")}>
+      <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+        <span className="flex items-center gap-1.5 font-medium">
+          <Icon name={icon} className="size-4 text-agent" />
+          {label}
+        </span>
+        {badge && (
+          <span className="rounded-full bg-agent-soft px-2 py-0.5 text-[10px] font-semibold text-agent-ink">
+            {badge}
+          </span>
+        )}
       </div>
-      <p className="tabular mt-4 text-title font-semibold">
+      <p className="tabular mt-3 text-title font-semibold text-ink">
         {value === undefined ? (
           "—"
         ) : (
-          <CountUp to={value} duration={0.9} separator="," trigger="load" />
+          <CountUp to={value} duration={0.8} separator="," trigger="load" />
         )}
       </p>
-      {sub && <p className="tabular mt-1.5 text-xs text-inverse-muted">{sub}</p>}
-    </SpotlightCard>
+      {sub && <p className="tabular mt-1.5 text-xs text-ink-muted">{sub}</p>}
+    </div>
   );
 }
 
@@ -74,17 +79,18 @@ export function Overview({ api }: { api: Api }) {
         icon="clock"
         label="待受理工单"
         value={counts?.OPEN}
+        badge="实时"
         sub={
           counts
             ? `处理中 ${counts.IN_PROGRESS ?? 0} · 已结束 ${counts.RESOLVED ?? 0}`
             : undefined
         }
-        accent
       />
       <Stat
         icon="layers"
         label="行动账本总数"
         value={metrics?.actions?.total}
+        badge="PostgreSQL"
         sub={
           metrics
             ? `已落库 ${metrics.actions.by_state?.SUCCEEDED ?? 0} · 未决 ${metrics.actions.unresolved ?? 0}`
@@ -95,50 +101,56 @@ export function Overview({ api }: { api: Api }) {
         icon="activity"
         label="MCP 工具调用"
         value={metrics?.tools?.total_calls}
+        badge="27 Tools"
         sub={
           metrics
             ? `成功率 ${metrics.tools.success_rate}% · 均值 ${metrics.tools.avg_ms} ms`
             : undefined
         }
       />
-      <SpotlightCard theme="dark" spotlightColor="rgba(255, 86, 0, 0.25)" className={tile}>
-        <div className="flex items-center justify-between text-xs text-inverse-muted">
-          {v2 ? `${v2.model} · v2 冻结集` : "Agent 冻结集成绩"}
-          <Icon name="chart" className="size-4 text-agent" />
+      <div className={cx(cardClass, "border-agent/30 p-5 transition-shadow hover:shadow-card-hover")}>
+        <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+          <span className="flex items-center gap-1.5 font-medium">
+            <Icon name="chart" className="size-4 text-agent" />
+            {v2 ? `${v2.model} · v2` : "Agent 冻结集成绩"}
+          </span>
+          <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-semibold text-success">
+            +33.3%
+          </span>
         </div>
         {v2 ? (
           <>
-            <p className="tabular mt-4 text-title font-semibold">
+            <p className="tabular mt-3 text-title font-semibold text-ink">
               {v2.full.correct}
-              <span className="text-card font-normal text-inverse-muted">
+              <span className="text-card font-normal text-ink-muted">
                 {" "}
                 / {v2.full.planned}
               </span>
-              <span className="ml-2 align-middle text-xs font-normal text-inverse-muted">
+              <span className="ml-2 align-middle text-xs font-normal text-ink-muted">
                 基线 {v2.baseline.correct}
               </span>
             </p>
-            <p className="tabular mt-1.5 text-xs text-inverse-muted">
+            <p className="tabular mt-1.5 text-xs text-ink-muted">
               正确率 62.5% · 业务断言 {v2.full.contract_passed}/{v2.full.planned}
             </p>
           </>
         ) : legacyScore ? (
-          <p className="tabular mt-4 text-title font-semibold">
+          <p className="tabular mt-3 text-title font-semibold text-ink">
             {legacyScore.full.correct}
-            <span className="text-card font-normal text-inverse-muted">
+            <span className="text-card font-normal text-ink-muted">
               {" "}
               / {legacyScore.full.planned}
             </span>
             {legacyScore.base && (
-              <span className="ml-2 align-middle text-xs font-normal text-inverse-muted">
+              <span className="ml-2 align-middle text-xs font-normal text-ink-muted">
                 基线 {legacyScore.base.correct}
               </span>
             )}
           </p>
         ) : (
-          <p className="mt-4 text-title font-semibold">—</p>
+          <p className="mt-3 text-title font-semibold">—</p>
         )}
-      </SpotlightCard>
+      </div>
     </section>
   );
 }

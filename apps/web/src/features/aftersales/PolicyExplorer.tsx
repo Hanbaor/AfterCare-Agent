@@ -3,9 +3,10 @@ import { Button, LinkButton } from "../../ui/Button";
 import { cardClass } from "../../ui/Card";
 import { cx } from "../../ui/cx";
 import { inputClass, selectClass } from "../../ui/Field";
-import { AgentMark, Icon } from "../../ui/Icon";
+import { Icon } from "../../ui/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
 import { pillGroup, pillItem } from "../../ui/Tabs";
+import { emitLive2D } from "../live2d/live2dBus";
 
 type Retrieval = {
   final_rank: number;
@@ -102,6 +103,11 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
     if (!trimmed) return;
     setLoading(true);
     setError("");
+    emitLive2D({
+      mood: "rag",
+      text: `正在用本地 512 维 BGE 向量与 Jieba 双路检索「${trimmed}」…`,
+      speakMs: 1800,
+    });
     try {
       const qs = new URLSearchParams({
         q: trimmed,
@@ -113,8 +119,18 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
       const body = await r.json();
       if (!r.ok) throw new Error(String(body.detail || "检索失败"));
       setData(body);
+      const top = body.items?.[0];
+      if (top) {
+        emitLive2D({
+          mood: "done",
+          badge: "检索完成",
+          text: `检索完成（${body.elapsed_ms} ms）！最相关条款是 ${top.clause}「${top.title}」，RRF 得分 ${top.retrieval.rrf_score}～`,
+          speakMs: 2600,
+        });
+      }
     } catch (e) {
       setError((e as Error).message);
+      emitLive2D({ mood: "alert", text: "政策检索遇到了一点小问题，请稍后重试哦～" });
     } finally {
       setLoading(false);
     }
@@ -131,19 +147,25 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
 
   return (
     <main className="page-container space-y-6 pt-6 pb-20 md:pt-10">
-      <section className="relative isolate overflow-hidden rounded-2xl bg-inverse p-6 text-white md:p-8">
+      <section
+        className="relative isolate overflow-hidden rounded-2xl border border-hairline bg-surface p-6 shadow-card md:p-8"
+        style={{
+          background:
+            "radial-gradient(55% 85% at 90% 10%, rgba(30, 125, 255, 0.12) 0%, transparent 65%), linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%)",
+        }}
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-inverse-muted">
-              <AgentMark className="size-4 [&_svg]:size-2.5" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white/90 px-3 py-1 text-xs font-semibold text-agent-ink">
+              <i className="size-2 rounded-full bg-agent" />
               Hybrid RAG · 本地 BGE ONNX + Jieba 词法 + RRF 融合
             </span>
-            <h1 className="mt-3 text-headline md:text-title">售后政策混合检索实验室</h1>
-            <p className="mt-2 text-sm text-inverse-muted md:text-base">
+            <h1 className="mt-3 text-headline text-ink md:text-title">售后政策混合检索实验室</h1>
+            <p className="mt-2 text-sm text-ink-muted md:text-base">
               实时透视每一条售后条款是如何通过中文词项交集与 512 维本地 BGE 向量双路召回，再经 RRF（k=60）融合排序并绑定内容指纹。
             </p>
           </div>
-          <LinkButton href="/orders" variant="secondary" className="border-transparent">
+          <LinkButton href="/orders" variant="secondary">
             去订单核对资格 →
           </LinkButton>
         </div>
@@ -157,36 +179,22 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
         >
           <input
             type="search"
-            className={cx(
-              inputClass,
-              "h-11 w-full shrink-0 border-white/15 bg-white/10 text-white placeholder:text-inverse-muted focus:border-agent md:flex-1",
-            )}
+            className={cx(inputClass, "h-11 w-full shrink-0 bg-white md:flex-1")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="输入任意售后问题，例如：耳机故障怎么申请退货"
             aria-label="政策检索词"
           />
           <select
-            className={cx(
-              selectClass,
-              "h-11 w-full shrink-0 border-white/15 bg-white/10 text-white md:w-40",
-            )}
+            className={cx(selectClass, "h-11 w-full shrink-0 bg-white md:w-40")}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             aria-label="政策品类范围"
           >
-            <option value="" className="text-ink">
-              全品类范围
-            </option>
-            <option value="digital" className="text-ink">
-              数码配件
-            </option>
-            <option value="daily" className="text-ink">
-              日常随行
-            </option>
-            <option value="home" className="text-ink">
-              居家用品
-            </option>
+            <option value="">全品类范围</option>
+            <option value="digital">数码配件</option>
+            <option value="daily">日常随行</option>
+            <option value="home">居家用品</option>
           </select>
           <Button
             type="submit"
@@ -210,17 +218,17 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
                   void runSearch(sample, shop, category);
                 }}
                 className={cx(
-                  "rounded-full border px-3 py-1 text-xs transition-colors",
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                   query === sample
                     ? "border-agent bg-agent text-white"
-                    : "border-white/15 bg-white/5 text-inverse-muted hover:border-white/35 hover:text-white",
+                    : "border-hairline bg-white text-ink-muted hover:border-agent hover:text-agent-ink",
                 )}
               >
                 {sample}
               </button>
             ))}
           </div>
-          <div className={cx(pillGroup, "bg-white/10")} role="group" aria-label="选择商店规则">
+          <div className={pillGroup} role="group" aria-label="选择商店规则">
             {[
               ["mall", "拾物商城"],
               ["reference", "参考商店"],
@@ -229,13 +237,8 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
                 key={code}
                 type="button"
                 onClick={() => setShop(code)}
-                className={cx(
-                  pillItem,
-                  "h-8 px-3 text-xs",
-                  shop === code
-                    ? "bg-white text-ink"
-                    : "text-inverse-muted hover:text-white",
-                )}
+                aria-current={shop === code ? "page" : undefined}
+                className={cx(pillItem, "h-8 px-3 text-xs")}
               >
                 {label}
               </button>

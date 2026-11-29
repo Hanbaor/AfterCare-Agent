@@ -22,7 +22,8 @@ import { LoadingState } from "../ui/States";
 import { LoginForm } from "./LoginForm";
 import { Toaster } from "../ui/Toast";
 import Aurora from "../ui/reactbits/Aurora";
-import { BottomNav, FloatingHelp, SiteFooter, SiteHeader } from "./SiteChrome";
+import { Live2DCompanion } from "../features/live2d/Live2DCompanion";
+import { BottomNav, SiteFooter, SiteHeader } from "./SiteChrome";
 
 const confirmId = location.pathname.match(/^\/confirm\/([\w-]+)$/)?.[1];
 
@@ -291,9 +292,9 @@ export function App() {
         </main>
       ) : !me && protectedPage ? (
         <main className="login page-container grid grid-cols-1 items-center gap-8 py-10 pb-24 md:min-h-[calc(100dvh-4rem)] md:grid-cols-2 md:gap-16">
-          <aside className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-black p-8 text-white md:min-h-[32rem] md:p-12">
+          <aside className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-inverse p-8 text-white md:min-h-[32rem] md:p-12">
             <div className="absolute inset-0 -z-10 opacity-90" aria-hidden="true">
-              <Aurora colorStops={["#ff5600", "#ffb066", "#5a1800"]} amplitude={1.2} blend={0.7} speed={0.5} />
+              <Aurora colorStops={["#1e7dff", "#7dd3fc", "#0d2147"]} amplitude={1.1} blend={0.65} speed={0.45} />
             </div>
             <small className="text-sm text-inverse-muted">拾物会员</small>
             <h1 className="mt-1 text-title md:text-display">{gateTitle}</h1>
@@ -362,13 +363,14 @@ export function App() {
       )}
       {!loading &&
         !legacy &&
-        me?.role !== "operator" &&
-        !confirmId &&
         path !== "/checkout" &&
-        !(path === "/returns" && params.has("apply")) &&
-        !support &&
-        !productId && (
-          <FloatingHelp onClick={() => contact()} hiddenOnSmall={path === "/bag"} />
+        !(path === "/returns" && params.has("apply")) && (
+          <Live2DCompanion
+            onContact={() => contact()}
+            hiddenOnSmall={path === "/bag" || Boolean(support) || Boolean(productId) || Boolean(confirmId)}
+            path={path}
+            chatOpen={Boolean(support)}
+          />
         )}
       {support?.context?.productId && !support.service && !me && (
         <Modal drawer name="商品咨询" onClose={closeSupport}>

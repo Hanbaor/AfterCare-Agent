@@ -10,6 +10,7 @@ import StarBorder from "../../ui/reactbits/StarBorder";
 import { ReceiptTicket } from "./ReceiptTicket";
 import { RETURN_STEPS } from "./ReturnRequest";
 import { ItemSummary, MemberFrame, phase, PolicySources, StatusBanner } from "./shared";
+import { emitLive2D } from "../live2d/live2dBus";
 
 /** What exactly this approval is bound to: the core trust property of the page. */
 function BindingCard({ a, waiting }: { a: Row; waiting: boolean }) {
@@ -104,7 +105,20 @@ export function ReturnConfirmation({
       const id = setInterval(() => void read(), 2500);
       return () => clearInterval(id);
     }
+    if (a.state === "WAITING_APPROVAL") {
+      emitLive2D({
+        mood: "confirm",
+        text: `请核对方案 v${a.version}（指纹 ${String(a.hash || "").slice(0, 8)}）与金额后，由你本人点击确认批准哦～`,
+        speakMs: 2600,
+      });
+    }
     if (a.state === "SUCCEEDED" && a.application) {
+      emitLive2D({
+        mood: "done",
+        text: `申请 #${a.application} 已在商城成功登记，MySQL 零重复！记得登记回执不代表已打款哦～`,
+        motion: "TapBody",
+        speakMs: 3000,
+      });
       api("tools/get_after_sales_application", {
         application_ref: a.application,
       })
