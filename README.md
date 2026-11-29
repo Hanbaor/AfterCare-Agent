@@ -22,10 +22,11 @@
 - **模块化 Agent 编排与答复护栏**：编排层拆分为五个职责边界清晰的模块——[`agent.py`](aftercare/agent.py)（图装配与状态）、[`agent_llm.py`](aftercare/agent_llm.py)（模型调用、预算账本与 429 冷却）、[`agent_grounding.py`](aftercare/agent_grounding.py)（权威工具事实投影）、[`agent_context.py`](aftercare/agent_context.py)（确定性入口护栏与确认续办）、[`agent_loop.py`](aftercare/agent_loop.py)（决策循环、写权限校验与答复核对）。
 - **MCP 跨 Host 与双后端复用**：同一套 27 工具 MCP 服务（[`aftercare/mcp_service.py`](aftercare/mcp_service.py)）同时接入自建 LangGraph Agent 与官方 **DeepSeek Harness（DSH）**，底层通过统一连接器适配 Java `mall` 与独立参考商店（[`scripts/verify_dsh.py`](scripts/verify_dsh.py)）。
 - **可观测性、政策 RAG 透视与交互式故障演练**：无需模型 Key 即可在线体验 **混合政策检索实验室**（`/policy` · Jieba 词法 + 本地 512 维 BGE ONNX 余弦 + RRF 得分条，[`aftercare/policy.py`](aftercare/policy.py)）、**运行监控与行动账本**（`/console` · PostgreSQL 行动分布、MCP 均值/P95 延迟、`model_context` 压缩率与会话 Trace，[`aftercare/observability.py`](aftercare/observability.py)）以及 **交互式故障恢复实验室**（在隔离 `QA` 订单上现场复现回执丢失找回、指纹篡改拦截与并发幂等锁，[`aftercare/recovery_lab.py`](aftercare/recovery_lab.py)）。
+- **真实 Live2D 虚拟客服看板娘**：基于 `l2d` WebGL 运行时与自托管官方 Cubism 4 模型（`Haru` / `Hiyori`，[`apps/web/src/features/live2d/`](apps/web/src/features/live2d/Live2DCompanion.tsx)），支持鼠标眼神跟随、点击触碰反馈、一键换角色与表情，并直接由订单确认、混合政策 RAG 与故障演练状态实时驱动表情差分、动作与口型（`ParamMouthOpenY`）。
 
 ```mermaid
 flowchart LR
-    Customer["顾客浏览器"] --> Web["React 19 工作区 · 政策实验室 · 可信确认页 · FastAPI"]
+    Customer["顾客浏览器"] --> Web["React 19 + Live2D 虚拟客服 · 政策实验室 · 可信确认页 · FastAPI"]
     Web --> Worker["LangGraph Worker · PostgreSQL Checkpoint"]
     Worker --> MCP["MCP 执行服务 · 27 Tools"]
     DSH["DeepSeek Harness Host"] --> MCP
@@ -37,7 +38,11 @@ flowchart LR
 
 ## 界面实拍
 
-| 售后政策混合检索实验室（`/policy` · BGE + Jieba + RRF） | 交互式故障恢复实验室（`/console` · 回执丢失对账恢复实跑） |
+| Live2D 虚拟客服首页（`Haru` · 实时表情与口型联动） | 一键切换 `Hiyori` 角色与天空白清爽旗舰风 |
+| :---: | :---: |
+| ![Live2D 虚拟客服 Haru](docs/assets/live2d_home.png) | ![Live2D 虚拟客服 Hiyori](docs/assets/live2d_hiyori.png) |
+
+| 售后政策混合检索实验室（`/policy` · BGE + Jieba + RRF + Live2D 联动） | 交互式故障恢复实验室（`/console` · 回执丢失对账恢复 + Live2D 庆祝） |
 | :---: | :---: |
 | ![政策混合检索实验室](docs/assets/policy_explorer.png) | ![交互式故障恢复实验室](docs/assets/recovery_lab.png) |
 
@@ -48,10 +53,6 @@ flowchart LR
 | 售后工作区与政策证据 | 本人可信确认页（版本 / 指纹 / 有效期绑定） |
 | :---: | :---: |
 | ![售后工作区](docs/assets/workspace.png) | ![本人确认页](docs/assets/confirmation.png) |
-
-| 商城登记回执（区分登记与退款到账） | 首页交互式 Agent 工作流演示 |
-| :---: | :---: |
-| ![登记回执](docs/assets/receipt.png) | ![交互式工作流演示](docs/assets/store_showcase.png) |
 
 ## 快速启动（Ubuntu / WSL2）
 
