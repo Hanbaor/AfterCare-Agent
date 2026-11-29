@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { Live2DCanvas } from "./Live2DCanvas";
+import { SilverMaidCanvas } from "./SilverMaidCanvas";
 import {
   LIVE2D_MODELS,
   MOOD_META,
@@ -10,8 +11,9 @@ import {
   type Live2DMood,
 } from "./live2dBus";
 
-const MODEL_KEY = "aftercare:live2d:model";
+const MODEL_KEY = "aftercare:live2d:model:v2";
 const COLLAPSED_KEY = "aftercare:live2d:collapsed";
+const MODEL_ORDER: Live2DModelId[] = ["maid", "haru", "hiyori"];
 
 export function Live2DCompanion({
   onContact,
@@ -26,7 +28,7 @@ export function Live2DCompanion({
 }) {
   const [modelId, setModelId] = useState<Live2DModelId>(() => {
     const saved = localStorage.getItem(MODEL_KEY);
-    return saved === "hiyori" ? "hiyori" : "haru";
+    return saved === "haru" || saved === "hiyori" ? saved : "maid";
   });
   const [collapsed, setCollapsed] = useState<boolean>(
     () => localStorage.getItem(COLLAPSED_KEY) === "1",
@@ -48,10 +50,10 @@ export function Live2DCompanion({
     }
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(line.replace(/[~～]/g, ""));
+      const utter = new SpeechSynthesisUtterance(line.replace(/[~～…]/g, ""));
       utter.lang = "zh-CN";
-      utter.rate = 1.05;
-      utter.pitch = modelId === "hiyori" ? 1.18 : 1.06;
+      utter.rate = modelId === "maid" ? 1.0 : 1.05;
+      utter.pitch = modelId === "hiyori" ? 1.18 : modelId === "maid" ? 0.96 : 1.06;
       const zhVoice = window.speechSynthesis
         .getVoices()
         .find((v) => v.lang.toLowerCase().startsWith("zh"));
@@ -86,18 +88,18 @@ export function Live2DCompanion({
     setBadgeOverride(undefined);
     if (path === "/policy") {
       setMood("rag");
-      setText("来到政策混合检索实验室啦！输入任何售后问题，我带你实时看 Jieba 词法 + BGE 向量 RRF 得分～");
+      setText("来到政策混合检索实验室了。输入任何售后问题，我替你核对词法命中与 BGE 向量融合得分。");
       setSpeakSeq((n) => n + 1);
     } else if (path === "/console") {
       setMood("idle");
-      setText("这里是操作员控制台！点「故障演练」可以让我现场给你演示回执丢失零重复恢复哦～");
+      setText("这里是操作员控制台。点「故障演练」，让我现场验证回执丢失与防篡改防线。");
     } else if (path.startsWith("/confirm/")) {
       setMood("confirm");
       setText(MOOD_META.confirm.defaultText);
       setSpeakSeq((n) => n + 1);
     } else if (path === "/orders") {
       setMood("idle");
-      setText("选一件已签收的商品，我可以帮你核验 7 天退货资格并拟好确认方案～");
+      setText("选一件已签收的商品，我可以帮你核验退货资格并拟好双确认草案。");
     }
   }, [path]);
 
@@ -105,7 +107,10 @@ export function Live2DCompanion({
     const next = !voiceEnabled;
     setVoiceEnabled(next);
     if (next) {
-      const line = "语音播报已开启！以后每次核验和回复我都会念给你听哦～";
+      const line =
+        modelId === "maid"
+          ? "语音播报已开启。……别嫌我声音太冷淡，售后条款我会一字不落念给你听。"
+          : "语音播报已开启！以后每次核验和回复我都会念给你听哦～";
       setText(line);
       setBadgeOverride("语音已开");
       setBubbleOpen(true);
@@ -118,16 +123,19 @@ export function Live2DCompanion({
   }
 
   function toggleModel() {
-    const next: Live2DModelId = modelId === "haru" ? "hiyori" : "haru";
+    const idx = MODEL_ORDER.indexOf(modelId);
+    const next = MODEL_ORDER[(idx + 1) % MODEL_ORDER.length];
     setModelId(next);
     setExprIndex(-1);
     localStorage.setItem(MODEL_KEY, next);
     setMood("done");
     setBadgeOverride("换班上线");
     const line =
-      next === "hiyori"
-        ? "锵锵！元气助理 Hiyori 换班上线啦～点我可以随时召唤智能客服哦！"
-        : "首席售后顾问 Haru 回到岗位啦，8 种表情差分已就绪～";
+      next === "maid"
+        ? "专属白银女仆已回到岗位。动动鼠标试试我的银瞳跟随与高马尾物理摆动吧。"
+        : next === "hiyori"
+          ? "锵锵！元气助理 Hiyori 换班上线啦～点我可以随时召唤智能客服哦！"
+          : "首席售后顾问 Haru 回到岗位啦，8 种表情差分已就绪～";
     setText(line);
     setBubbleOpen(true);
     setSpeakSeq((n) => n + 1);
@@ -139,7 +147,10 @@ export function Live2DCompanion({
       const next = (exprIndex + 1) % expressions.length;
       setExprIndex(next);
       setBadgeOverride("表情 " + expressions[next]);
-      const line = `已切换 Live2D 表情 ${expressions[next]}，动动鼠标看看我的眼神跟随吧～`;
+      const line =
+        modelId === "maid"
+          ? `已切换「${expressions[next]}」。……满意了吗？没事的话就去看看订单吧。`
+          : `已切换 Live2D 表情 ${expressions[next]}，动动鼠标看看我的眼神跟随吧～`;
       setText(line);
       setBubbleOpen(true);
       setSpeakSeq((n) => n + 1);
@@ -147,7 +158,7 @@ export function Live2DCompanion({
     } else {
       setMotionSeq((n) => n + 1);
       setBadgeOverride("互动动作");
-      const line = "给你演示一个 Live2D 互动动作！随时点下方按钮打开在线客服～";
+      const line = "给你演示一个互动动作！随时点下方按钮打开在线客服～";
       setText(line);
       setBubbleOpen(true);
       setSpeakSeq((n) => n + 1);
@@ -164,7 +175,15 @@ export function Live2DCompanion({
     setExprIndex(-1);
     setBadgeOverride("触碰互动");
     let line: string;
-    if (area === "Head") {
+    if (modelId === "maid") {
+      if (area === "Head") {
+        setMood("shy");
+        line = "……别、别突然摸我的头，发带会歪掉的！虽然你的订单我已经盯好了……";
+      } else {
+        setMood("alert");
+        line = "哈啊……请专心核对售后方案，不要乱戳女仆的围裙。有事点下方「找小拾聊天」。";
+      }
+    } else if (area === "Head") {
       setMood("shy");
       line = "哎呀～别戳头啦，发型会乱掉的！要查订单还是退货直接告诉我嘛～";
     } else {
@@ -256,19 +275,31 @@ export function Live2DCompanion({
               </div>
             )}
 
-            {/* Real WebGL Live2D Canvas */}
-            <div className="relative h-[286px] w-[252px]">
-              <Live2DCanvas
-                modelId={modelId}
-                mood={mood}
-                expressionOverride={exprOverride}
-                motionSeq={motionSeq}
-                speakSeq={speakSeq}
-                speakMs={speakMs}
-                onTapArea={handleTap}
-                onReady={(exprs) => setExpressions(exprs)}
-                className="h-full w-full"
-              />
+            {/* Real WebGL Virtual Agent Stage */}
+            <div className="relative h-[300px] w-[262px]">
+              {spec.engine === "webgl-rig" ? (
+                <SilverMaidCanvas
+                  mood={mood}
+                  expressionOverride={exprOverride}
+                  motionSeq={motionSeq}
+                  speakSeq={speakSeq}
+                  speakMs={speakMs}
+                  onTap={handleTap}
+                  onReady={(exprs) => setExpressions(exprs)}
+                />
+              ) : (
+                <Live2DCanvas
+                  modelId={modelId}
+                  mood={mood}
+                  expressionOverride={exprOverride}
+                  motionSeq={motionSeq}
+                  speakSeq={speakSeq}
+                  speakMs={speakMs}
+                  onTapArea={handleTap}
+                  onReady={(exprs) => setExpressions(exprs)}
+                  className="h-full w-full"
+                />
+              )}
             </div>
 
             {/* Sleek Glass Control Dock */}

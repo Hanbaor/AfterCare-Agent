@@ -1,11 +1,12 @@
 export type Live2DMood = "idle" | "rag" | "confirm" | "alert" | "done" | "shy";
 
-export type Live2DModelId = "haru" | "hiyori";
+export type Live2DModelId = "maid" | "haru" | "hiyori";
 
 export type Live2DModelSpec = {
   id: Live2DModelId;
   name: string;
   role: string;
+  engine: "webgl-rig" | "cubism";
   path: string;
   scale: number;
   position: [number, number];
@@ -15,10 +16,28 @@ export type Live2DModelSpec = {
 const BASE = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
 
 export const LIVE2D_MODELS: Record<Live2DModelId, Live2DModelSpec> = {
+  maid: {
+    id: "maid",
+    name: "白银女仆",
+    role: "专属售后女仆",
+    engine: "webgl-rig",
+    path: `${BASE}live2d/SilverMaid/base.png`,
+    scale: 1,
+    position: [0, 0],
+    expressions: {
+      idle: "冷静待机",
+      rag: "专注核验",
+      confirm: "专注核验",
+      alert: "叹气警报",
+      done: "满意微笑",
+      shy: "傲娇脸红",
+    },
+  },
   haru: {
     id: "haru",
     name: "小拾 · Haru",
     role: "首席售后顾问",
+    engine: "cubism",
     path: `${BASE}live2d/Haru/Haru.model3.json`,
     scale: 1.9,
     position: [0, -0.78],
@@ -35,6 +54,7 @@ export const LIVE2D_MODELS: Record<Live2DModelId, Live2DModelSpec> = {
     id: "hiyori",
     name: "小拾 · Hiyori",
     role: "元气商城助理",
+    engine: "cubism",
     path: `${BASE}live2d/Hiyori/Hiyori.model3.json`,
     scale: 1.85,
     position: [0, -0.72],
@@ -47,10 +67,10 @@ export const MOOD_META: Record<
   { badge: string; tone: string; defaultText: string }
 > = {
   idle: {
-    badge: "在线待机",
+    badge: "专属女仆待命",
     tone: "bg-success-soft text-success",
     defaultText:
-      "欢迎来到拾物商城～我是 Live2D 虚拟客服小拾，查订单、检索售后政策或办退货都可以直接找我哦！",
+      "欢迎回到拾物商城。我是专属白银女仆——查订单、核对政策或办理退货，直接吩咐我就好。",
   },
   rag: {
     badge: "政策检索中",

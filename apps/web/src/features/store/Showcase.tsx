@@ -67,8 +67,8 @@ export function Hero() {
             </span>
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted md:text-base">
-            右下角常驻真实 <b className="text-ink">Live2D 虚拟客服（Haru / Hiyori）</b>
-            ，支持鼠标眼神跟随、触碰互动与实时口型同步，并直接联动订单核验、混合政策 RAG 与可信确认状态机。
+            右下角常驻定制 <b className="text-ink">WebGL 虚拟客服（白银女仆 / Haru / Hiyori）</b>
+            ，支持鼠标银瞳跟随、高马尾物理摆动、触碰互动与实时口型同步，并直接联动订单核验、混合政策 RAG 与可信确认状态机。
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
