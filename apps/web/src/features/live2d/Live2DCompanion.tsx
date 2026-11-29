@@ -3,6 +3,7 @@ import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { Live2DCanvas } from "./Live2DCanvas";
 import { SilverMaidCanvas } from "./SilverMaidCanvas";
+import { MAID_ACTIONS } from "./maidSkeleton";
 import {
   LIVE2D_MODELS,
   MOOD_META,
@@ -34,6 +35,9 @@ export function Live2DCompanion({
     () => localStorage.getItem(COLLAPSED_KEY) === "1",
   );
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [viewMode, setViewMode] = useState<"full" | "half">("full");
+  const [actionIdx, setActionIdx] = useState(0);
+  const [showBones, setShowBones] = useState(false);
   const [mood, setMood] = useState<Live2DMood>("idle");
   const [badgeOverride, setBadgeOverride] = useState<string | undefined>();
   const [text, setText] = useState(MOOD_META.idle.defaultText);
@@ -276,11 +280,21 @@ export function Live2DCompanion({
             )}
 
             {/* Real WebGL Virtual Agent Stage */}
-            <div className="relative h-[300px] w-[262px]">
+            <div
+              className={cx(
+                "relative transition-all duration-300",
+                spec.engine === "webgl-rig" && viewMode === "full"
+                  ? "h-[388px] w-[274px]"
+                  : "h-[300px] w-[262px]",
+              )}
+            >
               {spec.engine === "webgl-rig" ? (
                 <SilverMaidCanvas
                   mood={mood}
                   expressionOverride={exprOverride}
+                  action={MAID_ACTIONS[actionIdx].id}
+                  viewMode={viewMode}
+                  showBones={showBones}
                   motionSeq={motionSeq}
                   speakSeq={speakSeq}
                   speakMs={speakMs}
@@ -302,8 +316,66 @@ export function Live2DCompanion({
               )}
             </div>
 
+            {/* Secondary Rig Controls for 22-Bone Full-Body SilverMaid */}
+            {spec.engine === "webgl-rig" && (
+              <div className="-mt-1 mb-1.5 flex w-full items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode((m) => (m === "full" ? "half" : "full"))}
+                  className="rounded-full border border-hairline bg-surface/95 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-ink shadow-xs backdrop-blur-md transition-colors hover:border-agent hover:text-agent-ink"
+                >
+                  {viewMode === "full" ? "切半身" : "看全身"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = (actionIdx + 1) % MAID_ACTIONS.length;
+                    setActionIdx(next);
+                    const act = MAID_ACTIONS[next];
+                    setBadgeOverride("动作 · " + act.label);
+                    if (act.id === "wave") {
+                      setMood("done");
+                      setExprIndex(-1);
+                    } else if (act.id === "bow") {
+                      setMood("confirm");
+                      setExprIndex(-1);
+                    } else if (act.id === "focus") {
+                      setMood("rag");
+                      setExprIndex(-1);
+                    } else {
+                      setMood("idle");
+                      setExprIndex(-1);
+                    }
+                    setMotionSeq((n) => n + 1);
+                  }}
+                  className="rounded-full border border-hairline bg-surface/95 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-ink shadow-xs backdrop-blur-md transition-colors hover:border-agent hover:text-agent-ink"
+                >
+                  动作：{MAID_ACTIONS[actionIdx].label}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBones((b) => !b)}
+                  aria-pressed={showBones}
+                  title="显示/隐藏 22 根实时关节骨骼"
+                  className={cx(
+                    "rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shadow-xs backdrop-blur-md transition-colors",
+                    showBones
+                      ? "border-agent bg-agent text-white"
+                      : "border-hairline bg-surface/95 text-ink-muted hover:border-agent hover:text-ink",
+                  )}
+                >
+                  22 骨骼
+                </button>
+              </div>
+            )}
+
             {/* Sleek Glass Control Dock */}
-            <div className="-mt-3 flex w-full items-center justify-between gap-1 rounded-2xl border border-hairline bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md">
+            <div
+              className={cx(
+                "flex w-full items-center justify-between gap-1 rounded-2xl border border-hairline bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md",
+                spec.engine !== "webgl-rig" && "-mt-3",
+              )}
+            >
               <button
                 type="button"
                 onClick={onContact}
