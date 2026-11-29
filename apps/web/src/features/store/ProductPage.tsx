@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import listening from "../../media/listening.webp";
 import material from "../../media/material.webp";
 import { type Basket } from "./Bag";
+import { navigateApp } from "../../lib/sandbox";
 import { money, type Api, type Contact, type Enquiry, type Me } from "../../lib/types";
 import { Art, captions, range } from "../../ui/Art";
 import ClickSpark from "../../ui/reactbits/ClickSpark";
@@ -95,7 +96,7 @@ export function ProductPage({
     }
     if (!v || !p) return;
     if (mode === "buy") {
-      location.assign(
+      navigateApp(
         "/checkout?" +
           new URLSearchParams({ sku: v.sku, quantity: String(qty) }),
       );

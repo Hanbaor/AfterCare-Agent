@@ -1,0 +1,235 @@
+import { useEffect, useState } from "react";
+import type { Api, Row } from "../../lib/types";
+import { Button } from "../../ui/Button";
+import { cardClass } from "../../ui/Card";
+import { cx } from "../../ui/cx";
+import { Icon } from "../../ui/Icon";
+import { ErrorState, LoadingState } from "../../ui/States";
+
+const STATE_META: Record<string, { label: string; tone: string }> = {
+  SUCCEEDED: { label: "已登记落库", tone: "bg-success text-white" },
+  WAITING_APPROVAL: { label: "待本人确认", tone: "bg-agent text-white" },
+  APPROVED: { label: "已批准待提交", tone: "bg-ink text-white" },
+  SUBMITTING: { label: "提交中", tone: "bg-warning text-white" },
+  UNKNOWN: { label: "回执未知", tone: "bg-warning text-white" },
+  NEEDS_REVIEW: { label: "需人工核对", tone: "bg-danger text-white" },
+  REJECTED: { label: "复核拒绝", tone: "bg-danger-soft text-danger" },
+  SUPERSEDED: { label: "已被替代", tone: "bg-surface-2 text-ink-muted" },
+  EXPIRED: { label: "已过期", tone: "bg-surface-2 text-ink-muted" },
+  CANCELLED: { label: "已撤销", tone: "bg-surface-2 text-ink-muted" },
+};
+
+export function Observability({ api }: { api: Api }) {
+  const [data, setData] = useState<Row | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      setData(await api("ops/metrics"));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  if (loading && !data) return <LoadingState>正在汇聚 PostgreSQL 实时运行指标…</LoadingState>;
+  if (error) return <ErrorState message={error} retry={() => void load()} />;
+  if (!data) return null;
+
+  const actionsTotal = Math.max(1, data.actions.total);
+  const byState: Record<string, number> = data.actions.by_state || {};
+  const maxToolMs = Math.max(
+    1,
+    ...(data.tools.by_tool || []).map((t: Row) => Number(t.p95_ms || t.avg_ms || 1)),
+  );
+  const budgetPct = Math.min(
+    100,
+    Math.round((data.budget.tokens / Math.max(1, data.budget.tokens_limit)) * 100),
+  );
+
+  return (
+    <div className="space-y-5 animate-rise">
+      <div className="grid gap-4 md:grid-cols-3">
+        <section className={cx(cardClass, "p-5")}>
+          <div className="flex items-center justify-between text-xs text-ink-muted">
+            <span>MCP 工具调用概览</span>
+            <Icon name="activity" className="size-4 text-agent" />
+          </div>
+          <p className="tabular mt-3 text-headline font-semibold">
+            {data.tools.total_calls}
+            <span className="ml-1.5 text-sm font-normal text-ink-muted">次</span>
+          </p>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+            <span>
+              成功率 <b className="tabular text-ink">{data.tools.success_rate}%</b>
+            </span>
+            <span>
+              均值 <b className="tabular text-ink">{data.tools.avg_ms} ms</b>
+            </span>
+            <span>
+              P95 <b className="tabular text-ink">{data.tools.p95_ms} ms</b>
+            </span>
+          </div>
+        </section>
+
+        <section className={cx(cardClass, "p-5")}>
+          <div className="flex items-center justify-between text-xs text-ink-muted">
+            <span>模型上下文裁剪收益</span>
+            <Icon name="layers" className="size-4 text-ink" />
+          </div>
+          <p className="tabular mt-3 text-headline font-semibold">
+            {data.context_pruning.saved_pct}%
+            <span className="ml-1.5 text-sm font-normal text-ink-muted">体积压缩</span>
+          </p>
+          <p className="tabular mt-3 text-xs text-ink-muted">
+            {data.context_pruning.decisions > 0
+              ? `单次决策 ${data.context_pruning.avg_raw_bytes.toLocaleString()}B → ${data.context_pruning.avg_pruned_bytes.toLocaleString()}B · 去重 ${data.context_pruning.deduplicated_results} 条工具结果`
+              : "尚无模型决策记录（启动真实模型对话后自动采集）"}
+          </p>
+        </section>
+
+        <section className={cx(cardClass, "p-5")}>
+          <div className="flex items-center justify-between text-xs text-ink-muted">
+            <span>共享模型预算账本</span>
+            <Icon name="shield" className="size-4 text-ink" />
+          </div>
+          <p className="tabular mt-3 text-headline font-semibold">
+            {data.budget.attempts}
+            <span className="text-sm font-normal text-ink-muted">
+              {" "}
+              / {data.budget.attempts_limit} 次
+            </span>
+          </p>
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-full rounded-full bg-ink" style={{ width: `${budgetPct}%` }} />
+          </div>
+          <p className="tabular mt-2 text-xs text-ink-muted">
+            Token {data.budget.tokens.toLocaleString()} /{" "}
+            {data.budget.tokens_limit.toLocaleString()} ·{" "}
+            {data.budget.cooling ? "冷却中" : "状态正常"}
+          </p>
+        </section>
+      </div>
+
+      <section className={cx(cardClass, "p-5 md:p-6")}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">PostgreSQL 行动账本状态分布</h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              当前激活商店 <b className="font-mono text-ink">{data.system.active_shop}</b> · 迁移版本{" "}
+              <b className="font-mono text-ink">{data.system.schema_revision || "—"}</b> · 政策条款{" "}
+              <b className="tabular text-ink">{data.system.policy_clauses}</b> 条 · 未决行动{" "}
+              <b className="tabular text-ink">{data.actions.unresolved}</b> 笔
+            </p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>
+            <Icon name="refresh" className="size-3.5" />
+            刷新指标
+          </Button>
+        </div>
+
+        <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-surface-2">
+          {Object.entries(byState).map(([st, count]) => (
+            <div
+              key={st}
+              title={`${st}: ${count}`}
+              className={cx(
+                "h-full transition-all duration-500",
+                st === "SUCCEEDED"
+                  ? "bg-success"
+                  : st === "WAITING_APPROVAL"
+                    ? "bg-agent"
+                    : st === "UNKNOWN" || st === "SUBMITTING"
+                      ? "bg-warning"
+                      : st === "NEEDS_REVIEW" || st === "REJECTED"
+                        ? "bg-danger"
+                        : "bg-ink-subtle",
+              )}
+              style={{ width: `${(count / actionsTotal) * 100}%` }}
+            />
+          ))}
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {Object.entries(byState).length ? (
+            Object.entries(byState)
+              .sort((a, b) => b[1] - a[1])
+              .map(([st, count]) => {
+                const meta = STATE_META[st] || {
+                  label: st,
+                  tone: "bg-surface-2 text-ink",
+                };
+                return (
+                  <span
+                    key={st}
+                    className="inline-flex items-center gap-2 rounded-full border border-hairline-soft bg-canvas px-3 py-1 text-xs"
+                  >
+                    <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-medium", meta.tone)}>
+                      {meta.label}
+                    </span>
+                    <span className="font-mono text-[11px] text-ink-muted">{st}</span>
+                    <b className="tabular text-ink">{count}</b>
+                  </span>
+                );
+              })
+          ) : (
+            <p className="text-sm text-ink-muted">暂无行动记录。</p>
+          )}
+        </div>
+      </section>
+
+      <section className={cx(cardClass, "p-5 md:p-6")}>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">MCP 工具延迟与成功率排行</h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              统计最近 1,000 条真实 MCP 工具调用事件的均值与 P95 耗时
+            </p>
+          </div>
+          <span className="text-xs text-ink-subtle">单位：ms</span>
+        </div>
+
+        {data.tools.by_tool.length ? (
+          <div className="mt-4 space-y-3">
+            {data.tools.by_tool.map((t: Row) => (
+              <div
+                key={t.name}
+                className="grid grid-cols-1 items-center gap-2 border-b border-hairline-soft pb-3 last:border-b-0 last:pb-0 md:grid-cols-[15rem_minmax(0,1fr)_11rem]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-xs font-medium text-ink">{t.name}</p>
+                  <p className="tabular text-[11px] text-ink-muted">
+                    {t.calls} 次 · 成功率 {t.success_rate}%
+                  </p>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                  <div
+                    className={cx(
+                      "h-full rounded-full",
+                      t.success_rate < 90 ? "bg-warning" : "bg-ink",
+                    )}
+                    style={{ width: `${Math.max(4, (t.avg_ms / maxToolMs) * 100)}%` }}
+                  />
+                </div>
+                <p className="tabular text-right text-xs text-ink-muted">
+                  均值 <b className="text-ink">{t.avg_ms} ms</b> · P95{" "}
+                  <b className="text-ink">{t.p95_ms} ms</b>
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-ink-muted">暂无 MCP 工具调用记录。</p>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -6,12 +6,13 @@ from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Query
 from fastapi.encoders import jsonable_encoder
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, model_validator
 from psycopg.types.json import Jsonb
 
-from . import actions, auth, service_cases, ticket_inbox
+from . import actions, auth, observability, policy, service_cases, ticket_inbox
 from .shopping import router as shopping_router
 from .attachments import router as attachments_router
 from .storefront import router as catalog_router
@@ -21,6 +22,21 @@ from .contracts import BusinessError, ReasonCode, StrictModel
 from .db import Scope, db, digest, emit, scope
 
 app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
+
+_CORS_ORIGINS = [
+    item.strip().rstrip("/")
+    for item in os.getenv("AFTERCARE_CORS_ORIGINS", "").split(",")
+    if item.strip()
+]
+if _CORS_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-CSRF", "X-AfterCare-Context", "X-File-Name"],
+        expose_headers=["X-AfterCare-Context"],
+    )
 
 
 app.include_router(catalog_router)
@@ -39,10 +55,11 @@ async def business(request, exc):
 @app.middleware("http")
 async def trusted_origin(req, next_handler):
     origin = req.headers.get("origin")
+    allowed_origins = {os.getenv("PUBLIC_ORIGIN", "http://localhost:8780").rstrip("/"), *_CORS_ORIGINS}
     if (
-        req.method not in ("GET", "HEAD")
+        req.method not in ("GET", "HEAD", "OPTIONS")
         and origin
-        and origin != os.getenv("PUBLIC_ORIGIN", "http://localhost:8780")
+        and origin.rstrip("/") not in allowed_origins
     ):
         return JSONResponse({"detail": "请求来源不匹配"}, status_code=403)
     response = await next_handler(req)
@@ -560,6 +577,77 @@ def events(
     return StreamingResponse(feed(), media_type="text/event-stream")
 
 
+def _run_privileged_helper(module: str, arg: str):
+    """Run isolated local demo/reconcile module without exposing merchant secrets to web."""
+    import subprocess
+    import sys
+
+    if os.getenv("LOCAL_SHOP_DEMO") != "1":
+        raise HTTPException(403, "仅本地演示模式启用该运维演练入口")
+    env = {k: v for k, v in os.environ.items() if k != "AFTERCARE_ROLE"}
+    proc = subprocess.run(
+        [sys.executable, "-m", module, arg],
+        check=False,
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if proc.returncode != 0:
+        raise HTTPException(
+            500, (proc.stderr or proc.stdout or "执行失败").strip()[-300:]
+        )
+    return json.loads(proc.stdout)
+
+
+@app.get("/api/policy-explorer")
+def policy_explorer(
+    q: str = Query(default="7天无理由退货", min_length=1, max_length=120),
+    shop: Literal["mall", "reference"] = "mall",
+    category: Literal["", "all", "*", "digital", "daily", "home"] = "",
+    limit: int = Query(default=5, ge=1, le=10),
+):
+    return policy.search_explained(shop, q, category=category or None, limit=limit)
+
+
+@app.get("/api/ops/metrics")
+def ops_metrics(u=Depends(operator)):
+    return observability.metrics()
+
+
+@app.get("/api/ops/actions")
+def ops_actions(
+    state: str = Query(default="ALL", max_length=32),
+    shop: Literal["ALL", "mall", "reference"] = "ALL",
+    limit: int = Query(default=40, ge=1, le=100),
+    u=Depends(operator),
+):
+    return observability.action_ledger(state=state, shop=shop, limit=limit)
+
+
+@app.get("/api/ops/traces/{chat}")
+def ops_trace(chat: UUID, u=Depends(operator)):
+    return observability.chat_trace(chat)
+
+
+@app.post("/api/ops/reconcile")
+async def ops_reconcile(u=Depends(operator)):
+    return await asyncio.to_thread(
+        _run_privileged_helper, "aftercare.observability", "reconcile"
+    )
+
+
+@app.post("/api/ops/recovery-lab/{scenario}")
+async def ops_recovery_lab(
+    scenario: Literal["receipt-loss", "tamper-guard", "concurrent-idempotency"],
+    u=Depends(operator),
+):
+    return await asyncio.to_thread(
+        _run_privileged_helper, "aftercare.recovery_lab", scenario
+    )
+
+
 @app.get("/api/ops/{tab}")
 def ops(tab: Literal["tickets", "events", "reports"], u=Depends(operator)):
     with db() as c:
@@ -591,6 +679,9 @@ dist = ROOT / "apps/web/dist"
 app.mount(
     "/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets"
 )
+app.mount(
+    "/live2d", StaticFiles(directory=dist / "live2d", check_dir=False), name="live2d"
+)
 
 
 @app.get("/")
@@ -603,6 +694,7 @@ app.mount(
 @app.get("/returns")
 @app.get("/service")
 @app.get("/support")
+@app.get("/policy")
 @app.get("/console")
 @app.get("/confirm/{ref}")
 def index(ref: str = ""):

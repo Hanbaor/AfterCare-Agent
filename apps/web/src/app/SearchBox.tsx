@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { apiUrl } from "../lib/endpoint";
+import { isSandbox, navigateApp } from "../lib/sandbox";
 import { money } from "../lib/types";
 import { Art } from "../ui/Art";
 import { cx } from "../ui/cx";
@@ -29,8 +31,10 @@ export function SearchBox() {
     setBusy(true);
     const timer = window.setTimeout(() => {
       fetch(
-        "/api/catalog/browse?" +
-          new URLSearchParams({ keyword, category: "全部", sort: "featured", page: "1" }),
+        apiUrl(
+          "/api/catalog/browse?" +
+            new URLSearchParams({ keyword, category: "全部", sort: "featured", page: "1" }),
+        ),
         { signal: abort.signal },
       )
         .then((r) => r.json())
@@ -64,7 +68,12 @@ export function SearchBox() {
       onSubmit={(event) => {
         if (cursor >= 0 && hits[cursor]) {
           event.preventDefault();
-          location.assign("/products/" + hits[cursor].id);
+          setOpen(false);
+          navigateApp("/products/" + hits[cursor].id);
+        } else if (isSandbox) {
+          event.preventDefault();
+          setOpen(false);
+          navigateApp(text.trim() ? "/?q=" + encodeURIComponent(text.trim()) : "/");
         }
       }}
     >

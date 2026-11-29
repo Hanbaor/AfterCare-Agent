@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { apiUrl, sseInit } from "../../lib/endpoint";
 import type { Api, Enquiry, Me, Row } from "../../lib/types";
 import { Art, range } from "../../ui/Art";
 import { Button, textLink } from "../../ui/Button";
@@ -208,7 +209,8 @@ export function Chat({
     }
     let live = true;
     const es = new EventSource(
-      "/api/chats/" + encodeURIComponent(chat) + "/events?stream=true",
+      apiUrl("/api/chats/" + encodeURIComponent(chat) + "/events?stream=true"),
+      sseInit(),
     );
     es.onopen = () => {
       if (live) Z(false);

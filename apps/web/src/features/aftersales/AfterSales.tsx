@@ -1,3 +1,4 @@
+import { getAppSearch } from "../../lib/sandbox";
 import type { Api, Contact, Me } from "../../lib/types";
 import { ReturnDetail } from "./ReturnDetail";
 import { ReturnRequest } from "./ReturnRequest";
@@ -12,7 +13,7 @@ export function AfterSales({
   me: Me;
   contact: Contact;
 }) {
-  const params = new URLSearchParams(location.search),
+  const params = new URLSearchParams(getAppSearch()),
     item = params.get("apply"),
     claim = params.get("application");
   if (item)

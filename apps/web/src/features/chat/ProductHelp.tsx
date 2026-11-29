@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { apiUrl } from "../../lib/endpoint";
 import { money, type Enquiry } from "../../lib/types";
 import { Art } from "../../ui/Art";
 import { Button } from "../../ui/Button";
@@ -33,7 +34,7 @@ export function ProductHelp({
     setText("");
     let a: string;
     try {
-      const r = await fetch("/api/catalog/" + context.productId);
+      const r = await fetch(apiUrl("/api/catalog/" + context.productId));
       if (!r.ok) throw Error();
       const product = await r.json();
       const variants: Variant[] = product.variants || [];
