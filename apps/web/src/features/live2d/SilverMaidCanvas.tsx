@@ -353,54 +353,82 @@ export function SilverMaidCanvas({
           gl.viewport(0, 0, canvas.width, canvas.height);
         };
 
+        const clipEyeSocket = (eye: typeof EYE_L) => {
+          const isLeft = eye === EYE_L;
+          const pts: [number, number][] = isLeft
+            ? [
+                [216, 350], [234, 344], [262, 346], [279, 355], [288, 366],
+                [277, 381], [253, 383], [229, 377], [217, 362],
+              ]
+            : [
+                [365, 366], [376, 355], [394, 346], [422, 344], [442, 350],
+                [438, 362], [426, 377], [402, 383], [378, 381],
+              ];
+          fctx.beginPath();
+          pts.forEach(([x, y], idx) => {
+            if (idx === 0) fctx.moveTo(x - FX0, y - FY0);
+            else fctx.lineTo(x - FX0, y - FY0);
+          });
+          fctx.closePath();
+          fctx.clip();
+        };
+
         const drawEyelid = (
           eye: typeof EYE_L,
           closeRatio: number,
-          happySmile: boolean,
+          softSmile: boolean,
         ) => {
-          if (closeRatio <= 0.01 && !happySmile) return;
           const x0 = eye.x0 - FX0;
           const x1 = eye.x1 - FX0;
           const topY = eye.topY - FY0;
           const botY = eye.botY - FY0;
           const midX = (x0 + x1) * 0.5;
 
-          if (happySmile) {
-            // Cover only the eye socket softly so bangs stay completely crisp
+          fctx.save();
+          clipEyeSocket(eye);
+
+          // Upper eyelid curtain (strictly inside sclera so original lashes & bangs stay 100% untouched)
+          if (closeRatio > 0.01) {
+            const lidY = topY + (botY - topY - 1) * closeRatio;
             fctx.fillStyle = "#faf1f3";
             fctx.beginPath();
-            fctx.ellipse(midX, (topY + botY) * 0.5 + 1, (x1 - x0) * 0.54, (botY - topY) * 0.58, 0, 0, Math.PI * 2);
+            fctx.moveTo(x0 - 4, topY - 8);
+            fctx.lineTo(x1 + 4, topY - 8);
+            fctx.lineTo(x1 + 4, lidY);
+            fctx.quadraticCurveTo(midX, lidY + 3.5 * closeRatio, x0 - 4, lidY);
+            fctx.closePath();
             fctx.fill();
-            // Delicate manga happy closed-eye arc with tapered lash flick
-            fctx.strokeStyle = "#1f191c";
-            fctx.lineWidth = 3.8;
+
+            fctx.strokeStyle = "#221b1e";
+            fctx.lineWidth = 2.6 + closeRatio * 1.1;
             fctx.lineCap = "round";
             fctx.beginPath();
-            fctx.moveTo(x0 + 5, botY - 12);
-            fctx.quadraticCurveTo(midX, topY + 6, x1 - 5, botY - 11);
+            fctx.moveTo(x0, lidY);
+            fctx.quadraticCurveTo(midX, lidY + (closeRatio > 0.65 ? 3 : -1.5), x1, lidY);
             fctx.stroke();
-            return;
           }
 
-          const lidY = topY + (botY - topY - 2) * closeRatio;
-          // Skin curtain sweeping down from upper lash
-          fctx.fillStyle = "#faf1f3";
-          fctx.beginPath();
-          fctx.moveTo(x0 - 3, topY - 6);
-          fctx.lineTo(x1 + 3, topY - 6);
-          fctx.lineTo(x1 + 3, lidY);
-          fctx.quadraticCurveTo(midX, lidY + 4 * closeRatio, x0 - 3, lidY);
-          fctx.closePath();
-          fctx.fill();
+          // Subtle anime lower-lid warm lift when satisfied/smiling (preserves original eyes completely)
+          if (softSmile && closeRatio < 0.75) {
+            const liftY = botY - 5.5;
+            fctx.fillStyle = "#faf1f3";
+            fctx.beginPath();
+            fctx.moveTo(x0 - 4, botY + 6);
+            fctx.lineTo(x0 - 4, liftY + 4);
+            fctx.quadraticCurveTo(midX, liftY - 2.5, x1 + 4, liftY + 4);
+            fctx.lineTo(x1 + 4, botY + 6);
+            fctx.closePath();
+            fctx.fill();
 
-          // Crisp moving upper eyelid lash line
-          fctx.strokeStyle = "#1b1619";
-          fctx.lineWidth = 3.2 + closeRatio * 1.4;
-          fctx.lineCap = "round";
-          fctx.beginPath();
-          fctx.moveTo(x0 + 1, lidY - 1);
-          fctx.quadraticCurveTo(midX, lidY + (closeRatio > 0.7 ? 3 : -2), x1 - 1, lidY);
-          fctx.stroke();
+            fctx.strokeStyle = "rgba(38, 28, 32, 0.75)";
+            fctx.lineWidth = 1.6;
+            fctx.beginPath();
+            fctx.moveTo(x0 + 8, liftY + 3.5);
+            fctx.quadraticCurveTo(midX, liftY - 2.2, x1 - 8, liftY + 3.5);
+            fctx.stroke();
+          }
+
+          fctx.restore();
         };
 
         const renderFace = (expr: string) => {
@@ -408,34 +436,44 @@ export function SilverMaidCanvas({
           // 1. Clean sclera + clean skin face base
           fctx.drawImage(baseImg, FX0, FY0, FW, FH, 0, 0, FW, FH);
 
-          const happyClosed = expr === "满意微笑";
-          const squint = expr === "叹气警报" ? 0.24 : expr === "专注核验" ? 0.1 : expr === "傲娇脸红" ? 0.14 : 0;
+          const softSmile = expr === "满意微笑";
+          const squint =
+            expr === "叹气警报"
+              ? 0.22
+              : expr === "专注核验"
+                ? 0.08
+                : expr === "傲娇脸红"
+                  ? 0.12
+                  : softSmile
+                    ? 0.1
+                    : 0;
           const effectiveBlink = Math.min(1, Math.max(blink, squint));
 
-          // 2. Original hand-drawn dragon-slit irises shifted by live mouse gaze
-          if (!happyClosed && effectiveBlink < 0.94) {
-            const gx = gazeX * 7.2;
-            const gy = gazeY * 3.4;
+          // 2. Original hand-drawn dragon-slit irises clipped cleanly inside each sclera
+          if (effectiveBlink < 0.96) {
+            const gx = gazeX * 7.0;
+            const gy = gazeY * 3.2;
             const scale = expr === "专注核验" ? 0.96 : 1.0;
             const drawIris = (img: HTMLImageElement, eye: typeof EYE_L) => {
+              fctx.save();
+              clipEyeSocket(eye);
               const iw = img.width * scale;
               const ih = img.height * scale;
               const dx = eye.cx - FX0 - iw * 0.5 + gx;
               const dy = eye.cy - FY0 - ih * 0.5 + gy;
               fctx.drawImage(img, dx, dy, iw, ih);
+              fctx.restore();
             };
             drawIris(irisL, EYE_L);
             drawIris(irisR, EYE_R);
           }
 
-          // 3. Smooth eyelid blinking / squint / happy smile
-          drawEyelid(EYE_L, effectiveBlink, happyClosed);
-          drawEyelid(EYE_R, effectiveBlink, happyClosed);
+          // 3. Smooth socket-clipped eyelid blinking / subtle smile lower-lid lift
+          drawEyelid(EYE_L, effectiveBlink, softSmile);
+          drawEyelid(EYE_R, effectiveBlink, softSmile);
 
-          // 4. Crisp original lashes & silver bangs frame cleanly ON TOP of irises
-          if (!happyClosed) {
-            fctx.drawImage(frameImg, 0, 0);
-          }
+          // 4. ALWAYS keep crisp original lashes, brows & silver bangs frame cleanly ON TOP
+          fctx.drawImage(frameImg, 0, 0);
 
           // 5. Soft anime cheek blush (shy / head-pat / happy)
           if (blushLevel > 0.02) {
