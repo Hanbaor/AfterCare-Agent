@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { apiCredentials, apiUrl } from "../../lib/endpoint";
 import { type Api, type Row } from "../../lib/types";
 import { Icon } from "../../ui/Icon";
 
@@ -36,9 +37,10 @@ export function Attachments({
         if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
           throw Error("请选择 JPG、PNG 或 WebP 图片。");
         const response = await fetch(
-          "/api/tickets/" + ticket + "/attachments",
+          apiUrl("/api/tickets/" + ticket + "/attachments"),
           {
             method: "POST",
+            credentials: apiCredentials(),
             headers: {
               "Content-Type": file.type,
               "X-CSRF": me.csrf,

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && VITE_DEMO_SANDBOX=1 vite build",
     "build:sandbox": "tsc --noEmit && VITE_DEMO_SANDBOX=1 VITE_BASE_PATH=/aftercare/ vite build --outDir dist-sandbox"
   },
   "dependencies": {

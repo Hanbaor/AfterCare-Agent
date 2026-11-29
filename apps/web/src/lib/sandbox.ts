@@ -8,7 +8,12 @@ const ROLE_EVENT = "aftercare-sandbox-role";
 
 function parseHashLocation(): { pathname: string; search: string } {
   const raw = location.hash.replace(/^#/, "");
-  if (!raw) return { pathname: "/", search: "" };
+  if (!raw) {
+    if (import.meta.env.BASE_URL === "/" && location.pathname && location.pathname !== "/") {
+      return { pathname: location.pathname, search: location.search };
+    }
+    return { pathname: "/", search: "" };
+  }
   const normalized = raw.startsWith("/") ? raw : "/" + raw;
   const idx = normalized.indexOf("?");
   if (idx === -1) return { pathname: normalized, search: "" };

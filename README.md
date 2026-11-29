@@ -112,7 +112,7 @@ uv run --locked aftercare down
 | 架构与源码导读 | [`docs/ENGINEERING.md`](docs/ENGINEERING.md) · [`docs/SPEC.md`](docs/SPEC.md) |
 | 核心设计深挖（面试向） | [`01 确认绑定`](docs/study/01-confirmation-binding.md) · [`02 提交与故障恢复`](docs/study/02-commit-and-recovery.md) · [`03 Agent 决策边界`](docs/study/03-agent-decision.md) |
 | 评测、验收与简历事实 | [`docs/EVALUATION.md`](docs/EVALUATION.md) · [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) · [`docs/RESUME.md`](docs/RESUME.md) |
-| 运维与演示复现 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) · [`docs/WSL_DEMO.md`](docs/WSL_DEMO.md) · [`artifacts/DEMO.md`](artifacts/DEMO.md) |
+| 运维与演示复现 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) · [`docs/CLOUDFLARE_DEPLOY.md`](docs/CLOUDFLARE_DEPLOY.md) · [`docs/WSL_DEMO.md`](docs/WSL_DEMO.md) · [`artifacts/DEMO.md`](artifacts/DEMO.md) |
 | 历史阶段报告归档 | [`docs/archive/README.md`](docs/archive/README.md) |
 
 演示订单、商品与评测任务均为合成数据。上游商城源码（`macrozheng/mall`）与第三方组件适用各自许可证，详见 [`docs/ENGINEERING.md`](docs/ENGINEERING.md#复用与来源)。

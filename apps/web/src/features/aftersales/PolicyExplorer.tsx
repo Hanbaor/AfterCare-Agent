@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { apiUrl } from "../../lib/endpoint";
 import { Button, LinkButton } from "../../ui/Button";
 import { cardClass } from "../../ui/Card";
 import { cx } from "../../ui/cx";
@@ -115,7 +116,7 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
         category: nextCategory,
         limit: "5",
       });
-      const r = await fetch("/api/policy-explorer?" + qs.toString());
+      const r = await fetch(apiUrl("/api/policy-explorer?" + qs.toString()));
       const body = await r.json();
       if (!r.ok) throw new Error(String(body.detail || "检索失败"));
       setData(body);

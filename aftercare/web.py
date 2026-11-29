@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, Query
 from fastapi.encoders import jsonable_encoder
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, model_validator
@@ -21,6 +22,21 @@ from .contracts import BusinessError, ReasonCode, StrictModel
 from .db import Scope, db, digest, emit, scope
 
 app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
+
+_CORS_ORIGINS = [
+    item.strip().rstrip("/")
+    for item in os.getenv("AFTERCARE_CORS_ORIGINS", "").split(",")
+    if item.strip()
+]
+if _CORS_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-CSRF", "X-AfterCare-Context", "X-File-Name"],
+        expose_headers=["X-AfterCare-Context"],
+    )
 
 
 app.include_router(catalog_router)
@@ -39,10 +55,11 @@ async def business(request, exc):
 @app.middleware("http")
 async def trusted_origin(req, next_handler):
     origin = req.headers.get("origin")
+    allowed_origins = {os.getenv("PUBLIC_ORIGIN", "http://localhost:8780").rstrip("/"), *_CORS_ORIGINS}
     if (
-        req.method not in ("GET", "HEAD")
+        req.method not in ("GET", "HEAD", "OPTIONS")
         and origin
-        and origin != os.getenv("PUBLIC_ORIGIN", "http://localhost:8780")
+        and origin.rstrip("/") not in allowed_origins
     ):
         return JSONResponse({"detail": "请求来源不匹配"}, status_code=403)
     response = await next_handler(req)

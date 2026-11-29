@@ -13,6 +13,7 @@ import { ProductHelp } from "../features/chat/ProductHelp";
 import { Console } from "../features/console/Console";
 import { Desk } from "../features/desk/Desk";
 import { Support } from "../features/support/Support";
+import { apiCredentials, apiUrl } from "../lib/endpoint";
 import {
   getAppPath,
   getAppSearch,
@@ -124,7 +125,7 @@ export function App() {
   const [experience, experienceTo] = useState(false);
   const [bagCount, countTo] = useState(0);
   useEffect(() => {
-    fetch("/api/shopping/experience")
+    fetch(apiUrl("/api/shopping/experience"), { credentials: apiCredentials() })
       .then((r) => r.json())
       .then((d) => experienceTo(d.enabled))
       .catch(() => {});
@@ -154,8 +155,9 @@ export function App() {
     const generation = epoch.current;
     if (me?.context_tag !== meRef.current?.context_tag)
       throw new Error("会话已切换");
-    const r = await fetch("/api/" + path, {
+    const r = await fetch(apiUrl("/api/" + path), {
       method: body === undefined ? "GET" : "POST",
+      credentials: apiCredentials(),
       headers: {
         "Content-Type": "application/json",
         "X-CSRF": me?.csrf ?? "",
@@ -181,7 +183,7 @@ export function App() {
     return d;
   };
   useEffect(() => {
-    fetch("/api/default-shop")
+    fetch(apiUrl("/api/default-shop"), { credentials: apiCredentials() })
       .then((r) => r.json())
       .then((r) => defaultTo(r.shop))
       .catch(() => {});
@@ -219,7 +221,10 @@ export function App() {
     }
     const generation = epoch.current;
     try {
-      const response = await fetch("/api/me", { cache: "no-store" });
+      const response = await fetch(apiUrl("/api/me"), {
+        cache: "no-store",
+        credentials: apiCredentials(),
+      });
       if (!response.ok && response.status !== 401)
         throw new Error("暂时无法核对登录状态，请刷新重试");
       const next: Me | null = response.ok ? await response.json() : null;

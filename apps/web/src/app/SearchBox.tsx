@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { apiUrl } from "../lib/endpoint";
 import { isSandbox, navigateApp } from "../lib/sandbox";
 import { money } from "../lib/types";
 import { Art } from "../ui/Art";
@@ -30,8 +31,10 @@ export function SearchBox() {
     setBusy(true);
     const timer = window.setTimeout(() => {
       fetch(
-        "/api/catalog/browse?" +
-          new URLSearchParams({ keyword, category: "全部", sort: "featured", page: "1" }),
+        apiUrl(
+          "/api/catalog/browse?" +
+            new URLSearchParams({ keyword, category: "全部", sort: "featured", page: "1" }),
+        ),
         { signal: abort.signal },
       )
         .then((r) => r.json())
