@@ -21,6 +21,11 @@ LoginName = Annotated[str, StringConstraints(min_length=4, max_length=40, patter
 StoreName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=64)]
 Contact = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
 Permission = Literal["catalog_read", "order_read", "return_prepare", "return_submit", "service_request", "cart_write"]
+REVOKED_SUBMISSION = {
+    "code": "MERCHANT_PERMISSION_DENIED",
+    "message": "店铺当前未授权 Agent 提交退货。你可以从买家售后入口重新申请。",
+    "next_step": "打开该商品的买家售后入口",
+}
 
 TOOL_PERMISSIONS = {
     "search_products": "catalog_read",
@@ -213,6 +218,17 @@ def update_agent(data: Grant, user: MerchantUser):
     ):
         raise HTTPException(422, "提交申请需要同时授权订单查询和生成退货方案")
     with db() as connection:
+        # Confirm and commit also lock the action before checking the store.
+        # A submitted or uncertain operation must retain its reconciliation key.
+        pending = []
+        if not data.enabled or "return_submit" not in grants:
+            pending = connection.execute(
+                """SELECT id FROM action WHERE merchant_store_id=(
+                       SELECT id FROM merchant_store WHERE owner=%s
+                   ) AND initiated_by_agent AND state IN ('WAITING_APPROVAL','APPROVED')
+                     AND expires>now() ORDER BY id FOR UPDATE""",
+                (user["owner"],),
+            ).fetchall()
         store = store_for(connection, user["owner"], lock=True)
         if store["status"] != "APPROVED" or not store["agent_requested_at"]:
             raise HTTPException(409, "请先申请开通 Agent")
@@ -223,8 +239,22 @@ def update_agent(data: Grant, user: MerchantUser):
             "WHERE id=%s RETURNING *",
             (data.enabled, sorted(grants), store["id"]),
         ).fetchone()
+        stopped = 0
+        if pending and store["agent_enabled"] and "return_submit" in store["permissions"]:
+            stopped = connection.execute(
+                """WITH stopped AS (
+                       UPDATE action SET state='REJECTED',last_error=%s
+                       WHERE id=ANY(%s::uuid[]) AND merchant_store_id=%s
+                       RETURNING id,owner,shop,state
+                   )
+                   INSERT INTO event(owner,shop,kind,body)
+                   SELECT owner,shop,'action',jsonb_build_object(
+                       'action_ref',id,'state',state,'application',NULL
+                   ) FROM stopped""",
+                (Jsonb(REVOKED_SUBMISSION), [action["id"] for action in pending], store["id"]),
+            ).rowcount
         record(connection, row, user["owner"], "AGENT_GRANTS_CHANGED", {
-            "enabled": data.enabled, "permissions": sorted(grants),
+            "enabled": data.enabled, "permissions": sorted(grants), "stopped_actions": stopped,
         })
     return row
 
@@ -286,6 +316,8 @@ def dialog_owners(s, category, arguments, connection):
 
 def return_store(s, item, connection):
     owners = dialog_owners(s, "return_prepare", {"order_item_ref": item}, connection)
+    if s.agent:
+        check_permissions(owners, "return_prepare")
     return owners[0]["id"] if owners else None
 
 
@@ -328,6 +360,10 @@ def require_tool(s, tool_name, arguments=None, connection=None):
     if tool_name == "get_order_service_status":
         values["whole_order"] = True
     owners = dialog_owners(s, category, values, connection)
+    check_permissions(owners, category)
+
+
+def check_permissions(owners, category):
     if any(not row["agent_enabled"] or category not in row["permissions"] for row in owners):
         raise BusinessError(
             "MERCHANT_PERMISSION_DENIED", "相关店铺未授权 Agent 执行此操作", "可指定商品或订单，或使用买家售后入口"

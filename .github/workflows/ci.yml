@@ -47,9 +47,15 @@ jobs:
               cursor.execute("SELECT count(*) FROM oms_order WHERE member_id=%s", (buyer["member"],))
               assert cursor.fetchone()[0] == 3
               cursor.execute("SELECT count(*) FROM oms_order_return_apply a JOIN oms_order o ON a.order_id=o.id WHERE o.member_id=%s", (buyer["member"],))
-              assert cursor.fetchone()[0] == 2
+              assert cursor.fetchone()[0] == 3
           print("Verified accounts, shops, orders and return receipts after restart")
           PY
+      - name: Release service processes before cache cleanup
+        if: always()
+        run: |
+          if [[ -f .runtime/worker.pid || -f .runtime/web.pid ]]; then
+            bash scripts/services.sh stop
+          fi
 
   python-unit-and-lint:
     name: Python Lint & Offline Unit Tests

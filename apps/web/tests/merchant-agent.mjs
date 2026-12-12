@@ -200,6 +200,8 @@ try {
   const draftTool = events.find(row => row.kind === "tool" && row.body.job_id === draftJob && row.body.name === "prepare_return_application");
   assert.equal(draftTool.body.result.ok, true);
   const draft = draftTool.body.result.data;
+  await confirmLink.click();
+  await expect(page.getByRole("button", { name: "确认并提交申请", exact: true })).toBeVisible();
   const merchant = await pageFor(a.ctx);
   await merchant.goto(root + "/merchant");
   const readOrders = merchant.getByRole("checkbox", { name: /查询订单/ });
@@ -214,7 +216,7 @@ try {
   await merchant.getByRole("checkbox", { name: /提交售后申请/ }).uncheck();
   await merchant.getByRole("button", { name: "保存授权", exact: true }).click();
   await expect(merchant.getByText("授权已更新", { exact: true })).toBeVisible();
-  await confirmLink.click();
+  assert.equal((await get(buyer, "confirm/" + draft.action_ref)).state, "REJECTED");
   await page.getByRole("button", { name: "确认并提交申请", exact: true }).click();
   await expect(page.getByRole("heading", { name: "店铺授权已变更", exact: true })).toBeVisible();
 
@@ -257,12 +259,13 @@ try {
     hash: preApproved.hash, version: preApproved.version, approve: true,
   })).state, "APPROVED");
   await setGrant(a, grants.slice(0, 2));
+  assert.equal((await get(buyer, "confirm/" + preApproved.action_ref)).state, "REJECTED");
+  await setGrant(a, grants);
   const notCommitted = await tool(buyer, "commit_return_application", { action_ref: preApproved.action_ref });
   assert.equal(notCommitted.state, "REJECTED");
   assert.ok(notCommitted.confirmed_at);
   assert.equal(notCommitted.last_error.code, "MERCHANT_PERMISSION_DENIED");
   assert.equal((await tool(buyer, "list_after_sales", { order_item_ref: otherItem })).applications.length, 0);
-  await setGrant(a, grants);
   const nextOrder = await buy(buyer, [a]);
   const nextItem = buyerLine(nextOrder, a).order_item_ref;
   const waiting = await issueAgentDraft(buyer, nextItem);
@@ -275,6 +278,22 @@ try {
   await post(buyer, "confirm/" + manual.action_ref, {
     hash: manual.hash, version: manual.version, approve: false,
   });
+  const delegated = await issueAgentDraft(buyer, nextItem);
+  await post(buyer, "confirm/" + delegated.action_ref, {
+    hash: delegated.hash, version: delegated.version, approve: true,
+  });
+  const submitted = await agentTool(buyer, "commit_return_application", { action_ref: delegated.action_ref });
+  assert.equal(submitted.data.state, "SUCCEEDED");
+  const application = submitted.data.application;
+  const review = { operation_id: randomUUID(), decision: "approve", buyer_note: "请携商品到服务台退货。" };
+  await post(b.ctx, "merchant/returns/" + application, review, 404);
+  await post(a.ctx, "merchant/returns/" + application, review);
+  await post(a.ctx, "merchant/returns/" + application, {
+    operation_id: randomUUID(), decision: "receive", buyer_note: "已收到商品。",
+  });
+  const completed = await agentTool(buyer, "get_after_sales_application", { application_ref: application });
+  assert.equal(completed.data.status, "处理完成");
+  assert.equal(completed.data.order_item_ref, nextItem);
   assert.deepEqual(errors, []);
   console.log("Verified buyer line scope with another seller's real return, merchant revocation before and after approval, fresh buyer self-service receipt, and independent Agent tracking.");
 } finally {

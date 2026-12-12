@@ -276,7 +276,7 @@ async def resume_action(ctx, st):
                 "WAITING_APPROVAL": "等待本人确认",
                 "CANCELLED": "草案已拒绝",
                 "EXPIRED": "方案已过期",
-                "REJECTED": "商品条件变化，提交被拒绝",
+                "REJECTED": "这份方案已停止办理",
                 "SUPERSEDED": "已被新方案替代",
                 "NEEDS_REVIEW": "需要人工核对",
             }

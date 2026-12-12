@@ -12,7 +12,7 @@ from . import service_cases
 from .review import needs_review
 from .contracts import BusinessError
 from .db import db, emit, ticket
-from .merchants import require_tool, return_store
+from .merchants import REVOKED_SUBMISSION, require_tool, return_store
 from .policy import RULES, search, context as policy_context, validate_sources
 
 UNRESOLVED = {"SUBMITTING", "UNKNOWN", "NEEDS_REVIEW"}
@@ -133,6 +133,8 @@ def decide(s, ref, version, h, approve):
         if r["hash"] != h or r["version"] != version:
             raise BusinessError("PROPOSAL_STALE", "方案已经更新")
         if r["state"] != "WAITING_APPROVAL":
+            if r["state"] == "REJECTED" and (r.get("last_error") or {}).get("code") == "MERCHANT_PERMISSION_DENIED":
+                return public(r)
             if r["state"] in ("APPROVED", "SUCCEEDED", "CANCELLED"):
                 return public(r)
             raise BusinessError(r["state"], "方案当前无法确认")
@@ -176,15 +178,10 @@ def reject_if_submit_permission_revoked(c, s, row):
     except BusinessError as exc:
         if exc.code != "MERCHANT_PERMISSION_DENIED":
             raise
-        error = {
-            "code": exc.code,
-            "message": "店铺当前未授权 Agent 提交退货。你可以从买家售后入口重新申请。",
-            "next_step": "打开该商品的买家售后入口",
-        }
         rejected = c.execute(
             """UPDATE action SET state='REJECTED',last_error=%s,lease=NULL
                WHERE id=%s RETURNING *""",
-            (Jsonb(error), row["id"]),
+            (Jsonb(REVOKED_SUBMISSION), row["id"]),
         ).fetchone()
         emit(c, s, "action", {"action_ref": str(row["id"]), "state": "REJECTED", "application": None})
         return public(rejected)
