@@ -96,12 +96,27 @@ async function commitManual(buyer, item) {
   assert.equal(receipt.state, "SUCCEEDED");
   return receipt;
 }
-async function issueAgentDraft(buyer, item) {
+async function agentTool(buyer, name, args) {
   const { owner } = await get(buyer, "me");
-  const code = "import asyncio,json,sys\nfrom aftercare.client import client\nasync def go():\n async with client(sys.argv[1], 'mall', agent=True) as sdk:\n  r=await sdk.call_tool('prepare_return_application', {'order_item_ref':sys.argv[2], 'reason_code':'UNWANTED','reason':sys.argv[3]})\n  print(json.dumps(r.structured_content))\nasyncio.run(go())";
-  const r = JSON.parse(execFileSync(".venv/bin/python", ["-c", code, owner, item, reason], {
+  const code = `
+import asyncio, json, sys
+from aftercare.client import client
+
+async def run():
+    async with client(sys.argv[1], "mall", agent=True) as sdk:
+        result = await sdk.call_tool(sys.argv[2], json.loads(sys.argv[3]))
+        print(json.dumps(result.structured_content))
+
+asyncio.run(run())
+`;
+  return JSON.parse(execFileSync(".venv/bin/python", ["-c", code, owner, name, JSON.stringify(args)], {
     cwd: "../..", encoding: "utf8", timeout: 25000,
   }));
+}
+async function issueAgentDraft(buyer, item) {
+  const r = await agentTool(buyer, "prepare_return_application", {
+    order_item_ref: item, reason_code: "UNWANTED", reason,
+  });
   assert.equal(r.ok, true, JSON.stringify(r.error));
   return r.data;
 }
@@ -140,16 +155,30 @@ try {
   assert.equal((await get(b.ctx, "merchant/store")).agent_enabled, false);
 
   const buyer = await context(true);
-  await post(buyer, "shopping/experience", {}, 200, false);
+  const credentials = { name: "buyer_" + nonce, password: randomBytes(24).toString("base64url") };
+  const page = await pageFor(buyer);
+  await page.goto(root + "/bag");
+  await page.getByRole("button", { name: "注册会员", exact: true }).click();
+  await page.getByLabel("账号", { exact: true }).fill(credentials.name);
+  await page.getByLabel("密码", { exact: true }).fill(credentials.password);
+  await page.getByRole("button", { name: "注册并登录", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "购物车还是空的" })).toBeVisible({ timeout: 20000 });
+  assert.equal((await get(buyer, "me")).owner, credentials.name);
   const order = await buy(buyer, [a, b]);
+  await post(buyer, "logout");
+  await post(buyer, "shopping/register", credentials, 409, false);
+  await get(buyer, "me", 401);
+  await post(buyer, "login", credentials, 200, false);
+  assert.equal((await get(buyer, "shopping/orders/" + order.order_ref)).order_sn, order.order_sn);
   const aItem = buyerLine(order, a).order_item_ref;
   const bItem = buyerLine(order, b).order_item_ref;
   const bClaim = await commitManual(buyer, bItem);
+  const blocked = await agentTool(buyer, "list_after_sales", { order_item_ref: bItem });
+  assert.equal(blocked.error.code, "MERCHANT_PERMISSION_DENIED");
   const foreignBuyer = await context();
   await post(foreignBuyer, "shopping/experience", {}, 200, false);
   await tool(foreignBuyer, "list_after_sales", { order_item_ref: aItem }, 409);
 
-  const page = await pageFor(buyer);
   await page.goto(root + "/orders?detail=" + order.order_ref);
   await expect(page.getByRole("heading", { name: "订单详情", exact: true })).toBeVisible();
   await page.getByRole("listitem").filter({ has: page.getByRole("link", { name: a.title, exact: true }) })
@@ -173,6 +202,15 @@ try {
   const draft = draftTool.body.result.data;
   const merchant = await pageFor(a.ctx);
   await merchant.goto(root + "/merchant");
+  const readOrders = merchant.getByRole("checkbox", { name: /查询订单/ });
+  const prepare = merchant.getByRole("checkbox", { name: /生成退货方案/ });
+  const submit = merchant.getByRole("checkbox", { name: /提交售后申请/ });
+  await readOrders.uncheck();
+  await expect(prepare).not.toBeChecked();
+  await expect(submit).not.toBeChecked();
+  await submit.check();
+  await expect(readOrders).toBeChecked();
+  await expect(prepare).toBeChecked();
   await merchant.getByRole("checkbox", { name: /提交售后申请/ }).uncheck();
   await merchant.getByRole("button", { name: "保存授权", exact: true }).click();
   await expect(merchant.getByText("授权已更新", { exact: true })).toBeVisible();

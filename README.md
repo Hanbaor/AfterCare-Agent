@@ -75,7 +75,7 @@ uv run --locked aftercare doctor
 uv run --locked aftercare verify --suite critical
 ```
 
-打开 [拾物商城](http://localhost:8780/) 并点击「会员登录 → 一键体验商城」即可使用独立体验账号；种子账号与操作员取用见 [`docs/WSL_DEMO.md`](docs/WSL_DEMO.md)。
+打开 [拾物商城](http://localhost:8780/) 后，点击「会员登录 → 注册会员」即可创建可重复登录的买家账号。使用本机体验环境时也可选择「一键体验商城」。种子账号与操作员取用见 [`docs/WSL_DEMO.md`](docs/WSL_DEMO.md)。
 
 在 [商家中心](http://localhost:8780/merchant) 提交入驻申请。操作员可为不同商家开通独立店铺，已有自营目录需要单独绑定。商家可建档商品、按规格维护售价和库存、查询本店订单、审核退货并确认收到退货，也可申请并调整售后 Agent 权限。买家可在售后详情查看处理进度和商家说明。公开型号、规格和图片出处保存在 [商品资料](data/catalog/marketplace_reference.json)，订单、价格、库存和结算用于演示。
 

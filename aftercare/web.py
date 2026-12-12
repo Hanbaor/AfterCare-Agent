@@ -73,14 +73,11 @@ def default_shop():
 
 @app.post("/api/login")
 def login(data: Login, request: Request, response: Response):
-    response.set_cookie(
-        "aftercare",
+    auth.set_session_cookie(
+        response,
         auth.login(
             data.name, data.password, data.shop, request.cookies.get("aftercare")
         ),
-        httponly=True,
-        samesite="strict",
-        max_age=28800,
     )
     return {"ok": True}
 

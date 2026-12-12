@@ -249,12 +249,12 @@ export function App() {
     path === "/support" ||
     path === "/console" ||
     !!confirmId;
-  async function signIn(values: Record<string, FormDataEntryValue>) {
+  async function signIn(values: Record<string, FormDataEntryValue>, register = false) {
     setBusy(true);
     authChanging.current = true;
     err("");
     try {
-      await api("login", values);
+      await api(register ? "shopping/register" : "login", values);
       const next = await api("me");
       epoch.current++;
       setMe(next);
@@ -297,6 +297,7 @@ export function App() {
       error={error}
       defaultShop={defaultShop}
       showExperience={experience && path !== "/console" && !confirmId}
+      allowRegistration={defaultShop === "mall" && path !== "/console" && path !== "/merchant" && !confirmId}
       onExperience={startExperience}
       onLogin={signIn}
     />

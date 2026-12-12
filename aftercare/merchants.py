@@ -116,13 +116,7 @@ def record(connection, store, actor, kind, details):
 def register(data: Register):
     password_hash = auth.hasher.hash(data.password)
     with db() as connection:
-        account = connection.execute(
-            "INSERT INTO account(name,password,role) VALUES (%s,%s,'merchant') "
-            "ON CONFLICT (name) DO NOTHING RETURNING name",
-            (data.username, password_hash),
-        ).fetchone()
-        if not account:
-            raise HTTPException(409, "该账号已被使用")
+        auth.register_account(connection, data.username, password_hash, "merchant")
         row = connection.execute(
             "INSERT INTO merchant_store(owner,name,contact_email) VALUES (%s,%s,%s) RETURNING id,status",
             (data.username, data.name, data.contact_email),

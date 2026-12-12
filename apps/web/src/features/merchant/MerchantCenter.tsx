@@ -15,6 +15,17 @@ const features = [
   ["cart_write", "协助修改购物车", "执行顾客已确认的加购操作"],
 ] as const;
 
+const returnSteps = ["order_read", "return_prepare", "return_submit"];
+
+function changeGrant(previous: string[], permission: string, checked: boolean) {
+  const step = returnSteps.indexOf(permission);
+  if (step < 0)
+    return checked ? [...previous, permission] : previous.filter((value) => value !== permission);
+  if (checked)
+    return [...new Set([...previous, ...returnSteps.slice(0, step + 1)])];
+  return previous.filter((value) => returnSteps.indexOf(value) < step);
+}
+
 const stateLabels: Record<string, string> = {
   PENDING: "待平台审核",
   APPROVED: "已开通",
@@ -211,14 +222,17 @@ function Workspace({ api }: { api: Api }) {
             event.preventDefault();
             void save("merchant/agent", { enabled, permissions: grants, version: shop.version }, "授权已更新");
           }}>
-            <label className="merchant-switch"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />启用售后 Agent</label>
-            <p>修改授权会影响下一次工具调用。提交售后前需顾客确认，退款由商城审核。</p>
+            <label className="merchant-switch"><input type="checkbox" checked={enabled} disabled={busy} onChange={(event) => setEnabled(event.target.checked)} />启用售后 Agent</label>
+            <p>生成方案需要查询订单，提交申请还需要生成方案。勾选或取消时会同步调整关联权限，保存后生效。</p>
+            <p>售后申请仍需顾客本人确认。撤回提交权限会停止尚未提交的委托。</p>
             <div className="merchant-permissions">{features.map(([key, title, desc]) => <label key={key}>
-              <input type="checkbox" checked={grants.includes(key)} onChange={(event) => {
-                setGrants((prev) => event.target.checked ? [...prev, key] : prev.filter((grant) => grant !== key));
+              <input type="checkbox" checked={grants.includes(key)} disabled={busy} onChange={(event) => {
+                const checked = event.target.checked;
+                setGrants((prev) => changeGrant(prev, key, checked));
               }} />
               <span><b>{title}</b><small>{desc}</small></span>
             </label>)}</div>
+            {enabled && !grants.length && <p className="merchant-error" role="status">当前未授予任何工具权限。</p>}
             <Button type="submit" disabled={busy}>保存授权</Button>
           </form>}
       </section>}

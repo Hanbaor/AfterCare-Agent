@@ -2,6 +2,7 @@
 
 from uuid import UUID, uuid4
 from typing import Literal, Annotated
+import hmac
 import os
 import secrets
 
@@ -14,7 +15,7 @@ from . import auth
 from .config import required
 from .contracts import StrictModel
 from .db import db, scope
-from .merchants import merchant_backend
+from .merchants import LoginName, merchant_backend
 from .product_images import cover_images
 from .storefront import sellers
 from .time_format import utc_text
@@ -157,45 +158,57 @@ def order_details(ref: int, s=Depends(shopper)):
     return merchant_backend("buyer", "buyer_order", {"member": s.member, "id": ref})
 
 
-def demo_enabled():
-    return os.getenv("LOCAL_SHOP_DEMO") == "1"
+class BuyerRegistration(StrictModel):
+    name: LoginName
+    password: str = Field(min_length=12, max_length=128)
+
+
+def register_buyer(name, password, request, response):
+    # A retry after a bridge timeout must locate the same mall member.
+    member_key = UUID(bytes=hmac.digest(
+        required("SHOPPING_KEY").encode(), ("buyer/" + name).encode(), "sha256"
+    )[:16])
+    password_hash = auth.hasher.hash(password)
+    with db() as connection:
+        auth.register_account(connection, name, password_hash, "customer")
+        member = merchant(f"guest/{member_key}", body={})["member"]
+        connection.execute("INSERT INTO binding VALUES (%s,'mall',%s)", (name, member))
+        token = auth.create_session(connection, name, "mall", request.cookies.get("aftercare"))
+    auth.set_session_cookie(response, token)
+    return {"ok": True}
+
+
+@router.post("/register", status_code=201)
+def register(data: BuyerRegistration, request: Request, response: Response):
+    from .doctor import active
+
+    if active() != "mall":
+        raise HTTPException(404, "当前商店暂未开放注册")
+    if request.headers.get("origin") != os.getenv("PUBLIC_ORIGIN", "http://localhost:8780"):
+        raise HTTPException(403, "请从商城页面注册")
+    return register_buyer(data.name, data.password, request, response)
+
+
+def demo_enabled(request):
+    return os.getenv("LOCAL_SHOP_DEMO") == "1" and request.url.hostname in {
+        "localhost", "127.0.0.1", "::1",
+    }
 
 
 @router.get("/experience")
-def experience():
-    return {"enabled": demo_enabled()}
+def experience(request: Request):
+    return {"enabled": demo_enabled(request)}
 
 
 @router.post("/experience")
 def start_experience(request: Request, response: Response):
-    if not demo_enabled() or request.url.hostname not in {
-        "localhost",
-        "127.0.0.1",
-        "::1",
-    }:
+    if not demo_enabled(request):
         raise HTTPException(404)
     if request.headers.get("origin") != os.getenv(
         "PUBLIC_ORIGIN", "http://localhost:8780"
     ):
         raise HTTPException(403, "请在本机商城页面进入体验。")
-    visitor = uuid4()
-    owner = "visitor-" + visitor.hex
-    password = secrets.token_urlsafe(32)
-    member = merchant(f"guest/{visitor}", body={})["member"]
-    with db() as c:
-        c.execute(
-            "INSERT INTO account VALUES (%s,%s,'customer',true)",
-            (owner, auth.hasher.hash(password)),
-        )
-        c.execute("INSERT INTO binding VALUES (%s,'mall',%s)", (owner, member))
-    response.set_cookie(
-        "aftercare",
-        auth.login(owner, password, "mall", request.cookies.get("aftercare")),
-        httponly=True,
-        samesite="strict",
-        max_age=28800,
-    )
-    return {"ok": True}
+    return register_buyer("visitor-" + uuid4().hex, secrets.token_urlsafe(32), request, response)
 
 
 @router.get("/orders")
