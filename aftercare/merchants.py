@@ -1,0 +1,467 @@
+"""Merchant onboarding and live, store-specific Agent authorization."""
+
+import json
+import os
+import subprocess
+import sys
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from psycopg.types.json import Jsonb
+from pydantic import Field, StringConstraints
+
+from . import auth
+from .config import ROOT
+from .contracts import BusinessError, StrictModel
+from .db import db
+
+router = APIRouter(prefix="/api/merchant")
+LoginName = Annotated[str, StringConstraints(min_length=4, max_length=40, pattern=r"^[a-z0-9_-]+$")]
+StoreName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=64)]
+Contact = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
+Permission = Literal["catalog_read", "order_read", "return_prepare", "return_submit", "service_request", "cart_write"]
+
+TOOL_PERMISSIONS = {
+    "search_products": "catalog_read",
+    "browse_shopping_ideas": "catalog_read",
+    "get_product": "catalog_read",
+    "compare_products": "catalog_read",
+    "search_orders": "order_read",
+    "get_order": "order_read",
+    "get_order_service_status": "order_read",
+    "get_cart": "order_read",
+    "search_after_sales_records": "order_read",
+    "list_after_sales": "order_read",
+    "get_after_sales_application": "order_read",
+    "get_action": "order_read",
+    "search_after_sales_policy": "return_prepare",
+    "check_return_eligibility": "return_prepare",
+    "prepare_return_application": "return_prepare",
+    "cancel_return_draft": "return_prepare",
+    "commit_return_application": "return_submit",
+    "create_handoff": "service_request",
+    "create_service_request": "service_request",
+    "search_service_requests": "service_request",
+    "list_service_requests": "service_request",
+    "get_service_request": "service_request",
+    "append_service_message": "service_request",
+    "get_cart_command": "cart_write",
+    "prepare_cart_addition": "cart_write",
+    "apply_cart_command": "cart_write",
+}
+
+
+class Register(StrictModel):
+    username: LoginName
+    password: str = Field(min_length=12, max_length=128)
+    name: StoreName
+    contact_email: Contact
+
+
+class Profile(StrictModel):
+    name: StoreName
+    contact_email: Contact
+    version: int = Field(ge=1)
+
+
+class Review(StrictModel):
+    decision: Literal["approve", "reject"]
+    shop: Literal["mall", "reference"] | None = None
+    note: str = Field(default="", max_length=500)
+    manages_legacy_catalog: bool = False
+
+
+class Grant(StrictModel):
+    enabled: bool
+    permissions: list[Permission] = Field(max_length=6)
+    version: int = Field(ge=1)
+
+
+SessionUser = Annotated[dict, Depends(auth.session)]
+
+
+def merchant(user: SessionUser):
+    if user["role"] != "merchant":
+        raise HTTPException(403, "请使用商家账号")
+    return user
+
+
+def reviewer(user: SessionUser):
+    if user["role"] != "operator":
+        raise HTTPException(403, "需要平台审核权限")
+    return user
+
+
+MerchantUser = Annotated[dict, Depends(merchant)]
+Reviewer = Annotated[dict, Depends(reviewer)]
+
+
+def store_for(connection, owner, lock=False):
+    sql = "SELECT * FROM merchant_store WHERE owner=%s"
+    row = connection.execute(sql + (" FOR UPDATE" if lock else ""), (owner,)).fetchone()
+    if not row:
+        raise HTTPException(404, "商家资料不存在")
+    return row
+
+
+def record(connection, store, actor, kind, details):
+    connection.execute(
+        "INSERT INTO merchant_audit(store_id,actor,kind,details) VALUES (%s,%s,%s,%s)",
+        (store["id"], actor, kind, Jsonb(details)),
+    )
+
+
+@router.post("/register", status_code=201)
+def register(data: Register):
+    password_hash = auth.hasher.hash(data.password)
+    with db() as connection:
+        account = connection.execute(
+            "INSERT INTO account(name,password,role) VALUES (%s,%s,'merchant') "
+            "ON CONFLICT (name) DO NOTHING RETURNING name",
+            (data.username, password_hash),
+        ).fetchone()
+        if not account:
+            raise HTTPException(409, "该账号已被使用")
+        row = connection.execute(
+            "INSERT INTO merchant_store(owner,name,contact_email) VALUES (%s,%s,%s) RETURNING id,status",
+            (data.username, data.name, data.contact_email),
+        ).fetchone()
+        record(connection, row, data.username, "REGISTERED", {})
+    return row
+
+
+@router.get("/store")
+def my_store(user: MerchantUser):
+    with db() as connection:
+        return store_for(connection, user["owner"])
+
+
+@router.post("/profile")
+def profile(data: Profile, user: MerchantUser):
+    with db() as connection:
+        store = store_for(connection, user["owner"], lock=True)
+        if store["version"] != data.version:
+            raise HTTPException(409, "资料已更新，请刷新后重试")
+        row = connection.execute(
+            "UPDATE merchant_store SET name=%s,contact_email=%s,version=version+1 "
+            "WHERE id=%s RETURNING *",
+            (data.name, data.contact_email, store["id"]),
+        ).fetchone()
+        record(connection, row, user["owner"], "PROFILE_UPDATED", {})
+    return row
+
+
+@router.get("/applications")
+def applications(user: Reviewer):
+    with db() as connection:
+        return connection.execute(
+            "SELECT id,owner,name,status,shop,note,created,manages_legacy_catalog FROM merchant_store "
+            "ORDER BY (status='PENDING') DESC, created DESC LIMIT 100"
+        ).fetchall()
+
+
+@router.post("/applications/{store_id}")
+def review(store_id: UUID, data: Review, user: Reviewer):
+    if (data.shop is None) != (data.decision == "reject"):
+        raise HTTPException(422, "通过时请选择已接入的商城，驳回时无需绑定")
+    if data.manages_legacy_catalog and data.shop != "mall":
+        raise HTTPException(422, "只有拾物商城可以分配现有自营目录")
+    with db() as connection:
+        # The reference connection and incumbent demo catalog each have one owner.
+        connection.execute("SELECT pg_advisory_xact_lock(19518074)")
+        row = connection.execute(
+            "SELECT id,status FROM merchant_store WHERE id=%s FOR UPDATE", (store_id,)
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "申请不存在")
+        if row["status"] != "PENDING":
+            raise HTTPException(409, "申请已经审核")
+        if data.shop and connection.execute(
+            """SELECT 1 FROM merchant_store WHERE shop=%s AND
+               (shop='reference' OR (manages_legacy_catalog AND %s))""",
+            (data.shop, data.manages_legacy_catalog),
+        ).fetchone():
+            raise HTTPException(409, "所选参考商店或自营目录已绑定到其他商家")
+        status = "APPROVED" if data.decision == "approve" else "REJECTED"
+        connection.execute(
+            """UPDATE merchant_store SET status=%s,shop=%s,note=%s,
+               manages_legacy_catalog=%s,version=version+1 WHERE id=%s""",
+            (status, data.shop, data.note, data.manages_legacy_catalog, store_id),
+        )
+        record(connection, row, user["owner"], status, {
+            "shop": data.shop, "manages_legacy_catalog": data.manages_legacy_catalog,
+        })
+    return {"status": status}
+
+
+@router.post("/agent/apply")
+def apply_agent(user: MerchantUser):
+    with db() as connection:
+        store = store_for(connection, user["owner"], lock=True)
+        if store["status"] != "APPROVED":
+            raise HTTPException(409, "店铺审核通过后可申请开通 Agent")
+        if store["agent_requested_at"]:
+            return store
+        row = connection.execute(
+            "UPDATE merchant_store SET agent_requested_at=now(),version=version+1 WHERE id=%s RETURNING *",
+            (store["id"],),
+        ).fetchone()
+        record(connection, row, user["owner"], "AGENT_REQUESTED", {})
+        return row
+
+
+@router.post("/agent")
+def update_agent(data: Grant, user: MerchantUser):
+    grants = set(data.permissions)
+    if ("return_prepare" in grants and "order_read" not in grants) or (
+        "return_submit" in grants and not {"order_read", "return_prepare"} <= grants
+    ):
+        raise HTTPException(422, "提交申请需要同时授权订单查询和生成退货方案")
+    with db() as connection:
+        store = store_for(connection, user["owner"], lock=True)
+        if store["status"] != "APPROVED" or not store["agent_requested_at"]:
+            raise HTTPException(409, "请先申请开通 Agent")
+        if store["version"] != data.version:
+            raise HTTPException(409, "权限已更新，请刷新后重试")
+        row = connection.execute(
+            "UPDATE merchant_store SET agent_enabled=%s,permissions=%s,version=version+1 "
+            "WHERE id=%s RETURNING *",
+            (data.enabled, sorted(grants), store["id"]),
+        ).fetchone()
+        record(connection, row, user["owner"], "AGENT_GRANTS_CHANGED", {
+            "enabled": data.enabled, "permissions": sorted(grants),
+        })
+    return row
+
+
+@router.get("/activity")
+def activity(user: MerchantUser):
+    with db() as connection:
+        store = store_for(connection, user["owner"])
+        audit = connection.execute(
+            "SELECT kind,details,created FROM merchant_audit WHERE store_id=%s ORDER BY id DESC LIMIT 30",
+            (store["id"],),
+        ).fetchall()
+        actions = connection.execute(
+            """SELECT id,state,application,created FROM action WHERE shop=%s
+               AND (merchant_store_id=%s OR (merchant_store_id IS NULL AND %s))
+               ORDER BY created DESC LIMIT 40""",
+            (store["shop"], store["id"], store["manages_legacy_catalog"] or store["shop"] == "reference"),
+        ).fetchall() if store["status"] == "APPROVED" else []
+        return {"audit": audit, "actions": actions}
+
+
+def dialog_owners(s, category, arguments, connection):
+    """Get the stores whose data a tool may use, including the historic demo catalog."""
+    if s.shop == "reference":
+        return connection.execute(
+            "SELECT id,agent_enabled,permissions FROM merchant_store WHERE shop='reference' AND status='APPROVED' FOR SHARE"
+        ).fetchall()
+    if not connection.execute(
+        "SELECT 1 FROM merchant_store WHERE shop='mall' AND status='APPROVED' LIMIT 1"
+    ).fetchone():
+        return []
+    match = {
+        "category": category,
+        "member": s.member,
+        "item": arguments.get("order_item_ref"),
+        "order": arguments.get("order_ref"),
+        "application": arguments.get("application_ref"),
+        "products": arguments.get("product_ids") or (
+            [arguments["product_id"]] if arguments.get("product_id") else None
+        ),
+        "skus": arguments.get("skus"),
+        "current_cart": arguments.get("current_cart", False),
+        "whole_order": arguments.get("whole_order", False),
+    }
+    try:
+        ids = merchant_backend("scope", "scope", match)["stores"]
+    except HTTPException as exc:
+        raise BusinessError("MERCHANT_SCOPE_UNAVAILABLE", "暂时无法核对商品所属店铺") from exc
+    mapped_ids = {store_id for store_id in ids if store_id is not None}
+    owners = connection.execute(
+        """SELECT id,agent_enabled,permissions FROM merchant_store WHERE shop='mall' AND status='APPROVED'
+           AND (id=ANY(%s::uuid[]) OR (manages_legacy_catalog AND %s)) ORDER BY id FOR SHARE""",
+        (sorted(mapped_ids), None in ids),
+    ).fetchall()
+    if not mapped_ids <= {str(owner["id"]) for owner in owners}:
+        raise BusinessError("MERCHANT_SCOPE_UNAVAILABLE", "相关商品的店铺暂不可用")
+    return owners
+
+
+def return_store(s, item, connection):
+    owners = dialog_owners(s, "return_prepare", {"order_item_ref": item}, connection)
+    return owners[0]["id"] if owners else None
+
+
+def require_tool(s, tool_name, arguments=None, connection=None):
+    if tool_name == "get_shop_capabilities":
+        return
+    if connection is None:
+        with db() as check:
+            return require_tool(s, tool_name, arguments, check)
+    values = dict(arguments or {})
+    category = TOOL_PERMISSIONS[tool_name]
+    if ref := values.get("action_ref") or values.get("case_ref"):
+        row = connection.execute(
+            "SELECT item FROM action WHERE id=%s AND owner=%s AND shop=%s AND member=%s",
+            (ref, s.owner, s.shop, s.member),
+        ).fetchone()
+        if row:
+            values["order_item_ref"] = row["item"]
+    if ref := values.get("ticket_ref"):
+        row = connection.execute(
+            "SELECT item FROM ticket WHERE id=%s AND owner=%s AND shop=%s",
+            (ref, s.owner, s.shop),
+        ).fetchone()
+        if row and row["item"]:
+            values["order_item_ref"] = row["item"]
+    if ref := values.get("command_ref"):
+        command = connection.execute(
+            "SELECT payload,receipt FROM cart_command WHERE id=%s AND owner=%s AND shop=%s",
+            (ref, s.owner, s.shop),
+        ).fetchone()
+        values["current_cart"] = True
+        if command:
+            receipt = command["receipt"] or {}
+            skus = {entry["sku"] for entry in receipt.get("changes", [])}
+            if sku := command["payload"].get("sku"):
+                skus.add(sku)
+            values["skus"] = sorted(skus)
+    if tool_name == "get_cart":
+        values["current_cart"] = True
+    if tool_name == "get_order_service_status":
+        values["whole_order"] = True
+    owners = dialog_owners(s, category, values, connection)
+    if any(not row["agent_enabled"] or category not in row["permissions"] for row in owners):
+        raise BusinessError(
+            "MERCHANT_PERMISSION_DENIED", "相关店铺未授权 Agent 执行此操作", "可指定商品或订单，或使用买家售后入口"
+        )
+
+
+class Inventory(StrictModel):
+    id: int = Field(gt=0)
+    sku: str = Field(min_length=1, max_length=64)
+    stock: int = Field(ge=0, le=100000)
+    published: bool
+    expected_stock: int = Field(ge=0)
+    expected_published: bool
+    price_cents: int | None = Field(default=None, gt=0, le=10000000)
+    expected_price_cents: int | None = Field(default=None, ge=0)
+
+
+class ProductDraft(StrictModel):
+    request_id: UUID
+    name: str = Field(min_length=2, max_length=100)
+    brand: str = Field(min_length=1, max_length=64)
+    category: Literal["数码配件", "日常随行", "居家用品"]
+    variant: str = Field(min_length=1, max_length=64)
+    price_cents: int = Field(gt=0, le=10000000)
+    stock: int = Field(ge=0, le=100000)
+
+
+class ProductVariant(StrictModel):
+    request_id: UUID
+    variant: str = Field(min_length=1, max_length=64)
+    price_cents: int = Field(gt=0, le=10000000)
+    stock: int = Field(ge=0, le=100000)
+
+
+class ReturnDecision(StrictModel):
+    operation_id: UUID
+    decision: Literal["approve", "reject", "receive"]
+    buyer_note: str = Field(default="", max_length=300)
+
+
+class OrderReady(StrictModel):
+    operation_id: UUID
+    buyer_note: str = Field(default="", max_length=300)
+
+
+def merchant_backend(owner, operation, data=None):
+    """Run only merchant catalog operations with the scoped mall credential."""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "aftercare.merchant_catalog", owner, operation],
+            env={**os.environ, "AFTERCARE_ROLE": "merchant_catalog"},
+            cwd=ROOT,
+            input=json.dumps(data or {}),
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            timeout=12,
+            check=True,
+        )
+        payload = json.loads(result.stdout)
+    except (subprocess.SubprocessError, ValueError) as exc:
+        raise HTTPException(503, "商城管理服务暂不可用") from exc
+    if payload.get("status"):
+        raise HTTPException(payload["status"], payload["detail"])
+    return payload
+
+
+@router.get("/catalog")
+def catalog_inventory(user: MerchantUser, page: Annotated[int, Query(ge=1, le=2000)] = 1):
+    return merchant_backend(user["owner"], "catalog", {"page": page})
+
+
+@router.get("/orders")
+def store_orders(user: MerchantUser, page: Annotated[int, Query(ge=1, le=2000)] = 1):
+    return merchant_backend(user["owner"], "orders", {"page": page})
+
+
+@router.get("/orders/{ref}")
+def store_order(ref: int, user: MerchantUser):
+    if not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本店的订单明细")
+    return merchant_backend(user["owner"], "order", {"id": ref})
+
+
+@router.post("/orders/{ref}/ready")
+def mark_order_ready(ref: int, data: OrderReady, user: MerchantUser):
+    if not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本店可备货的订单")
+    return merchant_backend(user["owner"], "order_ready", {"id": ref, **data.model_dump(mode="json")})
+
+
+@router.get("/returns")
+def return_queue(
+    user: MerchantUser,
+    status: Annotated[int | None, Query(ge=0, le=3)] = None,
+    keyword: Annotated[str, Query(max_length=80)] = "",
+    page: Annotated[int, Query(ge=1, le=2000)] = 1,
+):
+    return merchant_backend(user["owner"], "returns", {
+        "status": status, "keyword": keyword.strip(), "page": page,
+    })
+
+
+@router.post("/returns/{ref}")
+def decide_return(ref: int, data: ReturnDecision, user: MerchantUser):
+    if not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到售后申请")
+    if data.decision == "reject" and not data.buyer_note:
+        raise HTTPException(422, "请填写向买家说明的拒绝原因")
+    return merchant_backend(user["owner"], "return_decision", {"id": ref, **data.model_dump(mode="json")})
+
+
+@router.post("/catalog")
+def update_inventory(data: Inventory, user: MerchantUser):
+    if data.price_cents is not None and "expected_price_cents" not in data.model_fields_set:
+        raise HTTPException(422, "请核对当前售价后再保存")
+    return merchant_backend(user["owner"], "update", data.model_dump())
+
+
+@router.post("/products", status_code=201)
+def create_product(data: ProductDraft, user: MerchantUser):
+    return merchant_backend(user["owner"], "create", data.model_dump(mode="json"))
+
+
+@router.post("/products/{ref}/variants", status_code=201)
+def create_variant(ref: int, data: ProductVariant, user: MerchantUser):
+    if not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本店的商品")
+    return merchant_backend(user["owner"], "variant", {
+        "id": ref, **data.model_dump(mode="json"),
+    })

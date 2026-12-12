@@ -12,6 +12,7 @@ from . import service_cases
 from .review import needs_review
 from .contracts import BusinessError
 from .db import db, emit, ticket
+from .merchants import require_tool, return_store
 from .policy import RULES, search, context as policy_context, validate_sources
 
 UNRESOLVED = {"SUBMITTING", "UNKNOWN", "NEEDS_REVIEW"}
@@ -102,16 +103,25 @@ def prepare(s, intent):
         if prior:
             version = prior["version"] + 1
             if prior["state"] in ("WAITING_APPROVAL", "APPROVED"):
-                if prior["hash"] == h and prior["expires"] > datetime.now(timezone.utc):
+                replaces_agent_draft = (
+                    not s.agent and prior["initiated_by_agent"] and prior["state"] == "WAITING_APPROVAL"
+                )
+                if (
+                    not replaces_agent_draft
+                    and prior["hash"] == h
+                    and prior["expires"] > datetime.now(timezone.utc)
+                ):
                     return public(prior)
                 c.execute(
                     "UPDATE action SET state='SUPERSEDED' WHERE id=%s", (prior["id"],)
                 )
         ref = uuid4()
+        store_id = return_store(s, item, c)
         r = c.execute(
-            """INSERT INTO action(id,owner,shop,member,item,version,hash,proposal,state,expires)
-          VALUES(%s,%s,%s,%s,%s,%s,%s,%s,'WAITING_APPROVAL',now()+interval '15 minutes') RETURNING *""",
-            (ref, s.owner, s.shop, s.member, item, version, h, Jsonb(p)),
+            """INSERT INTO action(id,owner,shop,member,item,version,hash,proposal,
+                                  initiated_by_agent,merchant_store_id,state,expires)
+          VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'WAITING_APPROVAL',now()+interval '15 minutes') RETURNING *""",
+            (ref, s.owner, s.shop, s.member, item, version, h, Jsonb(p), s.agent, store_id),
         ).fetchone()
         emit(c, s, "proposal", {"action_ref": str(ref), "version": version})
         return public(r)
@@ -126,6 +136,9 @@ def decide(s, ref, version, h, approve):
             if r["state"] in ("APPROVED", "SUCCEEDED", "CANCELLED"):
                 return public(r)
             raise BusinessError(r["state"], "方案当前无法确认")
+        if approve and r["initiated_by_agent"]:
+            if rejected := reject_if_submit_permission_revoked(c, s, r):
+                return rejected
         state = "APPROVED" if approve else "CANCELLED"
         c.execute(
             "UPDATE action SET state=%s,approved_by=%s,approved_at=now(),approved_hash=%s,approved_version=%s WHERE id=%s",
@@ -155,6 +168,27 @@ def decide(s, ref, version, h, approve):
                     ),
                 )
         return public(owned(c, s, ref))
+
+
+def reject_if_submit_permission_revoked(c, s, row):
+    try:
+        require_tool(s, "commit_return_application", {"order_item_ref": row["item"]}, c)
+    except BusinessError as exc:
+        if exc.code != "MERCHANT_PERMISSION_DENIED":
+            raise
+        error = {
+            "code": exc.code,
+            "message": "店铺当前未授权 Agent 提交退货。你可以从买家售后入口重新申请。",
+            "next_step": "打开该商品的买家售后入口",
+        }
+        rejected = c.execute(
+            """UPDATE action SET state='REJECTED',last_error=%s,lease=NULL
+               WHERE id=%s RETURNING *""",
+            (Jsonb(error), row["id"]),
+        ).fetchone()
+        emit(c, s, "action", {"action_ref": str(row["id"]), "state": "REJECTED", "application": None})
+        return public(rejected)
+    return None
 
 
 def commit(s, ref):
@@ -190,6 +224,11 @@ def commit(s, ref):
             raise BusinessError("APPROVAL_REQUIRED", "批准记录与方案不一致")
         if previous == "APPROVED" and service_cases.review_hold(c, s, r["item"]):
             raise BusinessError("REVIEW_REQUIRED", "该商品需要人工核查，请查看服务记录")
+        requires_grant = s.agent or r["initiated_by_agent"]
+        grant_target = {"order_item_ref": r["item"]}
+        if previous == "APPROVED" and requires_grant:
+            if rejected := reject_if_submit_permission_revoked(c, s, r):
+                return rejected
         c.execute(
             "UPDATE action SET state='SUBMITTING',lease=now()+interval '30 seconds',attempts=attempts+1 WHERE id=%s",
             (ref,),
@@ -208,7 +247,12 @@ def commit(s, ref):
             # A missing operation can be an in-flight transaction. Revalidate before any
             # new send, retain UNKNOWN on disagreement, and keep checking the original key.
             validate_sources(s.shop, r["proposal"], shop.quote(r["item"]))
-            application = shop.submit(r)
+            if requires_grant:
+                with db() as c:
+                    require_tool(s, "commit_return_application", grant_target, c)
+                    application = shop.submit(r)
+            else:
+                application = shop.submit(r)
         proof = shop.application(application)
         if (
             str(proof["order_item_ref"]) != r["item"]

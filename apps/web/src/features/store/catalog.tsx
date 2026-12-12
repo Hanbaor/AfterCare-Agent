@@ -2,11 +2,20 @@ import { useEffect, useState } from "react";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 
+export type ProductImage = { id: string; url: string; thumbnail_url: string; width: number; height: number };
+
 export type Product = {
   id: number;
   name: string;
   category: string;
+  summary?: string | null;
   brand?: string;
+  source?: string | null;
+  market_source?: string | null;
+  image_source?: string | null;
+  image_url?: string | null;
+  images?: ProductImage[];
+  seller?: { id: string; name: string } | null;
   specifications?: { name: string; value: string }[];
   price_cents: number | null;
   variants?: {

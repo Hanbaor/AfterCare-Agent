@@ -69,8 +69,14 @@ def connect():
     )
 
 
+def install_merchant_schema(cursor):
+    for name in ("merchant-catalog.sql", "merchant-returns.sql", "merchant-pickup.sql"):
+        cursor.execute((ROOT / "integrations/mall" / name).read_text())
+
+
 def seed_mall():
     with connect() as c, c.cursor() as q:
+        install_merchant_schema(q)
         for i in range(1, 7):
             q.execute(
                 "INSERT INTO ums_member(id,username,status) VALUES(%s,%s,1) ON DUPLICATE KEY UPDATE id=id",
@@ -122,6 +128,9 @@ def seed_mall():
                 "UPDATE pms_sku_stock SET sp_data=%s WHERE id=%s AND (sp_data IS NULL OR sp_data='' OR sp_data='[]')",
                 (attributes(s // 2, s % 2), 82000 + s),
             )
+        from .public_catalog import install_demo_offers
+
+        install_demo_offers(q)
         for o in rows():
             q.execute(
                 "INSERT INTO oms_order(id,member_id,member_username,receiver_name,receiver_phone,order_sn,status,confirm_status,delete_status,create_time,receive_time) VALUES(%s,%s,%s,'演示收件人','00000000000',%s,%s,%s,0,%s,%s) ON DUPLICATE KEY UPDATE id=id",

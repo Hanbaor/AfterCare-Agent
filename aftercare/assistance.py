@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from . import catalog
 from .commerce import Shop
 from .contracts import BusinessError
-from .shopping import merchant
+from .shopping import merchant, pickup_summary
 
 
 def compare(s, product_ids):
@@ -124,7 +124,13 @@ def order_status(s, order_ref=None, order_item_ref=None):
         order_ref = Shop(s).quote(order_item_ref).order_ref
     order = Shop(s).order(order_ref)
     pickup = s.shop == "mall" and order["order_sn"].startswith("SW")
-    status = "待自提" if pickup and order["raw_status"] == 2 else order["status"]
+    status = order["status"]
+    if pickup and order["raw_status"] == 2:
+        try:
+            prep = pickup_summary(s.member, [order["order_ref"]]).get(order["order_ref"], {})
+        except HTTPException as exc:
+            raise BusinessError("ORDER_STATUS_UNAVAILABLE", "暂时无法核对店铺备货进度") from exc
+        status = "待自提" if prep.get("pickup_ready", True) else "备货中"
     return {
         "order_ref": order["order_ref"],
         "order_sn": order["order_sn"],
@@ -136,8 +142,11 @@ def order_status(s, order_ref=None, order_item_ref=None):
         "tracking_note": "这是本机模拟下单的自提订单，无快递轨迹。"
         if pickup
         else "当前连接器未接入快递轨迹，无法确认包裹位置或预计送达时间。",
-        "next_step": "可在订单页核对提货，确认操作仍由本人完成。"
-        if pickup and order["raw_status"] == 2
-        else "有异常可以联系人工核对。",
-        "url": "/orders?" + urlencode({"number": order["order_sn"]}),
+        "next_step": {
+            "待自提": "可在订单详情确认提货。",
+            "备货中": "等各店备货完成后，可在订单详情确认提货。",
+        }.get(status, "有异常可以联系人工核对。"),
+        "url": "/orders?" + urlencode(
+            {"detail": order["order_ref"]} if pickup else {"number": order["order_sn"]}
+        ),
     }

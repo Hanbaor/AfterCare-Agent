@@ -3,19 +3,10 @@ import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { AgentMark, BrandMark, Icon } from "../ui/Icon";
 import { SearchBox } from "./SearchBox";
-
-const navItem = cx(
-  "h-9 rounded-full px-3.5 text-sm whitespace-nowrap text-ink-muted transition-all duration-150",
-  "inline-flex items-center hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-card",
-);
+import "../styles/marketplace.css";
 
 export function SiteHeader({
-  me,
-  path,
-  bagCount,
-  onContact,
-  onLogin,
-  onLogout,
+  me, path, bagCount, onContact, onLogin, onLogout,
 }: {
   me: Me | null;
   path: string;
@@ -24,75 +15,46 @@ export function SiteHeader({
   onLogin: () => void;
   onLogout: () => void;
 }) {
-  const here = (p: string) => (path === p ? ("page" as const) : undefined);
+  const here = (href: string) => path === href ? ("page" as const) : undefined;
+  const buyer = !me || me.role === "customer";
+  const inMerchantCenter = path === "/merchant" || me?.role === "merchant";
   return (
-    <header className="mast sticky top-0 z-40 border-b border-hairline-soft/90 bg-canvas/90 backdrop-blur-md">
-      <div className="page-container flex h-16 items-center gap-3 md:gap-5">
-        <a href="/" className="brand flex shrink-0 items-center gap-2.5" aria-label="拾物商城首页">
-          <BrandMark />
-          <span className="wordmark hidden text-base font-semibold sm:inline">
-            拾物<span className="ml-1.5 text-xs font-normal tracking-wider text-ink-subtle">SHIWU</span>
-          </span>
-        </a>
-        <nav aria-label="商城导航" className="hidden items-center gap-1 md:flex">
-          <a className={navItem} href="/" aria-current={here("/")}>
-            逛商城
-          </a>
-          <a className={navItem} href="/orders" aria-current={here("/orders")}>
-            我的订单
-          </a>
-          <a className={navItem} href="/policy" aria-current={here("/policy")}>
-            政策检索
-          </a>
-          <a className={navItem} href="/support" aria-current={here("/support")}>
-            客户服务
-          </a>
-          {me?.role === "operator" ? (
-            <a className={navItem} href="/console" aria-current={here("/console")}>
-              客服控制台
-            </a>
-          ) : (
-            <button className={navItem} onClick={onContact}>
-              联系客服
-            </button>
-          )}
-        </nav>
-        <div className="account ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 md:flex-none">
-          <SearchBox />
-          {me ? (
-            <>
-              <span className="hidden max-w-24 truncate text-sm text-ink-muted lg:inline">
-                {me.owner.startsWith("visitor-") ? "体验会员" : me.owner}
-              </span>
-              <Button variant="ghost" size="sm" className="max-md:hidden" onClick={onLogout}>
-                退出
-              </Button>
-            </>
-          ) : (
-            <Button size="sm" onClick={onLogin}>
-              会员登录
-            </Button>
-          )}
-          {(!me || (me.shop === "mall" && me.role === "customer")) && (
-            <a
-              href="/bag"
-              className="bag-link relative hidden size-9 place-items-center rounded-md text-ink transition-colors hover:bg-surface-2 md:grid"
-              aria-label={"购物车 " + bagCount + " 件"}
-            >
+    <header className="market-header">
+      <div className="market-top">
+        <div className="page-container">
+          <span>商城体验站</span>
+          <nav className="market-top-links" aria-label="账户与服务">
+            <a href="/merchant" aria-current={here("/merchant")}>商家中心</a>
+            {me?.role === "operator" && <a href="/console" aria-current={here("/console")}>客服控制台</a>}
+            {buyer && <a href="/orders">我的订单</a>}
+            {buyer && <button type="button" onClick={onContact}>帮助与客服</button>}
+          </nav>
+        </div>
+      </div>
+      <div className={cx("market-main page-container", inMerchantCenter && "market-main-merchant")}>
+        <a href={inMerchantCenter ? "/merchant" : "/"} className="market-brand"><BrandMark /><span>{inMerchantCenter ? "拾物商家中心" : "拾物商城"}</span></a>
+        {!inMerchantCenter && <SearchBox />}
+        <div className="market-account">
+          {me ? <>
+            <span className="hidden max-w-24 truncate text-sm text-ink-muted sm:inline">{me.owner.startsWith("visitor-") ? "体验会员" : me.owner}</span>
+            <Button variant="ghost" size="sm" onClick={onLogout}>退出</Button>
+          </> : <Button size="sm" onClick={onLogin}>会员登录</Button>}
+          {!inMerchantCenter && (!me || me.role === "customer" && me.shop === "mall") && (
+            <a href="/bag" className="relative grid size-9 place-items-center rounded text-ink hover:bg-canvas" aria-label={"购物车 " + bagCount + " 件"}>
               <Icon name="bag" />
-              <span className="sr-only">购物车</span>
-              {bagCount > 0 && (
-                <b
-                  key={bagCount}
-                  className="tabular absolute -top-0.5 -right-0.5 grid h-4 min-w-4 animate-pop place-items-center rounded-full bg-agent px-1 text-[10px] font-semibold text-white"
-                >
-                  {bagCount}
-                </b>
-              )}
+              {bagCount > 0 && <b className="absolute top-0 right-0 grid min-w-4 place-items-center rounded-full bg-agent px-1 text-[10px] text-white">{bagCount}</b>}
             </a>
           )}
         </div>
       </div>
+      {!inMerchantCenter && <nav className="market-departments page-container" aria-label="商城导航">
+        <a href="/" aria-current={here("/")}>商城首页</a>
+        <a href="/categories" aria-current={here("/categories")}>全部商品</a>
+        <a href="/categories?category=%E6%95%B0%E7%A0%81%E9%85%8D%E4%BB%B6">数码配件</a>
+        <a href="/categories?category=%E6%97%A5%E5%B8%B8%E9%9A%8F%E8%A1%8C">日常随行</a>
+        <a href="/categories?category=%E5%B1%85%E5%AE%B6%E7%94%A8%E5%93%81">居家用品</a>
+        <a href="/policy" aria-current={here("/policy")}>售后政策</a>
+      </nav>}
     </header>
   );
 }

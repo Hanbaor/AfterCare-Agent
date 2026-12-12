@@ -1,4 +1,6 @@
+import { useState } from "react";
 import catalog from "../media/collection.webp";
+import smartBand from "../media/xiaomi-smart-band-10.jpg";
 import { cx } from "./cx";
 
 export const range = [
@@ -30,16 +32,32 @@ export const captions = [
   "柔软织物 · 日常家居",
 ];
 
-/** One tile of the 4×3 product sprite; the parent decides the size through className. */
+/** Show the product photo when available, with the demo catalog art as a fallback. */
 export function Art({
   name,
+  src,
+  eager = false,
   className,
 }: {
   name: string;
+  src?: string | null;
+  eager?: boolean;
   className?: string;
 }) {
-  const i = name.includes("耳机")
+  const [failed, setFailed] = useState<string>();
+  const rounded = !/rounded-/.test(className ?? "") && "rounded-md";
+  const reference = !src && name.includes("小米手环 10");
+  const photo = reference ? smartBand : src;
+  if (photo && failed !== photo) {
+    return <img src={photo} alt="" loading={eager ? "eager" : "lazy"} decoding="async"
+      onError={() => setFailed(photo)}
+      className={cx("product-art aspect-square w-full",
+        reference ? "market-band-photo object-cover" : "bg-surface-2 object-contain", rounded, className)} />;
+  }
+  const i = photo ? -1 : name.includes("耳机")
     ? 0
+    : name.includes("双肩包") ? range.indexOf("书包")
+    : name.includes("蓝牙键盘") ? range.indexOf("机械键盘")
     : range.findIndex((family) => name.includes(family));
   if (i < 0)
     return (
@@ -47,11 +65,11 @@ export function Art({
         aria-hidden="true"
         className={cx(
           "product-art grid aspect-square place-items-center bg-surface-2 text-xs text-ink-muted",
-          !/rounded-/.test(className ?? "") && "rounded-md",
+          rounded,
           className,
         )}
       >
-        拾物
+        暂无图片
       </div>
     );
   return (
@@ -59,7 +77,7 @@ export function Art({
       aria-hidden="true"
       className={cx(
         "product-art photo-art aspect-square bg-inverse bg-no-repeat",
-        !/rounded-/.test(className ?? "") && "rounded-md",
+        rounded,
         className,
       )}
       style={{

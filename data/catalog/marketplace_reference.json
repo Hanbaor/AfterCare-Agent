@@ -1,0 +1,182 @@
+[
+  {
+    "id": 84200,
+    "name": "REDMI Buds 6 Pro 真无线耳机",
+    "brand": "REDMI",
+    "category": "数码配件",
+    "model": "Buds 6 Pro",
+    "price_cents": 36900,
+    "stock": 46,
+    "source": "https://www.mi.com/global/product/redmi-buds-6-pro/specs/",
+    "specifications": [
+      {
+        "name": "连接方式",
+        "value": "Bluetooth 5.3"
+      }
+    ]
+  },
+  {
+    "id": 84201,
+    "name": "罗技 Signature M650 无线鼠标",
+    "brand": "罗技",
+    "category": "数码配件",
+    "model": "M650",
+    "price_cents": 19900,
+    "stock": 71,
+    "source": "https://www.logitech.com/zh-cn/shop/p/m650-signature-wireless-mouse.910-006391",
+    "specifications": [
+      {
+        "name": "滚轮",
+        "value": "SmartWheel"
+      },
+      {
+        "name": "尺寸选择",
+        "value": "M650 中型、M650 L 大型"
+      }
+    ]
+  },
+  {
+    "id": 84202,
+    "name": "小米 67W GaN 三口充电器",
+    "brand": "小米",
+    "category": "数码配件",
+    "model": "67W GaN 2C1A",
+    "price_cents": 12900,
+    "stock": 38,
+    "source": "https://www.mi.com/global/product/xiaomi-67w-gan-charger-2c1a/",
+    "market_source": "https://item.m.jd.com/ware/view.action?wareId=100043006702",
+    "specifications": [
+      {
+        "name": "接口",
+        "value": "2 × USB-C + 1 × USB-A"
+      },
+      {
+        "name": "USB-C 单口最高输出",
+        "value": "67 W"
+      }
+    ]
+  },
+  {
+    "id": 84203,
+    "name": "米家 LED 智能台灯 1S",
+    "brand": "米家",
+    "category": "居家用品",
+    "model": "台灯 1S",
+    "price_cents": 15900,
+    "stock": 24,
+    "source": "https://www.mi.com/mjsmartlamp-1s/specs",
+    "specifications": [
+      {
+        "name": "额定功率",
+        "value": "9 W"
+      },
+      {
+        "name": "亮度调节范围",
+        "value": "1%–100%"
+      }
+    ]
+  },
+  {
+    "id": 84204,
+    "name": "JBL Flip 6 便携音箱",
+    "brand": "JBL",
+    "category": "日常随行",
+    "model": "Flip 6",
+    "price_cents": 69900,
+    "stock": 15,
+    "source": "https://www.jbl.com/FLIP-6-.html",
+    "specifications": [
+      {
+        "name": "防尘防水等级",
+        "value": "IP67"
+      },
+      {
+        "name": "标称播放时间",
+        "value": "最长 12 小时（取决于使用条件）"
+      }
+    ]
+  },
+  {
+    "id": 84205,
+    "name": "小米手环 10 NFC 版",
+    "brand": "小米",
+    "category": "日常随行",
+    "model": "Xiaomi Smart Band 10 NFC",
+    "price_cents": 31900,
+    "stock": 53,
+    "source": "https://www.mi.com/tw/product/xiaomi-smart-band-10/",
+    "market_source": "https://www.mi.com/shop/buy/detail?product_id=1230802416",
+    "image_source": "https://commons.wikimedia.org/wiki/File:SmartBandX.jpg",
+    "image_license": "CC0-1.0",
+    "image_author": "עמית לונן",
+    "specifications": [
+      {
+        "name": "屏幕",
+        "value": "1.72 英寸 AMOLED"
+      },
+      {
+        "name": "版本",
+        "value": "NFC 版"
+      }
+    ]
+  },
+  {
+    "id": 84190,
+    "name": "膳魔师 JNL-506 不锈钢保温杯",
+    "brand": "膳魔师",
+    "category": "日常随行",
+    "model": "JNL-506",
+    "price_cents": 22900,
+    "stock": 33,
+    "source": "https://www.thermos.com.tw/product/product.aspx?Cate=A0002&Item=2695",
+    "market_source": "https://m.wandougongzhu.cn/product/257193.html",
+    "specifications": [
+      {"name": "容量", "value": "500 mL"},
+      {"name": "杯身材质", "value": "双层 SUS304 不锈钢"},
+      {"name": "重量", "value": "约 210 g"}
+    ]
+  },
+  {
+    "id": 84191,
+    "name": "米家商务双肩包",
+    "brand": "米家",
+    "category": "日常随行",
+    "model": "商务双肩包",
+    "price_cents": 24900,
+    "stock": 22,
+    "source": "https://www.mi.com/shop/buy/detail?product_id=1230802205",
+    "specifications": [
+      {"name": "电脑夹层", "value": "可装 15.6 英寸电脑"},
+      {"name": "面料", "value": "防泼水"}
+    ]
+  },
+  {
+    "id": 84192,
+    "name": "罗技 Pebble Keys 2 K380s 蓝牙键盘",
+    "brand": "罗技",
+    "category": "数码配件",
+    "model": "K380s",
+    "price_cents": 27900,
+    "stock": 42,
+    "source": "https://www.logitech.com/zh-cn/shop/p/pebble-keys-2.920-011535",
+    "specifications": [
+      {"name": "连接方式", "value": "蓝牙"},
+      {"name": "功能", "value": "支持自定义按键"}
+    ]
+  },
+  {
+    "id": 84193,
+    "name": "JBL Go 4 便携音箱",
+    "brand": "JBL",
+    "category": "数码配件",
+    "model": "Go 4",
+    "price_cents": 28900,
+    "stock": 35,
+    "source": "https://global.jbl.com/bluetooth-speakers/GO-4.html",
+    "market_source": "https://dir.jd.com/wiki/jd-geo-detail-jbl-go4-v1-eyh2y5",
+    "specifications": [
+      {"name": "防尘防水等级", "value": "IP67"},
+      {"name": "标称播放时间", "value": "最长 7 小时（标准模式）"}
+    ]
+  }
+]

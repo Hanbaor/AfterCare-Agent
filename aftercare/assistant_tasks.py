@@ -138,8 +138,9 @@ async def handoff(job, st, s, selected, read_tool):
         value = await read_tool("get_order_service_status", order_args)
         fresh["get_order_service_status"] = value
         if value.get("ok") and re.search(r"退|售后", text):
+            return_scope = {"order_ref": value["data"]["order_ref"]} if mentioned else order_args
             fresh["list_after_sales"] = await read_tool(
-                "list_after_sales", {"order_ref": value["data"]["order_ref"]}
+                "list_after_sales", return_scope
             )
     elif "购物车" in text:
         fresh["get_cart"] = await read_tool("get_cart", {})

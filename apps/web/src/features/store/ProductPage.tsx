@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import listening from "../../media/listening.webp";
 import material from "../../media/material.webp";
-import { type Basket } from "./Bag";
+import type { Basket } from "./Bag";
+import { QuantityStepper } from "./QuantityStepper";
 import { money, type Api, type Contact, type Enquiry, type Me } from "../../lib/types";
 import { Art, captions, range } from "../../ui/Art";
 import ClickSpark from "../../ui/reactbits/ClickSpark";
 import { toast } from "../../ui/Toast";
-import { rememberProduct, RecentlyViewed } from "./Showcase";
+import { rememberProduct, RecentlyViewed } from "./RecentlyViewed";
 import { Button, textLink } from "../../ui/Button";
 import { Disclosure } from "../../ui/Card";
 import { cx } from "../../ui/cx";
@@ -14,42 +15,71 @@ import { labelClass } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { CatalogState, useCatalog, type Product } from "./catalog";
 
-export function QuantityStepper({
-  value,
-  onChange,
-  max,
-  decreaseLabel = "减少数量",
-  increaseLabel = "增加数量",
-  disabled,
-}: {
-  value: number;
-  onChange: (next: number) => void;
-  max: number;
-  decreaseLabel?: string;
-  increaseLabel?: string;
-  disabled?: boolean;
-}) {
-  const step =
-    "grid size-9 place-items-center text-ink-muted transition-colors hover:text-ink disabled:opacity-30";
+function ProductGallery({ product }: { product: Product }) {
+  const [selected, select] = useState(0);
+  const photos = product.images?.length
+    ? product.images.map((image, index) => ({
+        ...image, label: index ? `商品图 ${index + 1}` : "商品主图", caption: "商家提供",
+        ratio: Math.max(1, Math.min(2, image.width / image.height)),
+      }))
+    : [
+        {
+          id: "main", label: "商品主图", url: undefined, thumbnail_url: undefined,
+          caption: product.image_source ? "同系列实拍" : "品类示意图",
+        },
+        ...(product.name === range[0] ? [
+          { id: "scene", label: "场景图", caption: "场景图", url: listening, thumbnail_url: listening },
+          { id: "material", label: "材质近景", caption: "材质近景", url: material, thumbnail_url: material },
+        ] : []),
+      ];
+  const current = photos[selected] ?? photos[0];
+  const ratio = "ratio" in current ? current.ratio : undefined;
   return (
-    <div className="qty inline-flex items-center rounded-md border border-hairline bg-surface">
-      <button
-        className={step}
-        aria-label={decreaseLabel}
-        disabled={disabled || value <= 1}
-        onClick={() => onChange(value - 1)}
+    <div className="gallery md:sticky md:top-24">
+      <div
+        key={current.id}
+        className="gallery-main group relative overflow-hidden rounded-xl bg-inverse"
+        style={ratio ? { aspectRatio: ratio } : undefined}
+        onPointerMove={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty("--zoom-x", ((event.clientX - box.left) / box.width) * 100 + "%");
+          event.currentTarget.style.setProperty("--zoom-y", ((event.clientY - box.top) / box.height) * 100 + "%");
+        }}
+        role="img"
+        aria-label={product.name + " · " + current.label}
       >
-        <Icon name="minus" className="size-4" />
-      </button>
-      <b className="tabular w-9 text-center text-sm font-medium">{value}</b>
-      <button
-        className={step}
-        aria-label={increaseLabel}
-        disabled={disabled || value >= max}
-        onClick={() => onChange(value + 1)}
-      >
-        <Icon name="plus" className="size-4" />
-      </button>
+        <Art
+          name={product.name}
+          src={current.url}
+          eager
+          className={cx(
+            "origin-[var(--zoom-x,50%)_var(--zoom-y,50%)] rounded-none transition-transform duration-300 group-hover:scale-150",
+            !!ratio && "absolute inset-0 h-full aspect-auto!",
+          )}
+        />
+        {photos.length > 1 && (
+          <span className="tabular absolute right-3 bottom-3 rounded-xs bg-scrim px-2 py-0.5 text-xs text-white">
+            {selected + 1} / {photos.length}
+          </span>
+        )}
+      </div>
+      {photos.length > 1 && (
+        <div className="thumbs mt-3 flex items-center gap-2 overflow-x-auto">
+          {photos.map((image, index) => (
+            <button
+              type="button"
+              key={image.id}
+              aria-pressed={current.id === image.id}
+              aria-label={image.label}
+              onClick={() => select(index)}
+              className="size-14 shrink-0 overflow-hidden rounded-md border-2 border-transparent transition-colors aria-pressed:border-ink md:size-16"
+            >
+              <Art name={product.name} src={image.thumbnail_url} className="rounded-none" />
+            </button>
+          ))}
+        </div>
+      )}
+      <small className="mt-2 block text-xs text-ink-muted">{current.caption}</small>
     </div>
   );
 }
@@ -72,13 +102,16 @@ export function ProductPage({
   loginOpen: boolean;
 }) {
   const { data: p, error, retry } = useCatalog<Product>("/" + id);
-  const [selected, S] = useState(0),
+  const [selected, S] = useState<string>(),
     [qty, setQty] = useState(1),
     [notice, N] = useState(""),
     [pending, B] = useState(false),
-    [picture, P] = useState(0),
     [choice, choose] = useState<"" | "add" | "buy">("");
-  const v = p?.variants?.[selected];
+  const variants = p?.variants || [];
+  const v = variants.find((variant) => variant.sku === selected)
+    ?? variants.find((variant) => variant.stock > 0 && variant.price_cents != null)
+    ?? variants[0];
+  const buyable = Boolean(v?.stock && v.price_cents != null);
   useEffect(() => {
     onSelection(
       p
@@ -120,7 +153,7 @@ export function ProductPage({
     }
   }
   useEffect(() => {
-    if (p) rememberProduct({ id: p.id, name: p.name, price_cents: p.price_cents });
+    if (p) rememberProduct({ id: p.id, name: p.name, price_cents: p.price_cents, image_url: p.image_url });
   }, [p]);
   useEffect(() => {
     if (!me && !loginOpen) choose("");
@@ -142,7 +175,6 @@ export function ProductPage({
       </main>
     );
   const idx = range.indexOf(p.name);
-  const scenes = [listening, material];
   const consult = () =>
     contact({
       name: p.name,
@@ -150,8 +182,6 @@ export function ProductPage({
       variantLabel: v?.label,
       productId: p.id,
     });
-  const thumb =
-    "size-16 overflow-hidden rounded-md border-2 border-transparent bg-cover bg-center transition-colors aria-pressed:border-ink";
   const cta = "h-12 flex-1 md:h-12";
   return (
     <main className="store pdp page-container pt-4 pb-28 md:pt-6 md:pb-16">
@@ -167,83 +197,36 @@ export function ProductPage({
         <span className="text-ink">{p.name}</span>
       </div>
       <section className="product-detail grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
-        <div className="gallery md:sticky md:top-24">
-          <div
-            key={picture}
-            className="gallery-main group relative overflow-hidden rounded-xl bg-inverse"
-            onPointerMove={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              event.currentTarget.style.setProperty("--zoom-x", ((event.clientX - box.left) / box.width) * 100 + "%");
-              event.currentTarget.style.setProperty("--zoom-y", ((event.clientY - box.top) / box.height) * 100 + "%");
-            }}
-            role="img"
-            aria-label={p.name + (picture === 2 ? "材质近景" : picture ? "场景图" : "商品展示图")}
-          >
-            {picture ? (
-              <div
-                className="aspect-square origin-[var(--zoom-x,50%)_var(--zoom-y,50%)] bg-cover bg-center transition-transform duration-300 group-hover:scale-150"
-                style={{ backgroundImage: "url(" + scenes[picture - 1] + ")" }}
-              />
-            ) : (
-              <Art
-                name={p.name}
-                className="origin-[var(--zoom-x,50%)_var(--zoom-y,50%)] rounded-none transition-transform duration-300 group-hover:scale-150"
-              />
-            )}
-            <span className="tabular absolute right-3 bottom-3 rounded-xs bg-scrim px-2 py-0.5 text-xs text-white">
-              {picture + 1} / {idx === 0 ? 3 : 1}
-            </span>
-          </div>
-          <div className="thumbs mt-3 flex items-center gap-2">
-            <button className={thumb} aria-pressed={!picture} onClick={() => P(0)} aria-label="商品主图">
-              <Art name={p.name} className="rounded-none" />
-            </button>
-            {!idx && (
-              <button
-                aria-pressed={picture === 1}
-                className={thumb}
-                style={{ backgroundImage: "url(" + listening + ")" }}
-                aria-label="场景图"
-                onClick={() => P(1)}
-              />
-            )}
-            {!idx && (
-              <button
-                aria-pressed={picture === 2}
-                className={thumb}
-                style={{ backgroundImage: "url(" + material + ")" }}
-                aria-label="材质近景"
-                onClick={() => P(2)}
-              />
-            )}
-            <small className="ml-2 text-xs text-ink-muted">
-              {picture === 2 ? "材质近景" : picture === 1 ? "场景图" : "系列示意图，具体以所选规格为准"}
-            </small>
-          </div>
-        </div>
+        <ProductGallery key={p.id} product={p} />
         <div className="pdp-copy">
-          <small className="eyebrow text-sm font-medium text-ink-muted">拾物自营 · {p.category}</small>
+          <small className="eyebrow text-sm font-medium text-ink-muted">
+            {p.seller ? <a className={textLink} href={"/shops/" + p.seller.id}>{p.seller.name} ›</a> : "拾物自营"} · {p.category}
+          </small>
           <h1 className="mt-1 text-headline md:text-title">{p.name}</h1>
           <p className="pdp-caption mt-1 text-sm text-ink-muted">{captions[idx] || p.category}</p>
-          <h2 className="tabular mt-4 text-headline font-semibold">
-            {money(v?.price_cents ?? p.price_cents)}
+          <h2 className="tabular mt-4 text-headline font-semibold" aria-live="polite">
+            {money(v ? v.price_cents : p.price_cents)}
           </h2>
+          {p.source && <p className="mt-1 text-xs text-ink-muted">
+            {p.images?.length ? "价格和库存为演示数据。" : p.image_source ? "价格和库存为演示数据，图片为同系列实拍。" : "价格和库存为演示数据，商品图片为品类示意。"}
+          </p>}
           <hr className="my-5 border-hairline" />
           <p className={labelClass}>选择规格</p>
           <div className="category-bar mt-2 flex flex-wrap gap-2">
-            {p.variants?.map((variant, i) => (
+            {variants.map((variant) => (
               <button
-                aria-pressed={selected === i}
+                aria-pressed={v?.sku === variant.sku}
                 key={variant.sku}
                 aria-label={variant.label || variant.sku}
-                className="h-10 rounded-md border border-hairline bg-surface px-3.5 text-sm transition-colors hover:border-ink-subtle aria-pressed:border-ink aria-pressed:font-medium aria-pressed:ring-1 aria-pressed:ring-ink"
+                className="buy-variant rounded-md border border-hairline bg-surface px-3.5 text-sm transition-colors hover:border-ink-subtle aria-pressed:border-ink aria-pressed:font-medium aria-pressed:ring-1 aria-pressed:ring-ink"
                 onClick={() => {
-                  S(i);
+                  S(variant.sku);
                   setQty(1);
                   N("");
                 }}
               >
                 {variant.label || variant.sku}
+                <small className="tabular">{variant.stock ? money(variant.price_cents) : "暂时缺货"}</small>
               </button>
             ))}
           </div>
@@ -271,13 +254,13 @@ export function ProductPage({
               <Button
                 variant="secondary"
                 className={cta}
-                disabled={pending || !v?.stock}
+                disabled={pending || !buyable}
                 onClick={() => add("add")}
               >
                 加入购物车
               </Button>
             </ClickSpark>
-            <Button className={cta} disabled={pending || !v?.stock} onClick={() => add("buy")}>
+            <Button className={cta} disabled={pending || !buyable} onClick={() => add("buy")}>
               立即购买 →
             </Button>
           </div>
@@ -318,9 +301,14 @@ export function ProductPage({
                   </div>
                 ))}
               </dl>
+              {p.source && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <a className={textLink} href={p.source} target="_blank" rel="noreferrer">品牌公开规格 ↗</a>
+                {p.market_source && <a className={textLink} href={p.market_source} target="_blank" rel="noreferrer">公开商品页 ↗</a>}
+                {!p.images?.length && p.image_source && <a className={textLink} href={p.image_source} target="_blank" rel="noreferrer">实拍图来源 ↗</a>}
+              </div>}
             </Disclosure>
             <Disclosure className="shop-info" summary="交付方式" open>
-              <p>本机体验店支持模拟下单、到店自提。订单信息保存在你的会员账号下。</p>
+              <p>体验店支持模拟下单、到店自提。订单信息保存在你的会员账号下。</p>
             </Disclosure>
             <Disclosure className="shop-info" summary="退货与售后">
               <p>从已购商品联系拾物客服，可以核对退货期限、整项数量和参考金额。</p>

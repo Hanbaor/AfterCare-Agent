@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLE_KEYS = {
+    "merchant_catalog": {"PGPASSWORD", "MYSQL_APP_PASSWORD"},
     "worker": {
         "PGPASSWORD",
         "TOOL_TOKEN_SECRET",

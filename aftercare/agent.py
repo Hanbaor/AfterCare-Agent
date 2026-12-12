@@ -316,7 +316,7 @@ async def run(job, variant="full"):
     )
     job, product_hint = _extract_product_hint(job, variant)
     async with (
-        client(s.owner, s.shop) as sdk,
+        client(s.owner, s.shop, agent=True) as sdk,
         AsyncPostgresSaver.from_conn_string(dsn()) as saver,
     ):
         discovery = await sdk.list_tools()

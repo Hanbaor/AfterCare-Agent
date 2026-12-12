@@ -19,6 +19,7 @@ export function Composer({
   mode,
   ctx,
   onSuggest,
+  onTrackItem,
   onToggleDraft,
   onReason,
   onBackToAgent,
@@ -38,6 +39,7 @@ export function Composer({
   mode?: string;
   ctx?: Enquiry;
   onSuggest: (text: string) => void;
+  onTrackItem: () => void;
   onToggleDraft: () => void;
   onReason: (code: string) => void;
   onBackToAgent: () => void;
@@ -47,6 +49,8 @@ export function Composer({
   const suggestions =
     mode === "shopping"
       ? ["预算50元以内", "有没有更便宜的？", "这些有库存吗？"]
+      : ctx?.item
+        ? ["能退货吗？"]
       : ctx?.order
         ? ["能退货吗？", "查一下售后进度"]
         : ["退货有什么条件？", "帮我查一下订单"];
@@ -80,6 +84,11 @@ export function Composer({
             onClick={onToggleDraft}
           >
             {drafting ? "返回聊天" : "申请整项退货"}
+          </button>
+        )}
+        {ctx?.item && !drafting && (
+          <button type="button" className={chipClass} disabled={busy} onClick={onTrackItem}>
+            查询这件商品的售后进度
           </button>
         )}
         {!drafting &&

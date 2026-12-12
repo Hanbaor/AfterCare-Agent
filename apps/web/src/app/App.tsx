@@ -1,32 +1,61 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Basket } from "../features/store/Bag";
-import { Bag } from "../features/store/Bag";
-import { Orders } from "../features/store/Orders";
-import { ProductPage } from "../features/store/ProductPage";
 import { Store } from "../features/store/Store";
-import { Account } from "../features/store/Account";
-import { AfterSales } from "../features/aftersales/AfterSales";
-import { PolicyExplorer } from "../features/aftersales/PolicyExplorer";
-import { ReturnConfirmation } from "../features/aftersales/ReturnConfirmation";
-import { Chat } from "../features/chat/Chat";
-import { ProductHelp } from "../features/chat/ProductHelp";
-import { Console } from "../features/console/Console";
-import { Desk } from "../features/desk/Desk";
-import { Support } from "../features/support/Support";
 import type { Api, Enquiry, Me } from "../lib/types";
 import { Button, LinkButton, textLink } from "../ui/Button";
 import { cardClass } from "../ui/Card";
 import { cx } from "../ui/cx";
 import { Modal } from "../ui/Modal";
-import { LoadingState } from "../ui/States";
+import { ErrorState, LoadingState } from "../ui/States";
 import { LoginForm } from "./LoginForm";
 import { Toaster } from "../ui/Toast";
-import Aurora from "../ui/reactbits/Aurora";
 import { BottomNav, FloatingHelp, SiteFooter, SiteHeader } from "./SiteChrome";
+
+const Bag = lazy(() => import("../features/store/Bag").then(({ Bag }) => ({ default: Bag })));
+const Orders = lazy(() => import("../features/store/Orders").then(({ Orders }) => ({ default: Orders })));
+const ProductPage = lazy(() => import("../features/store/ProductPage").then(({ ProductPage }) => ({ default: ProductPage })));
+const Account = lazy(() => import("../features/store/Account").then(({ Account }) => ({ default: Account })));
+const AfterSales = lazy(() => import("../features/aftersales/AfterSales").then(({ AfterSales }) => ({ default: AfterSales })));
+const PolicyExplorer = lazy(() => import("../features/aftersales/PolicyExplorer").then(({ PolicyExplorer }) => ({ default: PolicyExplorer })));
+const ReturnConfirmation = lazy(() => import("../features/aftersales/ReturnConfirmation").then(({ ReturnConfirmation }) => ({ default: ReturnConfirmation })));
+const Chat = lazy(() => import("../features/chat/Chat").then(({ Chat }) => ({ default: Chat })));
+const ProductHelp = lazy(() => import("../features/chat/ProductHelp").then(({ ProductHelp }) => ({ default: ProductHelp })));
+const Console = lazy(() => import("../features/console/Console").then(({ Console }) => ({ default: Console })));
+const MerchantCenter = lazy(() => import("../features/merchant/MerchantCenter").then(({ MerchantCenter }) => ({ default: MerchantCenter })));
+const Desk = lazy(() => import("../features/desk/Desk").then(({ Desk }) => ({ default: Desk })));
+const Support = lazy(() => import("../features/support/Support").then(({ Support }) => ({ default: Support })));
+const Aurora = lazy(() => import("../ui/reactbits/Aurora"));
 
 const confirmId = location.pathname.match(/^\/confirm\/([\w-]+)$/)?.[1];
 
-function Message({ children }: { children: React.ReactNode }) {
+class LoadBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? (
+      <ErrorState
+        className="page-container"
+        message="页面暂时无法打开，刷新后再试。"
+        retry={() => location.reload()}
+        retryLabel="刷新页面"
+      />
+    ) : this.props.children;
+  }
+}
+
+function PageLoading() {
+  return (
+    <main className="page-container">
+      <LoadingState className="py-32">正在打开商城…</LoadingState>
+    </main>
+  );
+}
+
+function Message({ children }: { children: ReactNode }) {
   return (
     <main className="page-container py-20 text-center text-sm text-ink-muted">{children}</main>
   );
@@ -87,14 +116,15 @@ export function App() {
     const generation = epoch.current;
     if (me?.context_tag !== meRef.current?.context_tag)
       throw new Error("会话已切换");
+    const payload = body instanceof Blob ? body : JSON.stringify(body);
     const r = await fetch("/api/" + path, {
       method: body === undefined ? "GET" : "POST",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": payload instanceof Blob ? payload.type || "application/octet-stream" : "application/json",
         "X-CSRF": me?.csrf ?? "",
         ...(me ? { "X-AfterCare-Context": me.context_tag } : {}),
       },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: payload }),
     });
     const d = await r.json();
     if (generation !== epoch.current) throw new Error("会话已切换");
@@ -230,8 +260,11 @@ export function App() {
       setMe(next);
       notifyAuthChange();
       setLogin(false);
-      if (next.role === "operator" && path !== "/console")
+      if (next.role === "merchant" && path !== "/merchant") {
+        location.assign("/merchant");
+      } else if (next.role === "operator" && path !== "/console" && path !== "/merchant") {
         location.assign("/console");
+      }
       if (next.shop === "reference" && productId) location.assign("/orders");
     } catch (x) {
       err(String(x));
@@ -275,6 +308,84 @@ export function App() {
       : path === "/bag"
         ? "我的购物车"
         : "我的订单与服务";
+  const content = loading ? (
+    <PageLoading />
+  ) : path === "/merchant" || me?.role === "merchant" ? (
+    <MerchantCenter me={me} api={api} login={openLogin} logout={logout} />
+  ) : !me && protectedPage ? (
+    <main className="login page-container grid grid-cols-1 items-center gap-8 py-10 pb-24 md:min-h-[calc(100dvh-4rem)] md:grid-cols-2 md:gap-16">
+      <aside className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-black p-8 text-white md:min-h-[32rem] md:p-12">
+        <div className="absolute inset-0 -z-10 opacity-90" aria-hidden="true">
+          <Suspense fallback={null}>
+            <Aurora colorStops={["#ff5600", "#ffb066", "#5a1800"]} amplitude={1.2} blend={0.7} speed={0.5} />
+          </Suspense>
+        </div>
+        <small className="text-sm text-inverse-muted">拾物会员</small>
+        <h1 className="mt-1 text-title md:text-display">{gateTitle}</h1>
+        <p className="mt-3 text-inverse-muted md:text-lead">请使用购买时的账号登录。</p>
+      </aside>
+      <div className={cx(cardClass, "w-full max-w-md md:justify-self-end")}>{loginForm}</div>
+    </main>
+  ) : path === "/policy" ? (
+    <PolicyExplorer defaultShop={me?.shop ?? defaultShop} />
+  ) : path === "/console" || me?.role === "operator" ? (
+    me?.role === "operator" ? (
+      <Console key={identityKey} api={api} />
+    ) : (
+      <Message>此页面仅限操作员访问。</Message>
+    )
+  ) : me && !me.bound.includes(me.shop) ? (
+    <Message>账号尚未绑定该商城，请联系操作员。</Message>
+  ) : confirmId ? (
+    <ReturnConfirmation key={identityKey} api={api} refId={confirmId} />
+  ) : legacy ? (
+    <Desk key={identityKey} api={api} me={me!} />
+  ) : path === "/bag" || path === "/checkout" ? (
+    me?.shop === "mall" ? (
+      <Bag key={identityKey} api={api} owner={me.owner} />
+    ) : (
+      <Message>
+        本商店未提供购物车。
+        <a className={textLink} href="/orders">
+          前往订单
+        </a>
+      </Message>
+    )
+  ) : path === "/account" ? (
+    <Account me={me} openLogin={openLogin} contact={() => contact()} logout={logout} />
+  ) : path === "/support" ? (
+    <Support key={identityKey} api={api} />
+  ) : path === "/returns" ? (
+    <AfterSales key={identityKey} api={api} me={me!} contact={contact} />
+  ) : path === "/orders" ? (
+    <Orders key={identityKey} api={api} contact={contact} shop={me!.shop} />
+  ) : (me?.shop ?? defaultShop) === "reference" ? (
+    <main className="page-container py-16">
+      <small className="text-sm font-medium text-ink-muted">参考商店</small>
+      <h1 className="mt-1 text-title">会员服务</h1>
+      <div className="mt-5 flex gap-2">
+        <LinkButton href="/orders" className="button">
+          我的订单
+        </LinkButton>
+        <Button variant="secondary" className="quiet" onClick={() => contact()}>
+          联系客服
+        </Button>
+      </div>
+    </main>
+  ) : productId ? (
+    <ProductPage
+      id={productId}
+      contact={contact}
+      onSelection={productChanged}
+      api={api}
+      me={me}
+      openLogin={openLogin}
+      loginOpen={login}
+    />
+  ) : (
+    <Store contact={contact} />
+  );
+
   return (
     <>
       <SiteHeader
@@ -285,115 +396,53 @@ export function App() {
         onLogin={openLogin}
         onLogout={logout}
       />
-      {loading ? (
-        <main className="page-container">
-          <LoadingState className="py-32">正在打开商城…</LoadingState>
-        </main>
-      ) : !me && protectedPage ? (
-        <main className="login page-container grid grid-cols-1 items-center gap-8 py-10 pb-24 md:min-h-[calc(100dvh-4rem)] md:grid-cols-2 md:gap-16">
-          <aside className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-black p-8 text-white md:min-h-[32rem] md:p-12">
-            <div className="absolute inset-0 -z-10 opacity-90" aria-hidden="true">
-              <Aurora colorStops={["#ff5600", "#ffb066", "#5a1800"]} amplitude={1.2} blend={0.7} speed={0.5} />
-            </div>
-            <small className="text-sm text-inverse-muted">拾物会员</small>
-            <h1 className="mt-1 text-title md:text-display">{gateTitle}</h1>
-            <p className="mt-3 text-inverse-muted md:text-lead">请使用购买时的账号登录。</p>
-          </aside>
-          <div className={cx(cardClass, "w-full max-w-md md:justify-self-end")}>{loginForm}</div>
-        </main>
-      ) : path === "/policy" ? (
-        <PolicyExplorer defaultShop={me?.shop ?? defaultShop} />
-      ) : path === "/console" || me?.role === "operator" ? (
-        me?.role === "operator" ? (
-          <Console key={identityKey} api={api} />
-        ) : (
-          <Message>此页面仅限操作员访问。</Message>
-        )
-      ) : me && !me.bound.includes(me.shop) ? (
-        <Message>账号尚未绑定该商城，请联系操作员。</Message>
-      ) : confirmId ? (
-        <ReturnConfirmation key={identityKey} api={api} refId={confirmId} />
-      ) : legacy ? (
-        <Desk key={identityKey} api={api} me={me!} />
-      ) : path === "/bag" || path === "/checkout" ? (
-        me?.shop === "mall" ? (
-          <Bag key={identityKey} api={api} owner={me.owner} />
-        ) : (
-          <Message>
-            本商店未提供购物车。
-            <a className={textLink} href="/orders">
-              前往订单
-            </a>
-          </Message>
-        )
-      ) : path === "/account" ? (
-        <Account me={me} openLogin={openLogin} contact={() => contact()} logout={logout} />
-      ) : path === "/support" ? (
-        <Support key={identityKey} api={api} />
-      ) : path === "/returns" ? (
-        <AfterSales key={identityKey} api={api} me={me!} contact={contact} />
-      ) : path === "/orders" ? (
-        <Orders key={identityKey} api={api} contact={contact} shop={me!.shop} />
-      ) : (me?.shop ?? defaultShop) === "reference" ? (
-        <main className="page-container py-16">
-          <small className="text-sm font-medium text-ink-muted">参考商店</small>
-          <h1 className="mt-1 text-title">会员服务</h1>
-          <div className="mt-5 flex gap-2">
-            <LinkButton href="/orders" className="button">
-              我的订单
-            </LinkButton>
-            <Button variant="secondary" className="quiet" onClick={() => contact()}>
-              联系客服
-            </Button>
-          </div>
-        </main>
-      ) : productId ? (
-        <ProductPage
-          id={productId}
-          contact={contact}
-          onSelection={productChanged}
-          api={api}
-          me={me}
-          openLogin={openLogin}
-          loginOpen={login}
-        />
-      ) : (
-        <Store contact={contact} />
-      )}
+      <LoadBoundary key={identityKey}>
+        <Suspense fallback={<PageLoading />}>{content}</Suspense>
+      </LoadBoundary>
       {!loading &&
         !legacy &&
         me?.role !== "operator" &&
+        me?.role !== "merchant" &&
+        path !== "/merchant" &&
         !confirmId &&
         path !== "/checkout" &&
         !(path === "/returns" && params.has("apply")) &&
         !support &&
         !productId && (
-          <FloatingHelp onClick={() => contact()} hiddenOnSmall={path === "/bag"} />
+          <FloatingHelp onClick={() => contact()} hiddenOnSmall={path === "/bag" || path === "/orders"} />
         )}
       {support?.context?.productId && !support.service && !me && (
         <Modal drawer name="商品咨询" onClose={closeSupport}>
-          <ProductHelp
-            context={support.context}
-            onService={() => {
-              S({ ...support, service: true });
-              if (!me) setLogin(true);
-            }}
-          />
+          <LoadBoundary>
+            <Suspense fallback={<LoadingState>正在打开商品咨询…</LoadingState>}>
+              <ProductHelp
+                context={support.context}
+                onService={() => {
+                  S({ ...support, service: true });
+                  if (!me) setLogin(true);
+                }}
+              />
+            </Suspense>
+          </LoadBoundary>
         </Modal>
       )}
       {support && me?.role === "customer" && me.bound.includes(me.shop) && (
         <Modal drawer name="在线客服" onClose={closeSupport}>
-          <Chat
-            key={JSON.stringify([identityKey, support])}
-            api={api}
-            me={me}
-            context={
-              me.shop === "reference" && !protectedPage
-                ? undefined
-                : support.context
-            }
-            initialChat={support.chat}
-          />
+          <LoadBoundary>
+            <Suspense fallback={<LoadingState>正在连接在线客服…</LoadingState>}>
+              <Chat
+                key={JSON.stringify([identityKey, support])}
+                api={api}
+                me={me}
+                context={
+                  me.shop === "reference" && !protectedPage
+                    ? undefined
+                    : support.context
+                }
+                initialChat={support.chat}
+              />
+            </Suspense>
+          </LoadBoundary>
         </Modal>
       )}
       {login && !me && (
@@ -416,7 +465,7 @@ export function App() {
         !productId &&
         !confirmId &&
         !support &&
-        me?.role !== "operator" && <BottomNav path={path} count={bagCount} />}
+        path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} />}
       {!loading && !protectedPage && <SiteFooter />}
       <Toaster />
     </>

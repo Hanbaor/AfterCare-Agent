@@ -14,8 +14,10 @@ from psycopg.types.json import Jsonb
 from . import actions, auth, observability, policy, service_cases, ticket_inbox
 from .shopping import router as shopping_router
 from .attachments import router as attachments_router
+from .product_images import router as product_images_router
 from .storefront import router as catalog_router
 from .client import call
+from .merchants import merchant_backend, router as merchant_router
 from .config import ROOT
 from .contracts import BusinessError, ReasonCode, StrictModel
 from .db import Scope, db, digest, emit, scope
@@ -26,6 +28,8 @@ app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
 app.include_router(catalog_router)
 app.include_router(shopping_router)
 app.include_router(attachments_router)
+app.include_router(merchant_router)
+app.include_router(product_images_router)
 
 
 @app.exception_handler(BusinessError)
@@ -49,7 +53,7 @@ async def trusted_origin(req, next_handler):
     context = getattr(req.state, "aftercare_context", None)
     if context:
         response.headers["X-AfterCare-Context"] = context
-    response.headers["Cache-Control"] = "no-store"
+    response.headers.setdefault("Cache-Control", "no-store")
     response.headers["X-Frame-Options"] = "DENY"
     return response
 
@@ -127,7 +131,7 @@ def operator(user=Depends(auth.session)):
 
 @app.post("/api/tool-token")
 def issue_token(s: Scope = Depends(customer)):
-    return {"token": auth.token(s.owner, s.shop), "expires_in": 1800}
+    return {"token": auth.token(s.owner, s.shop, agent=True), "expires_in": 1800}
 
 
 @app.post("/api/tools/{name}")
@@ -188,6 +192,13 @@ class Decision(StrictModel):
 @app.post("/api/confirm/{ref}")
 def confirm(ref: UUID, d: Decision, s: Scope = Depends(customer)):
     return actions.decide(s, ref, d.version, d.hash, d.approve)
+
+
+@app.get("/api/return-progress/{ref}")
+def return_progress(ref: int, s: Scope = Depends(customer)):
+    if s.shop != "mall" or not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本人的售后申请")
+    return merchant_backend("return_history", "return_history", {"member": s.member, "id": ref})
 
 
 @app.get("/api/service-categories")
@@ -447,10 +458,14 @@ class HandoffIntent(StrictModel):
     sku: str | None = Field(default=None, min_length=1, max_length=64)
 
 
+class ItemAfterSalesIntent(StrictModel):
+    kind: Literal["item_after_sales"]
+
+
 class Message(StrictModel):
     customer_intent: (
         Annotated[
-            CustomerIntent | AfterSalesIntent | HandoffIntent,
+            CustomerIntent | AfterSalesIntent | HandoffIntent | ItemAfterSalesIntent,
             Field(discriminator="kind"),
         ]
         | None
@@ -666,6 +681,7 @@ app.mount(
 
 @app.get("/")
 @app.get("/products/{ref}")
+@app.get("/shops/{ref}")
 @app.get("/orders")
 @app.get("/account")
 @app.get("/categories")
@@ -676,6 +692,7 @@ app.mount(
 @app.get("/support")
 @app.get("/policy")
 @app.get("/console")
+@app.get("/merchant")
 @app.get("/confirm/{ref}")
 def index(ref: str = ""):
     if not (dist / "index.html").exists():

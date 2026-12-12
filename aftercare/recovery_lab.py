@@ -54,7 +54,8 @@ def _merchant_row_count(shop, order_ref):
     if shop == "reference":
         with store() as c:
             row = c.execute(
-                "SELECT count(*) FROM claim WHERE purchase=?", (order_ref,)
+                "SELECT count(*) FROM claim c JOIN line l ON l.code=c.code WHERE l.receipt=?",
+                (order_ref,),
             ).fetchone()
             return int(row[0])
     with connect() as c, c.cursor() as cur:

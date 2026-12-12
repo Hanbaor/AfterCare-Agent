@@ -5,7 +5,7 @@ import { cx } from "../ui/cx";
 import { inputClass } from "../ui/Field";
 import { Icon, Spinner } from "../ui/Icon";
 
-type Hit = { id: number; name: string; category: string; price_cents: number | null };
+type Hit = { id: number; name: string; category: string; price_cents: number | null; image_url?: string | null };
 
 /** Header search with live suggestions; submitting still goes to the full results page. */
 export function SearchBox() {
@@ -33,13 +33,22 @@ export function SearchBox() {
           new URLSearchParams({ keyword, category: "全部", sort: "featured", page: "1" }),
         { signal: abort.signal },
       )
-        .then((r) => r.json())
+        .then((r) => {
+          if (!r.ok) throw new Error("商品搜索暂不可用");
+          return r.json();
+        })
         .then((d) => {
           setHits((d.items || []).slice(0, 5));
           setTotal(d.total || 0);
           setBusy(false);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!abort.signal.aborted) {
+            setHits([]);
+            setTotal(0);
+            setBusy(false);
+          }
+        });
     }, 180);
     return () => {
       abort.abort();
@@ -113,7 +122,7 @@ export function SearchBox() {
                 cursor === index && "bg-canvas",
               )}
             >
-              <Art name={hit.name} className="size-10 rounded-sm" />
+              <Art name={hit.name} src={hit.image_url} className="size-10 rounded-sm" />
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-sm font-medium">{hit.name}</b>
                 <small className="block text-xs text-ink-muted">{hit.category}</small>

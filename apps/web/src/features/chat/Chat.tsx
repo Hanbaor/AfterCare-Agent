@@ -295,7 +295,7 @@ export function Chat({
     attached &&
     mode !== "shopping" &&
     mode !== "general" &&
-    mode !== "tracking"
+    (mode !== "tracking" || (!!selectedContext.item && lastMode?.order_item_ref === selectedContext.item))
       ? selectedContext
       : undefined;
   const label = ctx
@@ -312,6 +312,7 @@ export function Chat({
     customerIntent?:
       | { kind: string; product_ids: number[]; quantity?: number }
       | TrackingIntent
+      | { kind: "item_after_sales" }
       | { kind: "handoff_request"; product_id?: number; sku?: string },
   ) {
     if (recipient && !customerIntent) {
@@ -346,7 +347,7 @@ export function Chat({
         message: prefix + text.trim(),
         customer_intent:
           customerIntent ||
-          (!chat && ctx?.productId
+          (!chat && ctx?.productId && !ctx.item
             ? {
                 kind: "product_question",
                 product_ids: [ctx.productId],
@@ -629,6 +630,7 @@ export function Chat({
           mode={mode}
           ctx={ctx}
           onSuggest={(text) => prefill(text, true)}
+          onTrackItem={() => void send("查询这件商品的售后进度", { kind: "item_after_sales" })}
           onToggleDraft={() => {
             setDrafting(!drafting);
             requestId.current = "";

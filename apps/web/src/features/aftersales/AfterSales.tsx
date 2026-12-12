@@ -20,6 +20,6 @@ export function AfterSales({
       <ReturnRequest key={item} api={api} me={me} item={item} contact={contact} />
     );
   if (claim)
-    return <ReturnDetail key={claim} api={api} claim={claim} contact={contact} />;
+    return <ReturnDetail key={claim} api={api} claim={claim} contact={contact} mall={me.shop === "mall"} />;
   return <SalesList api={api} />;
 }

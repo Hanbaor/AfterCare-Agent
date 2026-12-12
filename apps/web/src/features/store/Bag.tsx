@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { money, type Api } from "../../lib/types";
 import { Art } from "../../ui/Art";
-import { Button, LinkButton, buttonClass } from "../../ui/Button";
+import { Button, LinkButton, buttonClass, textLink } from "../../ui/Button";
 import { cardClass } from "../../ui/Card";
 import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { EmptyState, ErrorState, LoadingState, Notice } from "../../ui/States";
 import { Stepper } from "../../ui/Stepper";
 import { useCatalog, type Product } from "./catalog";
-import { QuantityStepper } from "./ProductPage";
+import { QuantityStepper } from "./QuantityStepper";
 
 export type Line = {
   product_id: number;
@@ -19,8 +19,10 @@ export type Line = {
   price_cents: number;
   stock: number;
   attributes?: string | null;
+  seller?: Product["seller"];
+  image_url?: Product["image_url"];
 };
-export type Basket = { lines: Line[]; total_cents: number; version: string };
+export type Basket = { lines: Line[]; total_cents: number; version: string; seller_details_unavailable?: boolean };
 type Intent = {
   operation: string;
   version: string;
@@ -30,6 +32,42 @@ type Intent = {
   quantity?: number;
   lines?: Line[];
 };
+
+function basketGroups(lines: Line[]) {
+  const groups = new Map<string, { id?: string; name: string; lines: Line[] }>();
+  for (const line of lines) {
+    const seller = line.seller;
+    const key = seller?.id ?? (seller === undefined ? "unknown" : "platform");
+    const group = groups.get(key);
+    if (group) {
+      group.lines.push(line);
+    } else {
+      groups.set(key, {
+        id: seller?.id,
+        name: seller?.name ?? (seller === undefined ? "店铺待核对" : "拾物自营"),
+        lines: [line],
+      });
+    }
+  }
+  return Array.from(groups.entries());
+}
+
+function BasketCheck({ label, codes, selected, disabled, setChecked }: {
+  label: string;
+  codes: string[];
+  selected: string[];
+  disabled: boolean;
+  setChecked: (codes: string[], checked: boolean) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const count = codes.filter((code) => selected.includes(code)).length;
+  useEffect(() => {
+    if (input.current) input.current.indeterminate = count > 0 && count < codes.length;
+  }, [count, codes.length]);
+  return <input ref={input} type="checkbox" aria-label={label} disabled={disabled || !codes.length}
+    checked={codes.length > 0 && count === codes.length}
+    onChange={(event) => setChecked(codes, event.target.checked)} />;
+}
 
 /** An empty bag is a moment to keep shopping, so it shows real catalog items. */
 function EmptyBagPicks() {
@@ -49,7 +87,7 @@ function EmptyBagPicks() {
             className="group overflow-hidden rounded-lg bg-surface transition duration-300 hover:-translate-y-1 hover:shadow-overlay"
           >
             <div className="overflow-hidden">
-              <Art name={p.name} className="rounded-none transition-transform duration-500 group-hover:scale-[1.08]" />
+              <Art name={p.name} src={p.image_url} className="rounded-none transition-transform duration-500 group-hover:scale-[1.08]" />
             </div>
             <div className="p-3">
               <b className="block truncate text-sm font-medium">{p.name}</b>
@@ -73,6 +111,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     [review, setReview] = useState(direct),
     [revision, refresh] = useState(0),
     [selected, setSelected] = useState<string[]>([]);
+  const [quoteConflict, setQuoteConflict] = useState<{ lines: Line[]; checking: boolean }>();
   const initialized = useRef(false),
     slot = "pickup-checkout:" + owner;
   const [pending, setPending] = useState<Intent | null>(() => {
@@ -88,6 +127,11 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   const count = selectedLines.reduce((n, l) => n + l.quantity, 0),
     total = selectedLines.reduce((n, l) => n + l.quantity * l.price_cents, 0);
   const visible = review || pending ? selectedLines : bag?.lines || [];
+  const priceChanges = quoteConflict?.checking ? [] : (quoteConflict?.lines || []).flatMap((old) => {
+    const current = bag?.lines.find((line) => line.sku === old.sku);
+    return current && current.price_cents !== old.price_cents
+      ? [{ old, current }] : [];
+  });
   useEffect(() => {
     let active = true;
     setError("");
@@ -104,12 +148,13 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     api(
       direct
         ? "shopping/preview?" +
-            new URLSearchParams({ sku, quantity: String(directQuantity) })
-        : "shopping/cart",
+            new URLSearchParams({ sku, quantity: String(directQuantity), with_sellers: "true" })
+        : "shopping/cart?with_sellers=true",
     )
       .then((v: Basket) => {
         if (!active) return;
         setBag(v);
+        setQuoteConflict((previous) => previous?.checking ? { ...previous, checking: false } : previous);
         if (!initialized.current) {
           const requested = params.get("select");
           setSelected(
@@ -123,7 +168,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           initialized.current = true;
         } else
           setSelected((prev) =>
-            prev.filter((code) => v.lines.some((l) => l.sku === code)),
+            prev.filter((code) => v.lines.some((l) => l.sku === code && l.stock >= l.quantity)),
           );
       })
       .catch((e) => {
@@ -150,7 +195,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     setError("");
     try {
       setBag(
-        await api("shopping/cart", {
+        await api("shopping/cart?with_sellers=true", {
           sku: line.sku,
           previous: line.quantity,
           quantity,
@@ -167,9 +212,10 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     }
   }
   async function submit() {
-    if (busy || (!bag && !pending) || (!count && !pending)) return;
+    if (busy || quoteConflict?.checking || (!bag && !pending) || (!count && !pending)) return;
     setBusy(true);
     setError("");
+    setQuoteConflict(undefined);
     const hadPending = !!pending;
     const request: Intent = pending || {
       operation: crypto.randomUUID(),
@@ -212,8 +258,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           setPending(null);
           sessionStorage.removeItem(slot);
           setReview(direct);
+          setQuoteConflict({ lines: request.lines || [], checking: true });
           refresh((v) => v + 1);
-          setError("商品信息或库存已变化，请核对刷新后的内容再提交。");
         }
       }
     } finally {
@@ -222,6 +268,11 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   }
   const all = (bag?.lines || []).filter((l) => l.stock >= l.quantity);
   const reviewing = review || !!pending;
+  function selectCodes(codes: string[], checked: boolean) {
+    setSelected((previous) => checked
+      ? [...new Set([...previous, ...codes])]
+      : previous.filter((sku) => !codes.includes(sku)));
+  }
   const summaryRow = "flex items-center justify-between gap-3 text-sm max-lg:hidden";
   return (
     <main
@@ -250,6 +301,17 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           上次下单结果尚待核对，请先恢复原操作，再开始新的结算。
         </Notice>
       )}
+      {quoteConflict && (
+        <Notice tone="warning" className="basket-pending mb-4">
+          <strong>{quoteConflict.checking ? "正在重新核对售价与库存" : "商品信息已变化，请重新核对"}</strong>
+          {priceChanges.length > 0 && <span className="mt-2 block space-y-1">
+            {priceChanges.map(({ old, current }) => <span key={old.sku} className="block">
+              {old.name} {old.variant_label && `· ${old.variant_label}`}：
+              <span className="tabular ml-1">上次核对价 {money(old.price_cents)}，当前价 {money(current.price_cents)}</span>
+            </span>)}
+          </span>}
+        </Notice>
+      )}
       <div className="bag-columns grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
         <div className="min-w-0 space-y-3">
           {error && (
@@ -261,19 +323,14 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
             />
           )}
           {!bag && !error && !pending && <LoadingState>正在核对商品与价格…</LoadingState>}
+          {bag?.seller_details_unavailable && <Notice tone="warning">店铺信息暂未返回，商品金额仍以结算核对为准。</Notice>}
           {!review && !pending && bag && bag.lines.length > 0 && (
             <div className="basket-select-all flex items-center gap-3 rounded-lg bg-surface px-4 py-3 text-sm">
               <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  aria-label="全选商品"
-                  disabled={busy}
-                  checked={all.length > 0 && all.every((l) => selected.includes(l.sku))}
-                  onChange={(e) => setSelected(e.target.checked ? all.map((l) => l.sku) : [])}
-                />
-                全选
+                <BasketCheck label="全选可购商品" codes={all.map((line) => line.sku)}
+                  selected={selected} disabled={busy} setChecked={selectCodes} />
+                全选可购商品
               </label>
-              <b className="font-medium">拾物自营</b>
               <span className="tabular ml-auto text-xs text-ink-muted">已选 {selected.length} 项商品</span>
             </div>
           )}
@@ -292,76 +349,88 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
             </div>
           )}
           {bag && !bag.lines.length && !pending && <EmptyBagPicks />}
-          {visible.map((l) => (
-            <article
-              className={cx(
-                cardClass,
-                "bag-line flex items-start gap-3 p-4 md:gap-4",
-                !review && !pending && "selectable",
-              )}
-              key={l.sku}
-            >
-              {!review && !pending && (
-                <label className="basket-checkbox self-center">
-                  <input
-                    type="checkbox"
-                    aria-label={"选择" + l.name + " " + (l.variant_label || l.sku)}
-                    checked={selected.includes(l.sku)}
-                    disabled={busy || l.stock < l.quantity}
-                    onChange={(e) =>
-                      setSelected((v) =>
-                        e.target.checked ? [...v, l.sku] : v.filter((k) => k !== l.sku),
-                      )
-                    }
-                  />
-                </label>
-              )}
-              <a href={"/products/" + l.product_id} className="shrink-0">
-                <Art name={l.name} className="size-20 md:size-24" />
-              </a>
-              <div className="basket-description min-w-0 flex-1">
-                <h3 className="truncate text-sm font-medium md:text-base">
-                  <a className="hover:underline" href={"/products/" + l.product_id}>
-                    {l.name}
+          {basketGroups(visible).map(([key, group]) => (
+            <section key={key} className={cx(cardClass, "basket-shop overflow-hidden")} aria-label={group.name}>
+              <header className="flex min-w-0 items-center gap-3 border-b border-hairline-soft bg-surface-2 px-4 py-3">
+                {!reviewing && <BasketCheck label={"选择" + group.name + "的全部可购商品"}
+                  codes={group.lines.filter((line) => line.stock >= line.quantity).map((line) => line.sku)}
+                  selected={selected} disabled={busy} setChecked={selectCodes} />}
+                <h2 className="min-w-0 flex-1 text-sm font-semibold">
+                  {group.id
+                    ? <a className={textLink} href={"/shops/" + group.id}>{group.name}</a>
+                    : group.name}
+                </h2>
+                {reviewing && <span className="tabular text-sm font-semibold">
+                  {money(group.lines.reduce((sum, line) => sum + line.price_cents * line.quantity, 0))}
+                </span>}
+              </header>
+              {group.lines.map((l) => (
+                <article
+                  className={cx(
+                    "bag-line flex items-start gap-3 border-b border-hairline-soft p-4 last:border-b-0 md:gap-4",
+                    !review && !pending && "selectable",
+                  )}
+                  key={l.sku}
+                >
+                  {!review && !pending && (
+                    <label className="basket-checkbox self-center">
+                      <input
+                        type="checkbox"
+                        aria-label={"选择" + l.name + " " + (l.variant_label || l.sku)}
+                        checked={selected.includes(l.sku)}
+                        disabled={busy || l.stock < l.quantity}
+                        onChange={(e) => selectCodes([l.sku], e.target.checked)}
+                      />
+                    </label>
+                  )}
+                  <a href={"/products/" + l.product_id} className="shrink-0">
+                    <Art name={l.name} src={l.image_url} className="size-20 md:size-24" />
                   </a>
-                </h3>
-                <small className="mt-0.5 block text-xs text-ink-muted">{l.variant_label || l.sku}</small>
-                <p className="tabular mt-0.5 text-xs text-ink-muted">{money(l.price_cents)} / 件</p>
-                {l.stock < l.quantity && !pending && (
-                  <small className="basket-stock-warning mt-1 block text-xs text-warning">
-                    库存不足，还可购买 {l.stock} 件
-                  </small>
-                )}
-                {!review && !pending ? (
-                  <div className="mt-2">
-                    <QuantityStepper
-                      value={l.quantity}
-                      max={Math.min(99, l.stock)}
-                      disabled={busy}
-                      decreaseLabel={"减少" + l.name}
-                      increaseLabel={"增加" + l.name}
-                      onChange={(next) => change(l, next)}
-                    />
+                  <div className="basket-description min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-medium md:text-base">
+                      <a className="hover:underline" href={"/products/" + l.product_id}>
+                        {l.name}
+                      </a>
+                    </h3>
+                    <small className="mt-0.5 block text-xs text-ink-muted">{l.variant_label || l.sku}</small>
+                    <p className="tabular mt-0.5 text-xs text-ink-muted">{money(l.price_cents)} / 件</p>
+                    {l.stock < l.quantity && !pending && (
+                      <small className="basket-stock-warning mt-1 block text-xs text-warning">
+                        库存不足，还可购买 {l.stock} 件
+                      </small>
+                    )}
+                    {!review && !pending ? (
+                      <div className="mt-2">
+                        <QuantityStepper
+                          value={l.quantity}
+                          max={Math.min(99, l.stock)}
+                          disabled={busy}
+                          decreaseLabel={"减少" + l.name}
+                          increaseLabel={"增加" + l.name}
+                          onChange={(next) => change(l, next)}
+                        />
+                      </div>
+                    ) : (
+                      <small className="tabular mt-1 block text-xs text-ink-muted">数量 {l.quantity}</small>
+                    )}
                   </div>
-                ) : (
-                  <small className="tabular mt-1 block text-xs text-ink-muted">数量 {l.quantity}</small>
-                )}
-              </div>
-              <div className="bag-end flex shrink-0 flex-col items-end gap-2 self-stretch">
-                <strong className="tabular font-semibold">{money(l.price_cents * l.quantity)}</strong>
-                {!review && !pending && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="plain mt-auto -mr-2"
-                    disabled={busy}
-                    onClick={() => change(l, 0)}
-                  >
-                    移除
-                  </Button>
-                )}
-              </div>
-            </article>
+                  <div className="bag-end flex shrink-0 flex-col items-end gap-2 self-stretch">
+                    <strong className="tabular font-semibold">{money(l.price_cents * l.quantity)}</strong>
+                    {!review && !pending && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="plain mt-auto -mr-2"
+                        disabled={busy}
+                        onClick={() => change(l, 0)}
+                      >
+                        移除
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </section>
           ))}
           {review && (
             <section className={cx(cardClass, "checkout-delivery p-5")}>
@@ -371,7 +440,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                 <span className="text-ink-muted">免运费</span>
               </div>
               <p className="mt-2 text-xs text-ink-muted">
-                本机体验店使用模拟结算，不会产生实际扣款。下单后在订单页确认提货，售后按订单中的商品和数量办理。
+                体验订单采用模拟结算。各店备货完成后，可在订单详情确认提货。
               </p>
             </section>
           )}
@@ -384,7 +453,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           )}
         >
           <small className="block text-xs text-ink-muted max-lg:hidden">
-            {review ? "结算信息" : "已选商品"}
+            {reviewing ? "结算信息" : "已选商品"}
           </small>
           <h2 className="text-card max-lg:hidden">订单明细</h2>
           <div className={summaryRow}>
@@ -410,7 +479,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           </p>
           {reviewing ? (
             <div className="space-y-2">
-              <Button className="w-full" disabled={busy || (!bag && !pending)} onClick={submit}>
+              <Button className="w-full" disabled={busy || quoteConflict?.checking || ((!bag || !count) && !pending)} onClick={submit}>
                 {busy ? "正在核对…" : pending ? "核对上次提交结果" : "确认模拟下单"}
               </Button>
               {!pending &&
@@ -430,7 +499,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           ) : (
             <Button
               className="w-full"
-              disabled={!count || busy || selectedLines.some((l) => l.quantity > l.stock)}
+              disabled={!count || busy || quoteConflict?.checking || selectedLines.some((l) => l.quantity > l.stock)}
               onClick={() => setReview(true)}
             >
               去结算（{count}）

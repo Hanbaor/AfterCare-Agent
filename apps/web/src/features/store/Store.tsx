@@ -4,90 +4,60 @@ import { Art } from "../../ui/Art";
 import { Button, LinkButton } from "../../ui/Button";
 import { cx } from "../../ui/cx";
 import { inputClass, selectClass } from "../../ui/Field";
-import { AgentMark, Icon } from "../../ui/Icon";
-import { AgentShowcase, Hero, RecentlyViewed, ValueMarquee } from "./Showcase";
+import { Icon } from "../../ui/Icon";
+import { RecentlyViewed } from "./RecentlyViewed";
 import { EmptyState } from "../../ui/States";
 import { Pagination, pillGroup, pillItem } from "../../ui/Tabs";
 import { CatalogState, useCatalog, type Product } from "./catalog";
 
 const filters = ["全部", "数码配件", "日常随行", "居家用品"];
 const initialParams = new URLSearchParams(location.search);
+const storeId = location.pathname.startsWith("/shops/") ? location.pathname.split("/")[2] : "";
 const categoryUrl = (c: string) => "/categories?category=" + encodeURIComponent(c);
 
-function CategoryTiles({ contact }: { contact: Contact }) {
-  const tile =
-    "category-tile flex items-center gap-3 rounded-xl border border-hairline-soft bg-surface p-3.5 text-left shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-hairline hover:shadow-card-hover";
-  const sub = "block text-xs font-normal text-ink-muted";
-  return (
-    <nav
-      className="category-shortcuts grid grid-cols-2 gap-3 lg:grid-cols-5"
-      aria-label="快捷分类"
-    >
-      {[
-        ["数码配件", "无线耳机", "耳机 / 键盘 / 音箱"],
-        ["日常随行", "书包", "通勤 / 文具 / 出行"],
-        ["居家用品", "台灯", "照明 / 收纳 / 织物"],
-      ].map(([c, n, desc]) => (
-        <a key={c} href={categoryUrl(c)} className={tile}>
-          <Art name={n} className="size-12 shrink-0" />
-          <span className="min-w-0 text-sm font-medium">
-            {c}
-            <small className={cx(sub, "truncate")}>{desc}</small>
-          </span>
-        </a>
+function MarketStage({ contact }: { contact: Contact }) {
+  return <div className="market-stage">
+    <nav className="market-dept-panel" aria-label="商城分类">
+      <h2>商品分类</h2>
+      {["数码配件", "日常随行", "居家用品"].map((name) => (
+        <a key={name} href={categoryUrl(name)}>{name}<span aria-hidden="true">›</span></a>
       ))}
-      <a href="/orders" className={tile}>
-        <span className="grid size-12 shrink-0 place-items-center rounded-md bg-canvas">
-          <Icon name="orders" />
-        </span>
-        <span className="min-w-0 text-sm font-medium">
-          我的订单
-          <small className={sub}>查订单、申请售后</small>
-        </span>
-      </a>
-      <button onClick={() => contact()} className={cx(tile, "max-lg:col-span-2")}>
-        <span className="grid size-12 shrink-0 place-items-center rounded-md bg-agent-soft">
-          <AgentMark />
-        </span>
-        <span className="min-w-0 text-sm font-medium">
-          在线客服
-          <small className={sub}>智能客服，随时可问</small>
-        </span>
-      </button>
+      <a href="/categories">全部商品<span aria-hidden="true">›</span></a>
     </nav>
-  );
+    <section className="market-feature" aria-label="数码配件">
+      <div className="market-feature-copy">
+        <h1>选好数码，<br />带进日常</h1>
+        <p>耳机、键鼠和充电配件</p>
+        <a className="market-feature-link" href={categoryUrl("数码配件")}>浏览数码配件 <span aria-hidden="true">→</span></a>
+      </div>
+      <div className="market-feature-image"><Art name="无线耳机" /></div>
+    </section>
+    <aside className="market-shortcut-panel" aria-label="购物服务">
+      <h2>购物服务</h2>
+      <a href="/orders"><Icon name="orders" /> 我的订单</a>
+      <a href="/returns"><Icon name="bag" /> 退货售后</a>
+      <button type="button" onClick={() => contact()}><Icon name="help" /> 联系客服</button>
+    </aside>
+  </div>;
 }
 
 function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
-  return (
-    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-hairline-soft bg-surface shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-hairline hover:shadow-card-hover">
-      <a href={"/products/" + p.id} aria-label={"查看" + p.name} className="flex-1">
-        <div className="overflow-hidden bg-canvas/45">
-          <Art
-            name={p.name}
-            className="rounded-none transition-transform duration-500 group-hover:scale-[1.06]"
-          />
-        </div>
-        <div className="product-info p-3.5 md:p-4">
-          <small className="inline-block rounded-xs bg-canvas px-1.5 py-0.5 text-[11px] text-ink-muted">
-            {p.category}
-          </small>
-          <h3 className="mt-1.5 truncate text-sm font-medium">{p.name}</h3>
-          <strong className="tabular mt-1.5 block text-base font-semibold">
-            {money(p.price_cents)}{" "}
-            <small className="text-xs font-normal text-ink-muted">起</small>
-          </strong>
-        </div>
-      </a>
-      <button
-        className="product-help absolute right-2 bottom-2.5 h-7 rounded-full border border-transparent px-2.5 text-xs text-ink-muted transition-colors hover:border-hairline-soft hover:bg-canvas hover:text-ink md:right-3 md:bottom-3.5"
-        aria-label={"咨询" + p.name}
-        onClick={() => contact({ name: p.name, productId: p.id })}
-      >
-        问客服
-      </button>
-    </article>
-  );
+  return <article className="market-product">
+    <a href={"/products/" + p.id} aria-label={"查看" + p.name} className="flex-1">
+      <div className="market-product-image"><Art name={p.name} src={p.image_url} /></div>
+      <div className="market-product-info">
+        <span className="market-product-meta">{p.category}</span>
+        <h3 className="market-product-title">{p.name}</h3>
+          {p.summary && <p className="market-product-spec">{p.summary}</p>}
+        <strong className="market-price tabular">{money(p.price_cents)}</strong>
+      </div>
+    </a>
+    <div className="market-product-footer">
+      {p.seller ? <a href={"/shops/" + p.seller.id} title={p.seller.name}>{p.seller.name} ›</a> : <span>拾物自营</span>}
+      <button className="market-product-help" type="button" aria-label={"咨询" + p.name}
+        onClick={() => contact({ name: p.name, productId: p.id })}>问客服</button>
+    </div>
+  </article>;
 }
 
 export function Store({ contact }: { contact: Contact }) {
@@ -112,6 +82,7 @@ export function Store({ contact }: { contact: Contact }) {
     total: number;
     page: number;
     page_size: number;
+    seller?: { id: string; name: string };
   }>(
     "/browse?" +
       new URLSearchParams({
@@ -119,44 +90,45 @@ export function Store({ contact }: { contact: Contact }) {
         category,
         sort,
         page: String(page),
+        ...(storeId ? { store: storeId } : {}),
       }),
   );
   const products = result?.items;
   const visible = products || [];
-  const isHome = !initialParams.has("q") && location.pathname !== "/categories";
+  const isHome = !initialParams.has("q") && location.pathname === "/";
   const turn = (next: number) => {
     setPage(next);
     document.getElementById("collection")?.scrollIntoView();
   };
   return (
-    <main className="store page-container space-y-8 pt-4 pb-24 md:space-y-10 md:pt-6 lg:pb-16">
-      {isHome && <Hero />}
-      {isHome && <ValueMarquee />}
-      <CategoryTiles contact={contact} />
-      {isHome && <AgentShowcase contact={contact} />}
-      {isHome && <RecentlyViewed />}
-      <section className="space-y-4">
+    <main className={cx("market-store store page-container space-y-5 pt-4 pb-24 lg:pb-16", isHome && "market-home")}>
+      {isHome && <MarketStage contact={contact} />}
+      {storeId && <section className="market-shop-banner">
+        <a href="/categories">全部商品</a>
+        <h1>{result?.seller?.name || "店铺商品"}</h1>
+      </section>}
+      <section className="market-results space-y-4">
         <div
           id="collection"
           className="collection-head flex scroll-mt-24 flex-col gap-3 md:flex-row md:items-end md:justify-between"
         >
           <div>
             <small className="text-sm font-medium text-ink-muted">
-              {location.pathname === "/categories" ? "商品分类" : "为你推荐"}
+              {storeId ? "店内商品 · 体验价" : "商品价格为体验价"}
             </small>
-            <h2 className="mt-0.5 text-headline">
+            <h2 className="market-result-title">
               {query ? "搜索结果" : category === "全部" ? "精选好物" : category}
             </h2>
           </div>
           <div className="browse-tools flex gap-2">
-            <input
+            {!isHome && <input
               className={cx(inputClass, "min-w-0 flex-1 md:w-56 md:flex-none")}
               type="search"
               aria-label="搜索商品"
-              placeholder="在商品中搜索"
+              placeholder={storeId ? "搜索本店商品" : "在商品中搜索"}
               value={query}
               onChange={(e) => Q(e.target.value)}
-            />
+            />}
             <select
               className={cx(selectClass, "w-36! shrink-0")}
               aria-label="排序"
@@ -166,7 +138,7 @@ export function Store({ contact }: { contact: Contact }) {
                 setPage(1);
               }}
             >
-              <option value="featured">精选排序</option>
+              <option value="featured">最新上架</option>
               <option value="low">价格从低到高</option>
               <option value="high">价格从高到低</option>
             </select>
@@ -212,7 +184,7 @@ export function Store({ contact }: { contact: Contact }) {
             />
           </div>
         ) : (
-          <div className="product-grid grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="product-grid grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
             {visible.map((p) => (
               <ProductCard key={p.id} p={p} contact={contact} />
             ))}
@@ -236,6 +208,7 @@ export function Store({ contact }: { contact: Contact }) {
           />
         )}
       </section>
+      {isHome && <RecentlyViewed />}
       {location.pathname === "/categories" && (
         <LinkButton variant="ghost" href="/">
           返回商城首页

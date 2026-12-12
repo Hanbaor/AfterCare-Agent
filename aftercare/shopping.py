@@ -7,12 +7,16 @@ import secrets
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Query
+from psycopg import Error as DatabaseError
 from pydantic import Field, field_validator
 
 from . import auth
 from .config import required
 from .contracts import StrictModel
 from .db import db, scope
+from .merchants import merchant_backend
+from .product_images import cover_images
+from .storefront import sellers
 from .time_format import utc_text
 
 router = APIRouter(prefix="/api/shopping")
@@ -75,15 +79,34 @@ class BuyNow(StrictModel):
     quantity: int = Field(ge=1, le=99)
 
 
+def seller_basket(result):
+    """Add display-only catalog data without changing the mall's checkout version."""
+    product_ids = list({line["product_id"] for line in result["lines"]})
+    try:
+        merchants = sellers(product_ids)
+        images = cover_images(product_ids)
+    except (HTTPException, DatabaseError):
+        return {**result, "seller_details_unavailable": True}
+    return {
+        **result,
+        "lines": [
+            {**line, "seller": merchants.get(line["product_id"]), "image_url": images.get(line["product_id"])}
+            for line in result["lines"]
+        ],
+    }
+
+
 @router.get("/preview")
 def preview(
     sku: str = Query(pattern=r"^[A-Za-z0-9-]{1,64}$"),
     quantity: int = Query(ge=1, le=99),
     s=Depends(shopper),
+    with_sellers: bool = False,
 ):
-    return merchant(
+    result = merchant(
         "preview", member=s.member, params={"sku": sku, "quantity": quantity}
     )
+    return seller_basket(result) if with_sellers else result
 
 
 @router.post("/buy-now")
@@ -92,13 +115,15 @@ def buy_now(intent: BuyNow, s=Depends(shopper)):
 
 
 @router.get("/cart")
-def cart(s=Depends(shopper)):
-    return merchant("cart", member=s.member)
+def cart(s=Depends(shopper), with_sellers: bool = False):
+    result = merchant("cart", member=s.member)
+    return seller_basket(result) if with_sellers else result
 
 
 @router.post("/cart")
-def change_cart(change: Change, s=Depends(shopper)):
-    return merchant("cart", member=s.member, body=change.model_dump())
+def change_cart(change: Change, s=Depends(shopper), with_sellers: bool = False):
+    result = merchant("cart", member=s.member, body=change.model_dump())
+    return seller_basket(result) if with_sellers else result
 
 
 @router.post("/checkout")
@@ -113,7 +138,23 @@ def shopping_operation(operation: UUID, s=Depends(shopper)):
 
 @router.post("/pickup/{order}")
 def pickup(order: int, s=Depends(shopper)):
+    if not 0 < order <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本人的订单")
+    preparation = pickup_summary(s.member, [str(order)]).get(str(order))
+    if preparation and not preparation["pickup_ready"]:
+        raise HTTPException(409, "这笔订单还有店铺在备货，请等齐后再确认提货")
     return merchant(f"pickup/{order}", member=s.member, body={})
+
+
+def pickup_summary(member, refs):
+    return merchant_backend("buyer", "buyer_orders", {"member": member, "refs": refs}) if refs else {}
+
+
+@router.get("/orders/{ref}")
+def order_details(ref: int, s=Depends(shopper)):
+    if not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本人的订单")
+    return merchant_backend("buyer", "buyer_order", {"member": s.member, "id": ref})
 
 
 def demo_enabled():
@@ -170,11 +211,14 @@ def orders(
         params={"keyword": keyword, "page": page, "state": state},
     )
     states = ["待付款", "待发货", "已发货", "已完成", "已关闭", "无效"]
+    pickup_orders = [row["order_ref"] for row in result["items"]
+                     if row["raw_status"] == 2 and row["order_sn"].startswith("SW")]
+    preparation = pickup_summary(s.member, pickup_orders)
     for row in result["items"]:
         row["create_time"] = utc_text(row.get("create_time"))
         status = row["raw_status"]
         row["status"] = (
-            "待自提"
+            ("备货中" if not preparation.get(row["order_ref"], {}).get("pickup_ready", True) else "待自提")
             if status == 2 and row["order_sn"].startswith("SW")
             else (
                 states[status]

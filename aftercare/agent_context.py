@@ -149,7 +149,7 @@ async def handle_item(ctx, st):
         )
         reply = grounded_reply("暂时没有取得工单编号，请稍后重试。", facts)
     elif request.intent == "track":
-        result = await use("list_after_sales", {"order_ref": quote["order_ref"]})
+        result = await use("list_after_sales", {"order_item_ref": ctx.selected})
         if result is None:
             await use(
                 "create_handoff",
@@ -180,6 +180,8 @@ async def handle_item(ctx, st):
                 )
             elif drafts:
                 reply = "你有一份正在处理的退货方案，可以在售后记录里查看当前状态。"
+            elif result.get("partial"):
+                reply = "这件商品暂未查到可核实的申请。部分历史记录没有关联到具体商品，请在售后记录中核对。"
             else:
                 reply = "查过这件商品了，目前还没有退货申请或待办方案。"
     elif request.intent == "draft" and quote["eligible"]:

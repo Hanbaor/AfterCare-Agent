@@ -7,26 +7,43 @@ import { Icon } from "../../ui/Icon";
 import { ErrorState, LoadingState } from "../../ui/States";
 import { ItemSummary, MemberFrame, StatusBanner } from "./shared";
 
+type Progress = {
+  raw_status: number;
+  items: { decision: "approve" | "reject" | "receive"; buyer_note: string; recorded_at: string }[];
+};
+
+const statusLabels = ["待商家审核", "退货中", "处理完成", "商家已拒绝"];
+const stepLabels = { approve: "商家同意退货", reject: "商家拒绝申请", receive: "商家确认收到退货" };
+
 export function ReturnDetail({
   api,
   claim,
   contact,
+  mall,
 }: {
   api: Api;
   claim: string;
   contact: Contact;
+  mall: boolean;
 }) {
   const [r, setR] = useState<Row>(),
+    [history, setHistory] = useState<Progress>(),
+    [historyError, setHistoryError] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   async function load() {
     setBusy(true);
     try {
-      setR(
-        await api("tools/get_after_sales_application", {
+      const [receipt, progress] = await Promise.allSettled([
+        api("tools/get_after_sales_application", {
           application_ref: claim,
         }),
-      );
+        mall ? api("return-progress/" + encodeURIComponent(claim)) : Promise.resolve(undefined),
+      ]);
+      if (receipt.status === "rejected") throw receipt.reason;
+      setR(receipt.value);
+      if (progress.status === "fulfilled") setHistory(progress.value);
+      setHistoryError(progress.status === "rejected");
       setError("");
     } catch (e) {
       setError(String(e));
@@ -37,7 +54,7 @@ export function ReturnDetail({
   useEffect(() => {
     void load();
   }, [claim]);
-  const status =
+  const status = history && !historyError ? history.raw_status :
     typeof r?.raw_status === "number"
       ? r.raw_status
       : (
@@ -52,14 +69,22 @@ export function ReturnDetail({
       : status === 1
         ? "商家正在处理退货。请按商家的实际通知办理，切勿寄到未经确认的地址。"
         : status === 2
-          ? "商城记录显示处理完成。资金是否到账，请以实际支付渠道记录为准。"
+          ? history?.items.some((step) => step.decision === "receive")
+            ? "商家已确认收到退货。体验订单使用模拟结算。"
+            : "商城记录显示处理完成。资金是否到账，请以实际支付渠道记录为准。"
           : status === 3
             ? "商家未同意这次申请。你可以联系客服进一步核实处理原因。"
             : "当前状态需要核实，请联系客服。";
   const p = { ...r, ...r?.request_summary };
+  const statusLabel = statusLabels[status] || r?.status;
+  const recorded = !historyError ? history?.items ?? [] : [];
   const steps = [
     { title: "申请已登记", body: "已取得商城申请编号，可持续查询原申请。", reached: true },
-    { title: r?.status, body: "以商家的实际处理结果为准。", reached: true },
+    ...(recorded.length ? recorded.map((event) => ({
+      title: stepLabels[event.decision],
+      body: [dateText(event.recorded_at), event.buyer_note].filter(Boolean).join(" · "),
+      reached: true,
+    })) : [{ title: statusLabel, body: "以商家的实际处理结果为准。", reached: true }]),
     ...(status !== 2 && status !== 3
       ? [{ title: "等待后续处理", body: "后续步骤取决于商家审核，不代表退款已完成。", reached: false }]
       : []),
@@ -76,7 +101,7 @@ export function ReturnDetail({
           <StatusBanner
             tone={status === 3 ? "danger" : status === 2 ? "success" : "neutral"}
             icon={status === 3 ? "help" : "return"}
-            title={r.status}
+            title={statusLabel}
             action={
               <Button variant="secondary" size="sm" className="care-outline" disabled={busy} onClick={load}>
                 {busy ? "正在更新…" : "刷新进度"}
@@ -91,7 +116,7 @@ export function ReturnDetail({
               action={<span className="text-xs text-ink-muted">退货申请</span>}
               className="care-section-heading mb-4"
             />
-            <ItemSummary p={p} />
+            <ItemSummary p={{ ...p, amount_cents: undefined }} />
             <DetailList
               className="care-details mt-5 border-t border-hairline-soft pt-4"
               rows={[
@@ -106,6 +131,7 @@ export function ReturnDetail({
           </Card>
           <Card className="care-form-panel">
             <h2 className="text-card">处理进度</h2>
+            {historyError && <p className="mt-2 text-sm text-ink-muted" role="status">处理说明暂时无法读取，可刷新后重试。</p>}
             <ol className="care-timeline mt-5">
               {steps.map((s, i) => (
                 <li key={i} className="relative flex gap-3 pb-5 last:pb-0">

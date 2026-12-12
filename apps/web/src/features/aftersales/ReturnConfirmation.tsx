@@ -134,6 +134,7 @@ export function ReturnConfirmation({
   }
   const done = a?.state === "SUCCEEDED";
   const waiting = a?.state === "WAITING_APPROVAL";
+  const permissionChanged = a?.state === "REJECTED" && a.last_error?.code === "MERCHANT_PERMISSION_DENIED";
   const tone = done
     ? ("success" as const)
     : waiting
@@ -161,7 +162,7 @@ export function ReturnConfirmation({
             <StatusBanner
               tone={tone}
               icon={done ? "check" : waiting ? "lock" : "return"}
-              title={done ? receipt?.status || "申请已登记" : phase[a.state]}
+              title={done ? receipt?.status || "申请已登记" : permissionChanged ? "店铺授权已变更" : phase[a.state]}
               className={cx(done && "care-submitted")}
             >
               <p>
@@ -172,7 +173,9 @@ export function ReturnConfirmation({
                     : ["UNKNOWN", "SUBMITTING"].includes(a.state)
                       ? "正在核对原行动的结果，请勿重新申请。"
                       : a.state === "REJECTED"
-                        ? "本次没有提交新的申请。请重新核对商品与规则，再生成并确认方案。"
+                        ? permissionChanged
+                          ? "这次委托办理已停止。买家可以自行核对并提交这件商品的售后申请。"
+                          : "本次没有提交新的申请。请重新核对商品与规则，再生成并确认方案。"
                         : "请查看当前状态；失效或被替代的申请无法继续提交。"}
               </p>
               {a.last_error && (
@@ -263,7 +266,12 @@ export function ReturnConfirmation({
                     返回客服对话
                   </LinkButton>
                 )}
-                {["EXPIRED", "SUPERSEDED", "CANCELLED", "REJECTED"].includes(a.state) && (
+                {permissionChanged ? (
+                  <LinkButton className="care-primary"
+                    href={"/returns?apply=" + encodeURIComponent(a.proposal.order_item_ref)}>
+                    前往买家售后
+                  </LinkButton>
+                ) : ["EXPIRED", "SUPERSEDED", "CANCELLED", "REJECTED"].includes(a.state) && (
                   <LinkButton variant="secondary" className="care-outline" href="/orders">
                     返回订单重新选择
                   </LinkButton>

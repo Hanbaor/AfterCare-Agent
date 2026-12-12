@@ -16,6 +16,7 @@ from starlette.responses import JSONResponse
 
 from . import actions, policy, service_cases, catalog, assistance
 from .auth import verify_token
+from .merchants import require_tool
 from .service_options import options as service_options
 from .commerce import Shop
 from .contracts import BusinessError, Intent, ReasonCode, Result, Search, ToolError
@@ -89,11 +90,15 @@ Ref = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9-]+
 
 def tool(read=True, idempotent=True):
     def register(fn):
-        PARAMETERS[fn.__name__] = set(inspect.signature(fn).parameters)
+        signature = inspect.signature(fn)
+        PARAMETERS[fn.__name__] = set(signature.parameters)
 
         @functools.wraps(fn)
         def wrapped(*args, **kwargs):
             try:
+                principal = current.get(None)
+                if principal and principal.agent:
+                    require_tool(principal, fn.__name__, signature.bind(*args, **kwargs).arguments)
                 data = fn(*args, **kwargs)
                 return Result(ok=True, data=data)
             except BusinessError as exc:
@@ -290,21 +295,33 @@ def search_after_sales_records(
 
 
 @tool()
-def list_after_sales(order_ref: Ref | None = None) -> Result:
-    """兼容近期快照：最多100条商城申请和50条未决行动。全量筛选/分页请使用 search_after_sales_records。"""
+def list_after_sales(order_ref: Ref | None = None, order_item_ref: Ref | None = None) -> Result:
+    """查询本人近期申请和待办。指定商品项时仅返回该商品的记录。全量分页请使用 search_after_sales_records。"""
     s = current.get()
-    if order_ref and s.shop == "mall" and not order_ref.isdecimal():
-        order_ref = Shop(s).order(order_ref)["order_ref"]
+    shop = Shop(s)
+    if order_ref and order_item_ref:
+        raise BusinessError("INVALID_ARGUMENT", "请选择整笔订单或一个商品项")
+    if order_item_ref:
+        order_ref = shop.quote(order_item_ref).order_ref
+    elif order_ref and s.shop == "mall" and not order_ref.isdecimal():
+        order_ref = shop.order(order_ref)["order_ref"]
 
     with db() as c:
         pending = c.execute(
-            "SELECT * FROM action WHERE owner=%s AND shop=%s AND member=%s AND state IN ('WAITING_APPROVAL','APPROVED','SUBMITTING','UNKNOWN','NEEDS_REVIEW') AND (%s::text IS NULL OR proposal->>'order_ref'=%s) ORDER BY created DESC LIMIT 50",
-            (s.owner, s.shop, s.member, order_ref, order_ref),
+            """SELECT id FROM action WHERE owner=%s AND shop=%s AND member=%s
+               AND state IN ('WAITING_APPROVAL','APPROVED','SUBMITTING','UNKNOWN','NEEDS_REVIEW')
+               AND (%s::text IS NULL OR proposal->>'order_ref'=%s)
+               AND (%s::text IS NULL OR item=%s)
+               ORDER BY created DESC LIMIT 50""",
+            (s.owner, s.shop, s.member, order_ref, order_ref, order_item_ref, order_item_ref),
         ).fetchall()
-    return {
-        "applications": Shop(s).applications(order_ref),
-        "pending": [actions.get(s, r["id"]) for r in pending],
-    }
+    applications = shop.applications(order_ref)
+    result = {"applications": applications, "pending": [actions.get(s, r["id"]) for r in pending]}
+    if order_item_ref:
+        result["applications"] = [r for r in applications if r["order_item_ref"] == order_item_ref]
+        result["pending"] = [r for r in result["pending"] if r["state"] != "EXPIRED"]
+        result["partial"] = any(r["order_item_ref"] is None for r in applications)
+    return result
 
 
 @tool(False)

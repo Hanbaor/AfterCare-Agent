@@ -1,4 +1,5 @@
 import secrets
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -53,13 +54,14 @@ def session(request: Request):
     return row
 
 
-def token(owner, shop):
+def token(owner, shop, *, agent=False):
     scope(owner, shop)
     return jwt.encode(
         {
             "aud": "aftercare-tools",
             "sub": owner,
             "shop": shop,
+            "agent": agent,
             "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
         },
         required("TOOL_TOKEN_SECRET"),
@@ -75,4 +77,4 @@ def verify_token(raw):
         algorithms=["HS256"],
         options={"require": ["exp", "sub", "shop"]},
     )
-    return scope(data["sub"], data["shop"])
+    return replace(scope(data["sub"], data["shop"]), agent=data.get("agent") is not False)

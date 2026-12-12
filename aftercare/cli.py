@@ -73,6 +73,11 @@ def main():
                 "python",
                 "scripts/install-return-query-schema.py",
             )
+            from .dataset import connect, install_merchant_schema
+
+            with connect() as mall, mall.cursor() as cursor:
+                install_merchant_schema(cursor)
+                mall.commit()
         run("uv", "run", "--locked", "alembic", "upgrade", "head")
         from .policy import ingest
         from .reference import seed as seed_reference

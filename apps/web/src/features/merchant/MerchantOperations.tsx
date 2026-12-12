@@ -1,0 +1,355 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { dateText, money, type Api } from "../../lib/types";
+import { Button } from "../../ui/Button";
+import { Field, inputClass, selectClass } from "../../ui/Field";
+import { ErrorState, LoadingState } from "../../ui/States";
+import { StatusTag, toneForStatus } from "../../ui/StatusTag";
+import { Pagination } from "../../ui/Tabs";
+import { orderState, pickupState, type OrderInfo } from "../store/orderInfo";
+import { MerchantProductImages } from "./MerchantProductImages";
+
+type InventoryItem = {
+  id: number;
+  name: string;
+  sku_code: string;
+  variant: string;
+  price_cents: number | null;
+  publish_status: number;
+  stock: number;
+  lock_stock: number;
+};
+
+type Order = {
+  order_ref: string;
+  order_sn: string;
+  status: number;
+  create_time: string;
+  quantity: number;
+  preparing: number;
+};
+
+function InventoryRow({ item, save, addVariant, editImages }: {
+  item: InventoryItem;
+  save: (item: InventoryItem, stock: number, published: boolean, price: number) => Promise<void>;
+  addVariant?: () => void;
+  editImages?: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+  const form = `inventory-${item.sku_code}`;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setPending(true);
+    setMessage("");
+    setError(false);
+    try {
+      await save(item, Number(fields.get("stock")), fields.has("published"), Math.round(Number(fields.get("price")) * 100));
+      setMessage("已保存");
+    } catch (err) {
+      setError(true);
+      setMessage((err as Error).message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <tr>
+    <th scope="row">
+      {item.name}<small className="merchant-sku">{item.variant}</small>
+      <small className="merchant-sku">{item.sku_code}</small>
+      {addVariant && <button type="button" className="merchant-add-variant" onClick={addVariant}>新增规格</button>}
+      {editImages && <button type="button" className="merchant-add-variant" onClick={editImages}>管理图片</button>}
+    </th>
+    <td><input aria-label={`${item.sku_code} 售价（元）`} className={inputClass}
+      key={item.price_cents} form={form} type="number" name="price" min="0.01" max={100000} step="0.01"
+      defaultValue={item.price_cents == null ? "" : (item.price_cents / 100).toFixed(2)} required disabled={pending} /></td>
+    <td>{item.lock_stock}</td>
+    <td><input aria-label={`${item.sku_code} 总库存`} className={inputClass}
+      key={item.stock} form={form} type="number" name="stock" min={item.lock_stock} max={100000}
+      defaultValue={item.stock} required disabled={pending} /></td>
+    <td><label><input key={item.publish_status} form={form} name="published" type="checkbox"
+      defaultChecked={Boolean(item.publish_status)} disabled={pending} /> 上架</label></td>
+    <td>
+      <form id={form} onSubmit={(event) => void submit(event)}>
+        <Button type="submit" variant="secondary" size="sm" disabled={pending}>保存</Button>
+      </form>
+      {message && <small role={error ? "alert" : "status"} className="merchant-sku">{message}</small>}
+    </td>
+  </tr>;
+}
+
+function useMerchantRows<T>(api: Api, path: string) {
+  const [rows, setRows] = useState<T[]>();
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [more, setMore] = useState(false);
+  const currentRequest = useRef(0);
+
+  async function reload() {
+    const request = ++currentRequest.current;
+    try {
+      const result = await api(path + "?page=" + page);
+      if (request !== currentRequest.current) return;
+      setRows(result.items);
+      setMore(result.has_more);
+      setError("");
+    } catch (err) {
+      if (request === currentRequest.current) setError((err as Error).message);
+      throw err;
+    }
+  }
+
+  function load() {
+    void reload().catch(() => {});
+  }
+
+  useEffect(load, [api, path, page]);
+  const pagination = (page > 1 || more) && <Pagination className="mt-3" summary={`第 ${page} 页`}
+    canPrev={page > 1} canNext={more} onPrev={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />;
+  return { rows, error, reload, load, pagination, showFirst: async () => {
+    if (page === 1) await reload();
+    else setPage(1);
+  } };
+}
+
+function NewProduct({ api, reload }: { api: Api; reload: () => Promise<void> }) {
+  const [request, setRequest] = useState(() => crypto.randomUUID());
+  const [pending, setPending] = useState(false);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setPending(true);
+    setStatus("");
+    setError("");
+    try {
+      await api("merchant/products", {
+        request_id: request,
+        name: values.get("name"),
+        brand: values.get("brand"),
+        category: values.get("category"),
+        variant: values.get("variant"),
+        price_cents: Math.round(Number(values.get("price")) * 100),
+        stock: Number(values.get("stock")),
+      });
+      form.reset();
+      setRequest(crypto.randomUUID());
+      setStatus("商品已建档，可在列表中上架。");
+      await reload();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <details className="merchant-new-product">
+    <summary>新建商品</summary>
+    <form onSubmit={(event) => void submit(event)}>
+      <fieldset className="merchant-product-fields" disabled={pending}>
+        <Field label="商品名称"><input className={inputClass} name="name" required minLength={2} maxLength={100} /></Field>
+        <Field label="品牌"><input className={inputClass} name="brand" required maxLength={64} /></Field>
+        <Field label="商品分类"><select className={selectClass} name="category">
+          <option>数码配件</option><option>日常随行</option><option>居家用品</option>
+        </select></Field>
+        <Field label="规格名称"><input className={inputClass} name="variant" required maxLength={64} /></Field>
+        <Field label="售价（元）"><input className={inputClass} name="price" required type="number" min={0.01} max={100000} step={0.01} /></Field>
+        <Field label="初始库存"><input className={inputClass} name="stock" required type="number" min={0} max={100000} /></Field>
+      </fieldset>
+      <Button type="submit" size="sm" disabled={pending}>保存待上架商品</Button>
+      {status && <p role="status" className="merchant-notice">{status}</p>}
+      {error && <p role="alert" className="merchant-error">{error}</p>}
+    </form>
+  </details>;
+}
+
+export function MerchantInventory({ api }: { api: Api }) {
+  const { rows, error, reload, load, pagination, showFirst } = useMerchantRows<InventoryItem>(api, "merchant/catalog");
+  const [selected, setSelected] = useState<{ kind: "variant" | "images"; item: InventoryItem }>();
+
+  async function save(item: InventoryItem, stock: number, published: boolean, price: number) {
+    await api("merchant/catalog", {
+      id: item.id, sku: item.sku_code, stock, published,
+      expected_stock: item.stock, expected_published: Boolean(item.publish_status),
+      ...(price !== item.price_cents ? { price_cents: price, expected_price_cents: item.price_cents } : {}),
+    });
+    await reload();
+  }
+
+  return <section className="merchant-panel">
+    <h1>商品与库存</h1>
+    <p>售价和库存按规格维护。商品上下架对所有规格生效。</p>
+    <NewProduct api={api} reload={showFirst} />
+    {selected?.kind === "variant" && <NewVariant key={selected.item.id} api={api} item={selected.item}
+      reload={reload} close={() => setSelected(undefined)} />}
+    {selected?.kind === "images" && <MerchantProductImages key={selected.item.id} api={api}
+      product={selected.item} close={() => setSelected(undefined)} />}
+    <Button variant="secondary" size="sm" onClick={load}>刷新库存</Button>
+    {error ? <ErrorState message={error} retry={load} /> : !rows ? <LoadingState>正在查询商品</LoadingState> :
+      rows.length ? <div className="merchant-table-wrap"><table className="merchant-table merchant-stock">
+        <thead><tr><th>商品 / 规格</th><th>售价（元）</th><th>锁定库存</th><th>总库存</th><th>商品状态</th><th>操作</th></tr></thead>
+        <tbody>{rows.map((item, index) => {
+          const firstVariant = rows[index - 1]?.id !== item.id;
+          return <InventoryRow key={item.sku_code} item={item} save={save}
+            addVariant={firstVariant ? () => setSelected({ kind: "variant", item }) : undefined}
+            editImages={firstVariant ? () => setSelected({ kind: "images", item }) : undefined} />;
+        })}</tbody>
+      </table></div> : <p>暂无商品。</p>}
+    {pagination}
+  </section>;
+}
+
+function NewVariant({ api, item, reload, close }: {
+  api: Api; item: InventoryItem; reload: () => Promise<void>; close: () => void;
+}) {
+  const [request, setRequest] = useState(() => crypto.randomUUID());
+  const [pending, setPending] = useState(false);
+  const [feedback, setFeedback] = useState<{ message: string; success: boolean }>();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    setPending(true);
+    setFeedback(undefined);
+    try {
+      await api(`merchant/products/${item.id}/variants`, {
+        request_id: request, variant: fields.get("variant"),
+        price_cents: Math.round(Number(fields.get("price")) * 100), stock: Number(fields.get("stock")),
+      });
+      setRequest(crypto.randomUUID());
+      form.reset();
+      setFeedback({ message: "规格已添加。", success: true });
+      await reload();
+    } catch (err) {
+      setFeedback({ message: (err as Error).message, success: false });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <section className="merchant-order-detail">
+    <div className="flex items-start justify-between gap-2">
+      <div><h2>新增规格</h2><small className="text-ink-muted">{item.name}</small></div>
+      <Button variant="ghost" size="sm" onClick={close} disabled={pending}>关闭</Button>
+    </div>
+    <form onSubmit={(event) => void submit(event)}>
+      <fieldset className="merchant-product-fields" disabled={pending}>
+        <Field label="新规格名称"><input className={inputClass} name="variant" required maxLength={64} autoFocus /></Field>
+        <Field label="新规格售价（元）"><input className={inputClass} name="price" type="number" required min="0.01" max={100000} step="0.01" /></Field>
+        <Field label="新规格库存"><input className={inputClass} name="stock" type="number" required min={0} max={100000} /></Field>
+      </fieldset>
+      <Button size="sm" type="submit" disabled={pending}>保存新规格</Button>
+      {feedback && <p role={feedback.success ? "status" : "alert"} className={feedback.success ? "merchant-notice" : "merchant-error"}>
+        {feedback.message}
+      </p>}
+    </form>
+  </section>;
+}
+
+export function MerchantOrders({ api }: { api: Api }) {
+  const { rows, error, load, pagination } = useMerchantRows<Order>(api, "merchant/orders");
+  const [selected, setSelected] = useState("");
+  return <section className="merchant-panel">
+    <h1>商城订单</h1>
+    {selected && <MerchantOrderDetails key={selected} api={api} refId={selected} onClose={() => setSelected("")} updated={load} />}
+    <Button variant="secondary" size="sm" onClick={load}>刷新订单</Button>
+    {error ? <ErrorState message={error} retry={load} /> : !rows ? <LoadingState>正在查询订单</LoadingState> :
+      rows.length ? <div className="merchant-table-wrap"><table className="merchant-table">
+        <thead><tr><th>订单编号</th><th>状态</th><th>本店商品数量</th><th>下单时间</th><th>操作</th></tr></thead>
+        <tbody>{rows.map((order) => {
+          const status = order.status === 2 && order.order_sn.startsWith("SW")
+            ? pickupState(order.status, !order.preparing) : orderState[order.status] || "待核对";
+          return <tr key={order.order_ref}>
+            <th scope="row">{order.order_sn}</th>
+            <td><StatusTag tone={toneForStatus(status)}>{status}</StatusTag></td>
+            <td>{order.quantity}</td>
+            <td>{dateText(order.create_time)}</td>
+            <td><Button variant="ghost" size="sm" onClick={() => setSelected(order.order_ref)} aria-pressed={selected === order.order_ref}>查看明细</Button></td>
+          </tr>;
+        })}</tbody>
+      </table></div> : <p>暂无本店订单。</p>}
+    {pagination}
+  </section>;
+}
+
+function MerchantOrderDetails({ api, refId, onClose, updated }: {
+  api: Api; refId: string; onClose: () => void; updated: () => void;
+}) {
+  const [order, setOrder] = useState<OrderInfo>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const retry = useRef<{ operation_id: string; buyer_note: string } | undefined>(undefined);
+  const path = "merchant/orders/" + refId;
+
+  async function load() {
+    setOrder(await api(path));
+    setError("");
+  }
+
+  useEffect(() => { void load().catch((err) => setError(err.message)); }, [refId]);
+
+  async function prepare(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const note = String(new FormData(event.currentTarget).get("buyer_note")).trim();
+    const request = retry.current?.buyer_note === note
+      ? retry.current
+      : { operation_id: crypto.randomUUID(), buyer_note: note };
+    retry.current = request;
+    setBusy(true);
+    setError("");
+    try {
+      await api(path + "/ready", request);
+      setNotice("备货已登记，买家可在订单详情查看。");
+      await load();
+      updated();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="merchant-order-detail">
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        <h2>本店订单明细</h2>
+        {order && <small className="tabular break-all text-ink-muted">{order.order_sn}</small>}
+      </div>
+      <Button size="sm" variant="ghost" onClick={onClose}>关闭明细</Button>
+    </div>
+    {error && <ErrorState message={error} retry={() => void load().catch((err) => setError(err.message))} />}
+    {notice && <p className="merchant-notice" role="status">{notice}</p>}
+    {!order ? !error && <LoadingState>正在读取本店商品</LoadingState> : <>
+      <div className="merchant-table-wrap">
+        <table className="merchant-table">
+          <thead><tr><th>商品</th><th>规格</th><th>数量</th><th>商品小计</th></tr></thead>
+          <tbody>{order.sections.flatMap((section) => section.items.map((line) =>
+            <tr key={line.order_item_ref}>
+              <th scope="row">{line.title}</th><td>{line.variant_label}</td><td>{line.quantity}</td><td>{money(line.amount_cents)}</td>
+            </tr>,
+          ))}</tbody>
+        </table>
+      </div>
+      {order.sections.map((section) => section.ready_at && <p key={section.store_id ?? "platform"}>
+        备货时间 {dateText(section.ready_at)} {section.buyer_note}
+      </p>)}
+      {order.can_prepare && <form className="mt-3" onSubmit={(event) => void prepare(event)}>
+        <Field label="给买家的提货说明">
+          <textarea className={inputClass + " min-h-16 py-2"} name="buyer_note" maxLength={300}
+            placeholder="可填写提货地点或营业时间" />
+        </Field>
+        <Button className="mt-2" type="submit" size="sm" disabled={busy}>
+          {busy ? "正在登记…" : "标记已备货"}
+        </Button>
+      </form>}
+    </>}
+  </section>;
+}

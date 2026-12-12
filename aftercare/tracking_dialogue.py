@@ -38,6 +38,7 @@ def choices(data):
             {
                 "kind": "application_status",
                 "record_ref": str(r["application_ref"]),
+                "order_item_ref": r.get("order_item_ref"),
                 "title": r.get("title") or "售后申请",
                 "status": r["status"],
                 "amount_cents": r.get("amount_cents"),
@@ -53,6 +54,7 @@ def choices(data):
             {
                 "kind": "action_status",
                 "record_ref": str(r["action_ref"]),
+                "order_item_ref": p.get("order_item_ref"),
                 "title": p["title"],
                 "status": PHASE.get(r["state"], "需要核对"),
                 "amount_cents": p.get("amount_cents"),
@@ -108,12 +110,15 @@ def describe(kind, data):
 async def handle(job, st, s, selected, read_tool):
     text = st["goal"].strip()
     hint = job.get("customer_intent") or {}
+    item_requested = hint.get("kind") == "item_after_sales"
     known = st.get("tracking_choices") or []
     selection = (
         hint if hint.get("kind") in {"application_status", "action_status"} else None
     )
-    if hint and selection is None:
+    if hint and not item_requested and selection is None:
         return None
+    if item_requested and not selected:
+        return {"item_handled": True, "reply": "请从订单详情选择要查询的商品。"}
     if not selection and requests_handoff(text):
         return None
     if not selection and (
@@ -152,10 +157,24 @@ async def handle(job, st, s, selected, read_tool):
             text,
         ):
             selection = st.get("tracking_selected")
-    if not selection and not wants_tracking(text):
+    if not selection and not item_requested and not wants_tracking(text):
         return None
+    order = re.search(r"\b((?:SW|AC|EV|QA)[A-Za-z0-9-]{5,64})\b", text)
+    scoped_item = selected if (
+        item_requested
+        or not selection and not order and not st.get("selection_released")
+        and not re.search(r"全部|所有|其他", text)
+    ) else None
+    selected_record = next(
+        (record for record in known if selection and record["kind"] == selection["kind"]
+         and record["record_ref"] == selection["record_ref"]),
+        None,
+    )
+    attached_item = scoped_item or (
+        selected if selected and (selected_record or {}).get("order_item_ref") == selected else None
+    )
     with db() as c:
-        emit(c, s, "conversation_mode", {"topic": "tracking"}, job["chat"])
+        emit(c, s, "conversation_mode", {"topic": "tracking", "order_item_ref": attached_item}, job["chat"])
     fresh = {}
     reads = 0
 
@@ -167,46 +186,39 @@ async def handle(job, st, s, selected, read_tool):
         return r
 
     if not selection:
-        params = {}
-        order = re.search(r"\b((?:SW|AC|EV|QA)[A-Za-z0-9-]{5,64})\b", text)
-        if order:
-            params["order_ref"] = order.group(1)
-        elif (
-            selected
-            and not st.get("selection_released")
-            and not re.search(r"全部|所有|其他", text)
-        ):
-            q = await use("check_return_eligibility", {"order_item_ref": selected})
-            if not q.get("ok"):
+        if scoped_item:
+            result = await use("list_after_sales", {"order_item_ref": scoped_item})
+            if not result.get("ok"):
+                error = result.get("error") or {}
                 return {
                     "item_handled": True,
-                    "reply": q["error"]["message"],
+                    "reply": error.get("message", "暂时无法读取这件商品的售后进度。")
+                    + ("。可以从买家售后页面查询。" if error.get("code") == "MERCHANT_PERMISSION_DENIED" else ""),
                     "observed": fresh,
-                    "tools_used": 1,
+                    "tools_used": reads,
                 }
-            params["order_ref"] = q["data"]["order_ref"]
-        pages = []
-        for kind, status, size in (
-            ("applications", "all", 10),
-            ("tasks", "todo", 5),
-            ("tasks", "progress", 5),
-        ):
-            pages.append(
-                await use(
-                    "search_after_sales_records",
-                    {**params, "kind": kind, "status": status, "limit": size},
+            known = choices(result["data"])
+            partial = result["data"].get("partial", False)
+            more = False
+        else:
+            params = {"order_ref": order.group(1)} if order else {}
+            pages = [
+                await use("search_after_sales_records", {**params, "kind": kind, "status": status, "limit": size})
+                for kind, status, size in (
+                    ("applications", "all", 10),
+                    ("tasks", "todo", 5),
+                    ("tasks", "progress", 5),
                 )
+            ]
+            partial = any(not page.get("ok") for page in pages)
+            applications = (
+                (pages[0].get("data") or {}).get("items", []) if pages[0].get("ok") else []
             )
-        partial = any(not page.get("ok") for page in pages)
-        applications = (
-            (pages[0].get("data") or {}).get("items", []) if pages[0].get("ok") else []
-        )
-        pending = [
-            row for page in pages[1:] if page.get("ok") for row in page["data"]["items"]
-        ]
-        more = any((page.get("data") or {}).get("next_cursor") for page in pages)
-        result = {"data": {"applications": applications, "pending": pending}}
-        known = choices(result["data"])
+            pending = [
+                row for page in pages[1:] if page.get("ok") for row in page["data"]["items"]
+            ]
+            more = any((page.get("data") or {}).get("next_cursor") for page in pages)
+            known = choices({"applications": applications, "pending": pending})
         if len(known) == 1 and not more and not partial:
             selection = known[0]
         else:
@@ -224,9 +236,11 @@ async def handle(job, st, s, selected, read_tool):
                     job["chat"],
                 )
             reply = (
-                "查到了几条本人的售后记录。你想看哪一笔？点对应商品的“查询进度”就行。"
+                "查到了几条本人的售后记录。点对应记录的“查询进度”可以继续核对。"
                 if known
-                else "这次没有查到本人已有的售后申请或待确认方案。可以从「我的订单」选中商品，我再帮你核对；如果是在其他账号或渠道办理，需要先确认对应记录。"
+                else "这件商品暂无可核对的售后申请或待确认方案。"
+                if scoped_item
+                else "这次没有查到本人已有的售后申请或待确认方案。可以在「我的订单」选择具体商品后再次查询。"
             )
             if partial:
                 reply = (
