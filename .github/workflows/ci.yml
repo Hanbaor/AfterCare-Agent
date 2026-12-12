@@ -2,10 +2,40 @@ name: CI
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "codex/merchant-marketplace"]
   pull_request:
 
 jobs:
+  merchant-after-sales:
+    name: Merchant permissions and buyer returns
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build the storefront and Java mall
+        run: bash scripts/bootstrap.sh
+      - name: Start the mall, databases, Agent worker and MCP
+        run: |
+          uv run --locked aftercare up --backend mall
+          uv run --locked aftercare seed --scenario demo --verify
+      - name: Check seller isolation, revocation and buyer self-service
+        working-directory: apps/web
+        run: |
+          npx playwright install chromium
+          node tests/merchant-agent.mjs
+
   python-unit-and-lint:
     name: Python Lint & Offline Unit Tests
     runs-on: ubuntu-24.04
