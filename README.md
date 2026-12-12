@@ -53,6 +53,12 @@ flowchart LR
 | :---: | :---: |
 | ![登记回执](docs/assets/receipt.png) | ![交互式工作流演示](docs/assets/store_showcase.png) |
 
+## 在云端开发
+
+在 GitHub 上选择商城分支并创建 Codespace。开发容器会运行 [启动脚本](scripts/start-marketplace.sh)，首次构建 Java 商城和前端，初始化 PostgreSQL 和 MySQL。启动完成后，在「端口」中打开私有端口 8780，选择「会员登录 → 注册会员」。容器停止后，预览同步停止。继续使用同一个 Codespace 和数据库卷可以保留订单与账号。
+
+部署时使用同一个启动脚本可进行首次初始化和重启。已存在的数据库会执行迁移，保留业务数据。若只有一种数据库保留了旧数据，脚本会中止并提示核对备份。
+
 ## 快速启动（Ubuntu / WSL2）
 
 支持**普通 Ubuntu（Docker Engine + Docker Compose 插件）**与 **Windows WSL2 Ubuntu（Docker Desktop WSL2 集成）**。默认仅使用合成数据，**无需配置付费模型 API Key** 即可启动完整商城、体验全流程并运行工程验证套件：

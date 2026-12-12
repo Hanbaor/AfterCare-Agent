@@ -24,17 +24,32 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
-      - name: Build the storefront and Java mall
-        run: bash scripts/bootstrap.sh
-      - name: Start the mall, databases, Agent worker and MCP
-        run: |
-          uv run --locked aftercare up --backend mall
-          uv run --locked aftercare seed --scenario demo --verify
+      - name: Build and start the marketplace from a clean checkout
+        run: bash scripts/start-marketplace.sh
       - name: Check seller isolation, revocation and buyer self-service
         working-directory: apps/web
         run: |
           npx playwright install chromium
           node tests/merchant-agent.mjs
+      - name: Restart the marketplace and verify persistent buyer and merchant records
+        run: |
+          bash scripts/start-marketplace.sh
+          uv run --locked python - <<'PY'
+          from aftercare.db import db
+          from aftercare.dataset import connect
+
+          with db() as pg:
+              buyer = pg.execute(
+                  "SELECT member FROM binding WHERE shop='mall' AND starts_with(owner,'buyer_')"
+              ).fetchone()
+              assert buyer and pg.execute("SELECT count(*) n FROM merchant_store WHERE status='APPROVED'").fetchone()["n"] == 2
+          with connect() as mysql, mysql.cursor() as cursor:
+              cursor.execute("SELECT count(*) FROM oms_order WHERE member_id=%s", (buyer["member"],))
+              assert cursor.fetchone()[0] == 3
+              cursor.execute("SELECT count(*) FROM oms_order_return_apply a JOIN oms_order o ON a.order_id=o.id WHERE o.member_id=%s", (buyer["member"],))
+              assert cursor.fetchone()[0] == 2
+          print("Verified accounts, shops, orders and return receipts after restart")
+          PY
 
   python-unit-and-lint:
     name: Python Lint & Offline Unit Tests
