@@ -6,6 +6,7 @@ export type OrderLine = {
   variant_label: string;
   quantity: number;
   amount_cents: number | null;
+  image_url?: string | null;
 };
 
 export type OrderSection = {
@@ -34,5 +35,5 @@ export type OrderInfo = {
 export const orderState = ["待付款", "待发货", "已发货", "已完成", "已关闭", "无效订单"];
 
 export function pickupState(status: number, ready: boolean) {
-  return status === 3 ? "已提货" : ready ? "待自提" : "备货中";
+  return status === 3 ? "已提货" : ready ? "待自提" : "调校备货中";
 }

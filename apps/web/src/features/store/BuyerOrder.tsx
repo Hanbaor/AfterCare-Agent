@@ -42,14 +42,14 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
             <Button size="sm" disabled={busy} onClick={() => void load(true)}>确认提货</Button>}
         </div>}>
         {order.pickup && order.raw_status === 2 && (
-          <p>{order.pickup_ready ? "各店已备齐商品。请在实际提货后确认。" : "还有店铺在备货。各店进度见下方商品清单。"}</p>
+          <p>{order.pickup_ready ? "各乐器行均已完成出货调校与备货，请到店试音验货后点击确认提货。" : "部分乐器行正在调校备货，各店实时进度见下方清单。"}</p>
         )}
       </StatusBanner>
       {order.sections.map((section) => <Card key={section.store_id ?? "platform"} className="order-shop-card">
         <div className="order-shop-title">
           <h2>{section.store_id ? <a className={textLink} href={"/shops/" + section.store_id}>{section.store_name}</a> : section.store_name}</h2>
           {order.pickup && <StatusTag tone={section.ready ? "success" : "warning"}>
-            {order.raw_status === 3 ? "已提货" : section.ready ? "已备货" : "备货中"}
+            {order.raw_status === 3 ? "已提货" : section.ready ? "已调校备货" : "调校备货中"}
           </StatusTag>}
         </div>
         {(section.buyer_note || section.ready_at) && <p className="order-ready-note">
@@ -57,7 +57,7 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
         </p>}
         <ul className="order-detail-items">
           {section.items.map((line) => <li key={line.order_item_ref}>
-            <Art name={line.title} className="size-14" />
+            <Art name={line.title} src={line.image_url} className="size-14" />
             <div className="min-w-0">
               {line.product_id
                 ? <a className={textLink} href={"/products/" + line.product_id}>{line.title}</a>

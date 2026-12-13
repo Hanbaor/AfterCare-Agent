@@ -5,6 +5,14 @@ import { AgentMark, BrandMark, Icon } from "../ui/Icon";
 import { SearchBox } from "./SearchBox";
 import "../styles/marketplace.css";
 
+export const INSTRUMENT_CATEGORIES = [
+  "吉他与贝斯",
+  "键盘与合成器",
+  "管弦与打击乐",
+  "音频与效果器",
+  "琴弦与配件",
+] as const;
+
 export function SiteHeader({
   me, path, bagCount, onContact, onLogin, onLogout,
 }: {
@@ -15,6 +23,8 @@ export function SiteHeader({
   onLogin: () => void;
   onLogout: () => void;
 }) {
+  const params = new URLSearchParams(location.search);
+  const currentCat = params.get("category") || "";
   const here = (href: string) => path === href ? ("page" as const) : undefined;
   const buyer = !me || me.role === "customer";
   const inMerchantCenter = path === "/merchant" || me?.role === "merchant";
@@ -22,24 +32,32 @@ export function SiteHeader({
     <header className="market-header">
       <div className="market-top">
         <div className="page-container">
-          <span>商城体验站</span>
+          <span>CC Shop · 认证乐器行直供 · 发货前技师调校质检</span>
           <nav className="market-top-links" aria-label="账户与服务">
             <a href="/merchant" aria-current={here("/merchant")}>商家中心</a>
-            {me?.role === "operator" && <a href="/console" aria-current={here("/console")}>客服控制台</a>}
+            {me?.role === "operator" && <a href="/console" aria-current={here("/console")}>平台控制台</a>}
             {buyer && <a href="/orders">我的订单</a>}
-            {buyer && <button type="button" onClick={onContact}>帮助与客服</button>}
+            {buyer && <button type="button" onClick={onContact}>售后与客服</button>}
           </nav>
         </div>
       </div>
       <div className={cx("market-main page-container", inMerchantCenter && "market-main-merchant")}>
-        <a href={inMerchantCenter ? "/merchant" : "/"} className="market-brand"><BrandMark /><span>{inMerchantCenter ? "拾物商家中心" : "拾物商城"}</span></a>
+        <a href={inMerchantCenter ? "/merchant" : "/"} className="market-brand">
+          <BrandMark />
+          <span>{inMerchantCenter ? "CC Shop 商家中心" : "CC Shop"}</span>
+        </a>
         {!inMerchantCenter && <SearchBox />}
         <div className="market-account">
           {me ? <>
-            <span className="hidden max-w-24 truncate text-sm text-ink-muted sm:inline">{me.owner.startsWith("visitor-") ? "体验会员" : me.owner}</span>
+            <a
+              href={me.role === "merchant" ? "/merchant" : me.role === "operator" ? "/console" : "/account"}
+              className="hidden max-w-28 truncate text-sm text-ink-muted hover:text-ink sm:inline"
+            >
+              {me.owner.startsWith("visitor-") ? "访客会员" : me.owner}
+            </a>
             <Button variant="ghost" size="sm" onClick={onLogout}>退出</Button>
-          </> : <Button size="sm" onClick={onLogin}>会员登录</Button>}
-          {!inMerchantCenter && (!me || me.role === "customer" && me.shop === "mall") && (
+          </> : <Button size="sm" onClick={onLogin}>登录 / 注册</Button>}
+          {!inMerchantCenter && (!me || (me.role === "customer" && me.shop === "mall")) && (
             <a href="/bag" className="relative grid size-9 place-items-center rounded text-ink hover:bg-canvas" aria-label={"购物车 " + bagCount + " 件"}>
               <Icon name="bag" />
               {bagCount > 0 && <b className="absolute top-0 right-0 grid min-w-4 place-items-center rounded-full bg-agent px-1 text-[10px] text-white">{bagCount}</b>}
@@ -47,12 +65,18 @@ export function SiteHeader({
           )}
         </div>
       </div>
-      {!inMerchantCenter && <nav className="market-departments page-container" aria-label="商城导航">
+      {!inMerchantCenter && <nav className="market-departments page-container" aria-label="乐器分类导航">
         <a href="/" aria-current={here("/")}>商城首页</a>
-        <a href="/categories" aria-current={here("/categories")}>全部商品</a>
-        <a href="/categories?category=%E6%95%B0%E7%A0%81%E9%85%8D%E4%BB%B6">数码配件</a>
-        <a href="/categories?category=%E6%97%A5%E5%B8%B8%E9%9A%8F%E8%A1%8C">日常随行</a>
-        <a href="/categories?category=%E5%B1%85%E5%AE%B6%E7%94%A8%E5%93%81">居家用品</a>
+        <a href="/categories" aria-current={path === "/categories" && !currentCat ? "page" : undefined}>全部乐器</a>
+        {INSTRUMENT_CATEGORIES.map((cat) => (
+          <a
+            key={cat}
+            href={"/categories?category=" + encodeURIComponent(cat)}
+            aria-current={path === "/categories" && currentCat === cat ? "page" : undefined}
+          >
+            {cat}
+          </a>
+        ))}
         <a href="/policy" aria-current={here("/policy")}>售后政策</a>
       </nav>}
     </header>
@@ -108,30 +132,50 @@ export function FloatingHelp({
       )}
     >
       <AgentMark />
-      客服
+      乐器客服
     </button>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className="shop-footer mt-10 overflow-hidden bg-inverse pb-20 text-white md:pb-0">
-      <div className="page-container grid grid-cols-2 gap-8 pt-12 md:grid-cols-[2fr_1fr_1fr]">
+    <footer className="shop-footer mt-12 overflow-hidden bg-inverse pb-20 text-white md:pb-0">
+      <div className="page-container grid grid-cols-2 gap-8 pt-12 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1">
-          <BrandMark className="size-9 bg-white! text-ink!" />
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="size-9 bg-white! text-ink!" />
+            <span className="text-base font-semibold tracking-tight text-white">CC Shop</span>
+          </div>
           <p className="mt-3 max-w-xs text-sm text-inverse-muted">
-            数码与生活好物。买得放心，售后说一句就行。
+            专注原声乐器、合成器与录音室监听设备。每件乐器均由认证乐器行技师调校质检，售后全程透明可追溯。
           </p>
         </div>
         {[
-          ["逛一逛", [["商城首页", "/"], ["全部分类", "/categories"], ["购物车", "/bag"]]],
           [
-            "帮助",
+            "选购乐器",
+            [
+              ["商城首页", "/"],
+              ["全部乐器", "/categories"],
+              ["吉他与贝斯", "/categories?category=" + encodeURIComponent("吉他与贝斯")],
+              ["键盘与合成器", "/categories?category=" + encodeURIComponent("键盘与合成器")],
+              ["音频与效果器", "/categories?category=" + encodeURIComponent("音频与效果器")],
+            ],
+          ],
+          [
+            "客户保障",
             [
               ["我的订单", "/orders"],
               ["退款 / 售后", "/returns"],
-              ["政策检索", "/policy"],
-              ["客户服务", "/support"],
+              ["乐器售后政策", "/policy"],
+              ["人工服务台", "/support"],
+            ],
+          ],
+          [
+            "合作与入驻",
+            [
+              ["乐器行商家入驻", "/merchant"],
+              ["购物车与结算", "/bag"],
+              ["会员账户", "/account"],
             ],
           ],
         ].map(([title, links]) => (
@@ -147,12 +191,12 @@ export function SiteFooter() {
       </div>
       <p
         aria-hidden="true"
-        className="mt-8 -mb-[0.12em] text-center text-[21vw] leading-none font-semibold tracking-tight whitespace-nowrap text-white/[0.07] select-none xl:text-[15rem]"
+        className="mt-8 -mb-[0.12em] text-center text-[19vw] leading-none font-semibold tracking-tight whitespace-nowrap text-white/[0.06] select-none xl:text-[14rem]"
       >
-        SHIWU 拾物
+        CC SHOP
       </p>
       <p className="page-container border-t border-white/10 py-4 text-xs text-inverse-muted">
-        拾物商城 · 本机体验店，模拟下单不产生真实交易
+        CC Shop · 器乐与音频选物平台 · ccatelier.top
       </p>
     </footer>
   );

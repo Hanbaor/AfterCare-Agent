@@ -31,6 +31,7 @@ uv run --locked aftercare up --backend mall
 uv run --locked python - <<'PY'
 from aftercare.dataset import connect, seed_mall
 from aftercare.db import db, seed_accounts
+from aftercare.public_catalog import seed_curated_merchants_and_images
 from aftercare.catalog_attributes import backfill
 
 with db() as connection:
@@ -42,9 +43,10 @@ if not accounts and not catalog:
     seed_mall()
     backfill()
     seed_accounts()
+    seed_curated_merchants_and_images()
 elif not accounts or not catalog:
     raise SystemExit("两处数据库的初始化状态不一致，请先核对数据卷和备份。")
 PY
 curl --fail --silent --show-error --max-time 20 http://127.0.0.1:8780/api/catalog/browse \
   | uv run --locked python -c 'import json, sys; print("在售商品", json.load(sys.stdin)["total"])'
-printf '拾物商城 %s\n' "${PUBLIC_ORIGIN:-http://localhost:8780}"
+printf 'CC Shop %s\n' "${PUBLIC_ORIGIN:-http://localhost:8780}"

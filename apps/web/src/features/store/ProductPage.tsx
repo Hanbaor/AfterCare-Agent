@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import listening from "../../media/listening.webp";
-import material from "../../media/material.webp";
 import type { Basket } from "./Bag";
 import { QuantityStepper } from "./QuantityStepper";
 import { money, type Api, type Contact, type Enquiry, type Me } from "../../lib/types";
@@ -19,18 +17,19 @@ function ProductGallery({ product }: { product: Product }) {
   const [selected, select] = useState(0);
   const photos = product.images?.length
     ? product.images.map((image, index) => ({
-        ...image, label: index ? `商品图 ${index + 1}` : "商品主图", caption: "商家提供",
+        ...image,
+        label: index ? `细节实拍 ${index + 1}` : "商品主图",
+        caption: "CC Shop 棚拍与商家实拍图库",
         ratio: Math.max(1, Math.min(2, image.width / image.height)),
       }))
     : [
         {
-          id: "main", label: "商品主图", url: undefined, thumbnail_url: undefined,
-          caption: product.image_source ? "同系列实拍" : "品类示意图",
+          id: "main",
+          label: "商品主图",
+          url: undefined,
+          thumbnail_url: undefined,
+          caption: "CC Shop 工作室棚拍主图",
         },
-        ...(product.name === range[0] ? [
-          { id: "scene", label: "场景图", caption: "场景图", url: listening, thumbnail_url: listening },
-          { id: "material", label: "材质近景", caption: "材质近景", url: material, thumbnail_url: material },
-        ] : []),
       ];
   const current = photos[selected] ?? photos[0];
   const ratio = "ratio" in current ? current.ratio : undefined;
@@ -38,12 +37,18 @@ function ProductGallery({ product }: { product: Product }) {
     <div className="gallery md:sticky md:top-24">
       <div
         key={current.id}
-        className="gallery-main group relative overflow-hidden rounded-xl bg-inverse"
+        className="gallery-main group relative overflow-hidden rounded-xl border border-hairline-soft bg-[#f5f3ee]"
         style={ratio ? { aspectRatio: ratio } : undefined}
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.style.setProperty("--zoom-x", ((event.clientX - box.left) / box.width) * 100 + "%");
-          event.currentTarget.style.setProperty("--zoom-y", ((event.clientY - box.top) / box.height) * 100 + "%");
+          event.currentTarget.style.setProperty(
+            "--zoom-x",
+            ((event.clientX - box.left) / box.width) * 100 + "%",
+          );
+          event.currentTarget.style.setProperty(
+            "--zoom-y",
+            ((event.clientY - box.top) / box.height) * 100 + "%",
+          );
         }}
         role="img"
         aria-label={product.name + " · " + current.label}
@@ -102,16 +107,19 @@ export function ProductPage({
   loginOpen: boolean;
 }) {
   const { data: p, error, retry } = useCatalog<Product>("/" + id);
-  const [selected, S] = useState<string>(),
-    [qty, setQty] = useState(1),
-    [notice, N] = useState(""),
-    [pending, B] = useState(false),
-    [choice, choose] = useState<"" | "add" | "buy">("");
+  const [selected, S] = useState<string>();
+  const [qty, setQty] = useState(1);
+  const [notice, N] = useState("");
+  const [pending, B] = useState(false);
+  const [choice, choose] = useState<"" | "add" | "buy">("");
+
   const variants = p?.variants || [];
-  const v = variants.find((variant) => variant.sku === selected)
-    ?? variants.find((variant) => variant.stock > 0 && variant.price_cents != null)
-    ?? variants[0];
+  const v =
+    variants.find((variant) => variant.sku === selected) ??
+    variants.find((variant) => variant.stock > 0 && variant.price_cents != null) ??
+    variants[0];
   const buyable = Boolean(v?.stock && v.price_cents != null);
+
   useEffect(() => {
     onSelection(
       p
@@ -120,6 +128,7 @@ export function ProductPage({
     );
     return () => onSelection(undefined);
   }, [p, v, onSelection]);
+
   async function add(mode: "add" | "buy") {
     if (!me) {
       choose(mode);
@@ -129,8 +138,7 @@ export function ProductPage({
     if (!v || !p) return;
     if (mode === "buy") {
       location.assign(
-        "/checkout?" +
-          new URLSearchParams({ sku: v.sku, quantity: String(qty) }),
+        "/checkout?" + new URLSearchParams({ sku: v.sku, quantity: String(qty) }),
       );
       return;
     }
@@ -152,12 +160,21 @@ export function ProductPage({
       B(false);
     }
   }
+
   useEffect(() => {
-    if (p) rememberProduct({ id: p.id, name: p.name, price_cents: p.price_cents, image_url: p.image_url });
+    if (p)
+      rememberProduct({
+        id: p.id,
+        name: p.name,
+        price_cents: p.price_cents,
+        image_url: p.image_url,
+      });
   }, [p]);
+
   useEffect(() => {
     if (!me && !loginOpen) choose("");
   }, [loginOpen, me]);
+
   useEffect(() => {
     if (me && choice) {
       const m = choice;
@@ -165,6 +182,7 @@ export function ProductPage({
       void add(m);
     }
   }, [me, choice]);
+
   if (!p)
     return (
       <main className="page-container space-y-4 pt-6 pb-24">
@@ -174,6 +192,7 @@ export function ProductPage({
         </a>
       </main>
     );
+
   const idx = range.indexOf(p.name);
   const consult = () =>
     contact({
@@ -183,6 +202,7 @@ export function ProductPage({
       productId: p.id,
     });
   const cta = "h-12 flex-1 md:h-12";
+
   return (
     <main className="store pdp page-container pt-4 pb-28 md:pt-6 md:pb-16">
       <div className="bread mb-4 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
@@ -190,28 +210,53 @@ export function ProductPage({
           商城首页
         </a>
         <span>/</span>
-        <a className="hover:text-ink" href={"/?category=" + encodeURIComponent(p.category)}>
+        <a
+          className="hover:text-ink"
+          href={"/categories?category=" + encodeURIComponent(p.category)}
+        >
           {p.category}
         </a>
         <span>/</span>
         <span className="text-ink">{p.name}</span>
       </div>
+
       <section className="product-detail grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
         <ProductGallery key={p.id} product={p} />
         <div className="pdp-copy">
-          <small className="eyebrow text-sm font-medium text-ink-muted">
-            {p.seller ? <a className={textLink} href={"/shops/" + p.seller.id}>{p.seller.name} ›</a> : "拾物自营"} · {p.category}
-          </small>
-          <h1 className="mt-1 text-headline md:text-title">{p.name}</h1>
-          <p className="pdp-caption mt-1 text-sm text-ink-muted">{captions[idx] || p.category}</p>
-          <h2 className="tabular mt-4 text-headline font-semibold" aria-live="polite">
-            {money(v ? v.price_cents : p.price_cents)}
-          </h2>
-          {p.source && <p className="mt-1 text-xs text-ink-muted">
-            {p.images?.length ? "价格和库存为演示数据。" : p.image_source ? "价格和库存为演示数据，图片为同系列实拍。" : "价格和库存为演示数据，商品图片为品类示意。"}
-          </p>}
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
+            {p.brand && <span className="rounded bg-canvas px-2 py-0.5 text-ink">{p.brand}</span>}
+            <span>{p.category}</span>
+            {p.seller && (
+              <>
+                <span>·</span>
+                <a className={textLink} href={"/shops/" + p.seller.id}>
+                  {p.seller.name} ›
+                </a>
+              </>
+            )}
+          </div>
+          <h1 className="mt-2 text-headline md:text-title">{p.name}</h1>
+          <p className="pdp-caption mt-2 text-sm leading-relaxed text-ink-muted">
+            {p.description || captions[idx] || p.summary || p.category}
+          </p>
+          <div className="mt-4 flex items-baseline gap-3">
+            <h2 className="tabular text-headline font-semibold" aria-live="polite">
+              {money(v ? v.price_cents : p.price_cents)}
+            </h2>
+            <span className="text-xs text-ink-muted">
+              {v && v.stock > 0 ? `现货 · 剩余 ${v.stock} 件` : "暂时缺货"}
+            </span>
+          </div>
+
+          <div className="cc-guarantee-strip mt-4">
+            <span>出货前技师调校质检</span>
+            <span>防震加固专业包装</span>
+            <span>7 天试音退换保障</span>
+            <span>认证乐器行直供</span>
+          </div>
+
           <hr className="my-5 border-hairline" />
-          <p className={labelClass}>选择规格</p>
+          <p className={labelClass}>选择配置 / 规格</p>
           <div className="category-bar mt-2 flex flex-wrap gap-2">
             {variants.map((variant) => (
               <button
@@ -226,15 +271,19 @@ export function ProductPage({
                 }}
               >
                 {variant.label || variant.sku}
-                <small className="tabular">{variant.stock ? money(variant.price_cents) : "暂时缺货"}</small>
+                <small className="tabular">
+                  {variant.stock ? money(variant.price_cents) : "暂时缺货"}
+                </small>
               </button>
             ))}
           </div>
-          <p className={cx(labelClass, "mt-5")}>数量</p>
+
+          <p className={cx(labelClass, "mt-5")}>购买数量</p>
           <div className="amount-row mt-2 flex items-center gap-3">
             <QuantityStepper value={qty} onChange={setQty} max={Math.min(v?.stock || 0, 99)} />
             <small className="tabular text-xs text-ink-muted">当前规格库存 {v?.stock ?? 0} 件</small>
           </div>
+
           <div className="purchase-cta fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-hairline-soft bg-surface p-3 md:static md:mt-6 md:border-0 md:bg-transparent md:p-0">
             <a
               className="mobile-action-link flex w-11 shrink-0 flex-col items-center text-[11px] text-ink-muted md:hidden"
@@ -250,7 +299,7 @@ export function ProductPage({
               <Icon name="help" />
               客服
             </button>
-            <ClickSpark sparkColor="#ff5600" sparkSize={9} sparkRadius={22} sparkCount={9} className="flex flex-1">
+            <ClickSpark sparkColor="#a84424" sparkSize={9} sparkRadius={22} sparkCount={9} className="flex flex-1">
               <Button
                 variant="secondary"
                 className={cta}
@@ -264,89 +313,68 @@ export function ProductPage({
               立即购买 →
             </Button>
           </div>
+
           {notice && (
             <p className="bag-notice mt-3 rounded-md bg-success-soft px-3 py-2 text-sm text-success" role="status">
               {notice}
-              <a className="font-medium underline-offset-4 hover:underline" href="/bag">
+              <a className="ml-2 font-medium underline-offset-4 hover:underline" href="/bag">
                 查看购物车 →
               </a>
             </p>
           )}
+
+          {p.seller && (
+            <div className="cc-pdp-shop mt-5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <b className="text-sm">{p.seller.name}</b>
+                  {p.seller.agent_enabled && <span className="cc-agent-pill">AI 售后协同</span>}
+                </div>
+                {p.seller.note && <p className="mt-1 text-xs text-ink-muted">{p.seller.note}</p>}
+              </div>
+              <a className={cx(textLink, "shrink-0 text-xs font-medium")} href={"/shops/" + p.seller.id}>
+                进店逛逛 →
+              </a>
+            </div>
+          )}
+
           <div className="product-actions mt-4 flex flex-wrap items-center gap-4">
             <Button variant="ghost" size="sm" className="-ml-3" onClick={consult}>
               <Icon name="help" className="size-4" />
-              联系客服
+              咨询选琴与售后
             </Button>
-            <a className={cx(textLink, "font-normal text-ink-muted")} href="/orders">
-              已买过？查看我的订单 →
+            <a className={textLink + " text-xs"} href="/policy">
+              查看乐器售后政策 →
             </a>
           </div>
-          <div className="mt-6 divide-y divide-hairline-soft rounded-lg border border-hairline-soft bg-surface px-4 md:px-5 [&>details]:py-3.5">
-            <Disclosure className="shop-info product-specifications" summary="商品信息" open>
-              <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-2 [&_dd]:text-ink [&_div]:contents">
-                {p.brand && (
-                  <>
-                    <dt>品牌</dt>
-                    <dd>{p.brand}</dd>
-                  </>
-                )}
-                <dt>类别</dt>
-                <dd>{p.category}</dd>
-                <dt>规格</dt>
-                <dd>{p.variants?.map((v) => v.label || v.sku).join(" / ")}</dd>
-                {(p.specifications || []).map((spec) => (
-                  <div key={spec.name}>
-                    <dt>{spec.name}</dt>
-                    <dd>{spec.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {p.source && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                <a className={textLink} href={p.source} target="_blank" rel="noreferrer">品牌公开规格 ↗</a>
-                {p.market_source && <a className={textLink} href={p.market_source} target="_blank" rel="noreferrer">公开商品页 ↗</a>}
-                {!p.images?.length && p.image_source && <a className={textLink} href={p.image_source} target="_blank" rel="noreferrer">实拍图来源 ↗</a>}
-              </div>}
+
+          <div className="mt-6 space-y-2 border-t border-hairline pt-4">
+            {p.specifications && p.specifications.length > 0 && (
+              <Disclosure className="shop-info" summary="详细参数配置" open>
+                <dl className="cc-spec-table">
+                  {p.specifications.map((spec) => (
+                    <div key={spec.name}>
+                      <dt>{spec.name}</dt>
+                      <dd>{spec.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Disclosure>
+            )}
+            <Disclosure className="shop-info" summary="交付与调校备货说明" open>
+              <p className="text-sm leading-relaxed text-ink-muted">
+                下单后由对应乐器行技师完成出货前琴颈/弦距/通电质检并登记备货；支持各店备齐后到店试音自提，跨店订单可在订单详情按店铺实时查看备货进度。
+              </p>
             </Disclosure>
-            <Disclosure className="shop-info" summary="交付方式" open>
-              <p>体验店支持模拟下单、到店自提。订单信息保存在你的会员账号下。</p>
-            </Disclosure>
-            <Disclosure className="shop-info" summary="退货与售后">
-              <p>从已购商品联系拾物客服，可以核对退货期限、整项数量和参考金额。</p>
+            <Disclosure className="shop-info" summary="7 天试音与售后保障">
+              <p className="text-sm leading-relaxed text-ink-muted">
+                确认收货或提货后 7 天内，保持乐器外观无明显磕碰划痕、原装琴箱及附件齐全即可在线发起退货审核；已拆封上弦的琴弦、护理油等消耗品非质量问题不支持无理由退换。
+              </p>
             </Disclosure>
           </div>
         </div>
       </section>
-      <section className="mt-10 md:mt-14">
-        <div className="collection-head mb-4 flex items-end justify-between gap-3">
-          <h2 className="text-card md:text-headline">也可以看看</h2>
-          <a className={textLink} href="/#collection">
-            全部商品 →
-          </a>
-        </div>
-        <div className="dept-strip grid grid-cols-3 gap-3 md:gap-4">
-          {[1, 2, 3].map((n) => {
-            const i = (Math.max(0, idx) + n) % range.length;
-            return (
-              <a
-                key={i}
-                href={"/products/" + (83000 + i)}
-                className="group overflow-hidden rounded-lg bg-surface"
-              >
-                <div className="overflow-hidden">
-                  <Art
-                    name={range[i]}
-                    className="rounded-none transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                </div>
-                <span className="block truncate p-3 text-sm font-medium">{range[i]}</span>
-              </a>
-            );
-          })}
-        </div>
-      </section>
-      <div className="mt-10 md:mt-14">
-        <RecentlyViewed exclude={p.id} />
-      </div>
+      <RecentlyViewed exclude={p.id} />
     </main>
   );
 }

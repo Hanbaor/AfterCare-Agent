@@ -22,7 +22,7 @@ from .config import ROOT
 from .contracts import BusinessError, ReasonCode, StrictModel
 from .db import Scope, db, digest, emit, scope
 
-app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
+app = FastAPI(title="CC Shop · 器乐商城", docs_url=None, redoc_url=None)
 
 
 app.include_router(catalog_router)

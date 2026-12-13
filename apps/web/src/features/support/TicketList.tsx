@@ -126,7 +126,7 @@ export function TicketList({
               onChange={(event) => onShopFilter(event.target.value)}
             >
               <option value="">全部商店</option>
-              <option value="mall">拾物商城</option>
+              <option value="mall">CC Shop</option>
               <option value="reference">独立参考商店</option>
             </select>
           </label>

@@ -87,7 +87,7 @@ export function ValueMarquee() {
   const items = [...captions, "7 天内可申请退货", "确认后才提交", "到店自提免运费"];
   return (
     <LogoLoop
-      ariaLabel="拾物商城主题"
+      ariaLabel="CC Shop主题"
       logos={items.map((title) => ({ title, node: <span>{title}</span> }))}
       renderItem={(item, key) => (
         <span key={key} className="flex items-center gap-10 text-sm whitespace-nowrap text-ink-muted">

@@ -12,6 +12,7 @@ from .db import db
 from .merchant_pickup import order_detail, order_summary, prepare_order
 from .merchant_returns import buyer_return_history, review_queue, review_return
 from .public_catalog import CATEGORIES
+from .product_images import cover_images
 from .storefront import BRAND, variant_label
 from .time_format import utc_text
 
@@ -21,6 +22,10 @@ def run(owner, operation, payload):
         return resolve_stores(payload)
     if operation == "public":
         return public_products(payload)
+    if operation == "browse":
+        return browse_products(payload)
+    if operation == "shop_counts":
+        return shop_counts(payload)
     if operation == "return_history":
         return buyer_return_history(payload["member"], payload["id"])
     if operation == "buyer_orders":
@@ -31,7 +36,7 @@ def run(owner, operation, payload):
         store = connection.execute(
             """SELECT s.id,s.shop,s.manages_legacy_catalog FROM merchant_store s JOIN account a ON a.name=s.owner
                WHERE s.owner=%s AND s.status='APPROVED' AND a.role='merchant' AND a.active"""
-            + (" FOR NO KEY UPDATE OF s" if operation in {"create", "variant", "return_decision", "order_ready"} else ""),
+            + (" FOR NO KEY UPDATE OF s" if operation in {"create", "update_product", "variant", "return_decision", "order_ready"} else ""),
             (owner,),
         ).fetchone()
         if not store or store["shop"] != "mall":
@@ -49,6 +54,10 @@ def run(owner, operation, payload):
             return display_order(order_detail(payload["id"], seller=store_scope))
         if operation == "order_ready":
             return prepare_order(store_scope, payload["id"], owner, payload)
+        if operation == "update_product":
+            return update_product_info(store_scope, payload)
+        if operation == "overview":
+            return store_overview_stats(store_scope)
 
     ownership = (str(store["id"]), store["manages_legacy_catalog"])
     with connect() as mall, mall.cursor(DictCursor) as cursor:
@@ -65,7 +74,8 @@ def run(owner, operation, payload):
             return {"store_id": ownership[0]}
         if operation == "catalog":
             cursor.execute(
-                """SELECT p.id,p.name,p.publish_status,s.sku_code,s.sp_data,s.stock,
+                """SELECT p.id,p.name,p.brand_name,p.product_category_name,COALESCE(p.sub_title,'') AS description,
+                          p.publish_status,s.sku_code,s.sp_data,s.stock,
                           CAST(s.price*100 AS SIGNED) AS price_cents,
                           COALESCE(s.lock_stock,0) AS lock_stock
                    FROM pms_product p JOIN pms_sku_stock s ON s.product_id=p.id
@@ -149,10 +159,18 @@ def display_order(order):
                 (shops,),
             ).fetchall()
         }
+    product_ids = list({
+        line["product_id"]
+        for section in order["sections"]
+        for line in section["items"]
+        if line.get("product_id")
+    })
+    images = cover_images(product_ids) if product_ids else {}
     for section in order["sections"]:
-        section["store_name"] = names.get(section["store_id"], "拾物商城" if section["store_id"] is None else "商城商家")
+        section["store_name"] = names.get(section["store_id"], "CC Shop 自营" if section["store_id"] is None else "认证乐器行")
         for line in section["items"]:
             line["variant_label"] = variant_label(line.pop("attributes"), line["sku"])
+            line["image_url"] = images.get(line.get("product_id"))
     return order
 
 
@@ -170,11 +188,21 @@ def create_draft(store, payload):
         if existing:
             return existing
         cursor.execute(
-            """INSERT INTO pms_product(name,product_sn,brand_id,brand_name,product_category_id,
+            """INSERT INTO pms_product(name,sub_title,product_sn,brand_id,brand_name,product_category_id,
                                       product_category_name,product_attribute_category_id,
                                       publish_status,delete_status,promotion_type,price)
-               VALUES(%s,%s,%s,%s,%s,%s,0,0,0,0,%s)""",
-            (payload["name"], code, BRAND, payload["brand"], CATEGORIES[category], category, price),
+               VALUES(%s,%s,%s,%s,%s,%s,%s,0,%s,0,0,%s)""",
+            (
+                payload["name"],
+                (payload.get("description") or "").strip()[:240],
+                code,
+                BRAND,
+                payload["brand"],
+                CATEGORIES[category],
+                category,
+                int(bool(payload.get("published"))),
+                price,
+            ),
         )
         product_id = cursor.lastrowid
         cursor.execute("INSERT INTO ai_merchant_product VALUES(%s,%s)", (product_id, store))
@@ -291,7 +319,7 @@ def public_products(payload):
             return {"items": cursor.fetchall()}
 
         order = {
-            "featured": "p.id DESC",
+            "featured": "CASE WHEN p.id > 84213 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84212 AND 84213 THEN 2 ELSE 3 END, p.id ASC",
             "low": "p.price ASC,p.id ASC",
             "high": "p.price DESC,p.id DESC",
         }[payload["sort"]]
@@ -313,6 +341,165 @@ def public_products(payload):
             (*args, 24 * (payload["page"] - 1)),
         )
         return {"items": cursor.fetchall(), "total": total}
+
+
+
+
+def update_product_info(ownership, payload):
+    product_id = payload["id"]
+    category = payload["category"]
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT p.id FROM pms_product p
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE p.id=%s AND p.brand_id=%s AND p.delete_status=0
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
+               FOR UPDATE""",
+            (product_id, *ownership),
+        )
+        if not cursor.fetchone():
+            return {"status": 404, "detail": "没有找到本店的商品"}
+        cursor.execute(
+            """UPDATE pms_product
+               SET name=%s, brand_name=%s, product_category_id=%s,
+                   product_category_name=%s, sub_title=%s
+               WHERE id=%s AND brand_id=%s""",
+            (
+                payload["name"].strip(),
+                payload["brand"].strip(),
+                CATEGORIES[category],
+                category,
+                (payload.get("description") or "").strip()[:240],
+                product_id,
+                BRAND,
+            ),
+        )
+        mall.commit()
+        return {"ok": True, "id": product_id}
+
+
+def store_overview_stats(ownership):
+    brand_id, store_id, legacy = ownership
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT COUNT(DISTINCT p.id) AS product_count,
+                      COUNT(DISTINCT CASE WHEN p.publish_status=1 THEN p.id END) AS published_count,
+                      COUNT(DISTINCT CASE WHEN (s.stock - COALESCE(s.lock_stock,0)) <= 3 THEN s.id END) AS low_stock_skus
+               FROM pms_product p
+               JOIN pms_sku_stock s ON s.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE p.brand_id=%s AND p.delete_status=0
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))""",
+            (brand_id, store_id, legacy),
+        )
+        cat = cursor.fetchone() or {}
+        cursor.execute(
+            """SELECT COUNT(DISTINCT o.id) AS pending_orders
+               FROM oms_order o
+               JOIN oms_order_item i ON o.id=i.order_id
+               JOIN pms_product p ON i.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               LEFT JOIN ai_merchant_pickup ready ON ready.order_id=i.order_id AND ready.store_id=mp.store_id
+               WHERE o.delete_status=0 AND o.status=2 AND p.brand_id=%s
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
+                 AND (mp.store_id IS NOT NULL AND ready.order_id IS NULL)""",
+            (brand_id, store_id, legacy),
+        )
+        pending_orders = (cursor.fetchone() or {}).get("pending_orders", 0)
+        cursor.execute(
+            """SELECT COUNT(DISTINCT a.id) AS pending_returns
+               FROM oms_order_return_apply a
+               JOIN pms_product p ON a.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE a.status IN (0, 1) AND p.brand_id=%s
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))""",
+            (brand_id, store_id, legacy),
+        )
+        pending_returns = (cursor.fetchone() or {}).get("pending_returns", 0)
+        return {
+            "store_id": store_id,
+            "product_count": int(cat.get("product_count") or 0),
+            "published_count": int(cat.get("published_count") or 0),
+            "low_stock_skus": int(cat.get("low_stock_skus") or 0),
+            "pending_orders": int(pending_orders or 0),
+            "pending_returns": int(pending_returns or 0),
+        }
+
+
+def shop_counts(payload):
+    counts = {}
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        for shop in payload.get("stores", []):
+            cursor.execute(
+                """SELECT COUNT(*) AS n
+                   FROM pms_product p
+                   LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+                   WHERE p.brand_id=%s AND p.publish_status=1 AND p.delete_status=0
+                     AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))""",
+                (BRAND, shop["id"], bool(shop.get("legacy"))),
+            )
+            counts[shop["id"]] = int(cursor.fetchone()["n"])
+    return {"counts": counts}
+
+
+def browse_products(payload):
+    order = {
+        "featured": "CASE WHEN p.id > 84213 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84212 AND 84213 THEN 2 ELSE 3 END, p.id ASC",
+        "low": "p.price ASC,p.id ASC",
+        "high": "p.price DESC,p.id DESC",
+    }[payload["sort"]]
+    base_from = """FROM pms_product p
+                   LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+                   LEFT JOIN (
+                       SELECT product_id, SUM(GREATEST(0, stock - COALESCE(lock_stock, 0))) AS stock_total
+                       FROM pms_sku_stock GROUP BY product_id
+                   ) st ON st.product_id=p.id"""
+    where = ["p.brand_id=%s", "p.publish_status=1", "p.delete_status=0"]
+    args = [BRAND]
+    if payload.get("store"):
+        where.append("(mp.store_id=%s OR (%s AND mp.store_id IS NULL))")
+        args.extend((payload["store"], bool(payload.get("legacy"))))
+    if payload.get("category") and payload["category"] != "全部":
+        where.append("p.product_category_id=%s")
+        args.append(CATEGORIES[payload["category"]])
+    if keyword := payload.get("keyword"):
+        where.append("(LOCATE(%s,p.name)>0 OR LOCATE(%s,COALESCE(p.brand_name,''))>0 OR LOCATE(%s,COALESCE(p.sub_title,''))>0)")
+        args.extend((keyword, keyword, keyword))
+    if brand := payload.get("brand"):
+        where.append("p.brand_name=%s")
+        args.append(brand)
+    if payload.get("min_price") is not None:
+        where.append("p.price >= %s")
+        args.append(Decimal(payload["min_price"]) / 100)
+    if payload.get("max_price") is not None:
+        where.append("p.price <= %s")
+        args.append(Decimal(payload["max_price"]) / 100)
+    if payload.get("in_stock"):
+        where.append("COALESCE(st.stock_total, 0) > 0")
+
+    where_sql = " WHERE " + " AND ".join(where)
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute("SELECT COUNT(*) AS total " + base_from + where_sql, args)
+        total = int(cursor.fetchone()["total"])
+        cursor.execute(
+            """SELECT p.id, p.name, p.brand_name, COALESCE(p.sub_title,'') AS sub_title,
+                      p.price, p.product_category_name AS productCategoryName,
+                      COALESCE(st.stock_total, 0) AS stock_total """
+            + base_from + where_sql + " ORDER BY " + order + " LIMIT 24 OFFSET %s",
+            (*args, 24 * (payload["page"] - 1)),
+        )
+        items = cursor.fetchall()
+        cursor.execute(
+            """SELECT DISTINCT p.brand_name
+               FROM pms_product p
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE p.brand_id=%s AND p.publish_status=1 AND p.delete_status=0
+                 AND p.brand_name IS NOT NULL AND p.brand_name <> ''
+               ORDER BY p.brand_name ASC LIMIT 30""",
+            (BRAND,),
+        )
+        brands = [row["brand_name"] for row in cursor.fetchall()]
+        return {"items": items, "total": total, "brands": brands}
 
 
 if __name__ == "__main__":

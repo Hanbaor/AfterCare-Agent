@@ -76,7 +76,7 @@ export function Modal({
             {drawer && name === "在线客服" ? "拾物在线客服" : name}
           </b>
           <small className="block truncate text-xs text-ink-muted">
-            {drawer ? "智能客服 · 商品咨询、订单与售后" : "拾物会员"}
+            {drawer ? "智能客服 · 商品咨询、订单与售后" : "CC Shop 会员"}
           </small>
         </div>
         <button

@@ -249,3 +249,340 @@
   .order-detail-items li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
   .order-detail-items .order-item-actions { grid-column: 2 / -1; }
 }
+
+/* CC Shop Boutique Musical Instrument Atelier Overrides */
+:root {
+  --market-accent: #a84424;
+  --market-accent-dark: #863318;
+  --market-wash: #f6f4f0;
+  --market-text: #181512;
+  --market-muted: #645d56;
+  --market-line: #e7e2da;
+}
+
+.market-top {
+  background: #181512;
+  color: rgba(255, 255, 255, 0.78);
+}
+.market-top a:hover, .market-top button:hover {
+  color: #f3c49d;
+}
+.market-main .global-search input {
+  border: 1px solid #d9d0c5;
+  background: #fbfaf8;
+}
+.market-main .global-search input:focus {
+  border-color: var(--market-accent);
+  background: #fff;
+}
+
+.market-feature-atelier {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 280px;
+  padding: 28px 30px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #181512;
+  color: #fff;
+  grid-template-columns: none;
+}
+.market-feature-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  transition: transform 0.6s ease;
+}
+.market-feature-atelier:hover .market-feature-bg {
+  transform: scale(1.025);
+}
+.market-feature-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    rgba(20, 16, 12, 0.86) 0%,
+    rgba(20, 16, 12, 0.62) 48%,
+    rgba(20, 16, 12, 0.18) 100%
+  );
+}
+.market-feature-atelier .market-feature-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 440px;
+  padding: 0;
+}
+.market-hero-eyebrow {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  color: #f5dcc4;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.market-feature-atelier h1 {
+  color: #fff;
+  font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+.market-feature-atelier p {
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.88rem;
+}
+.market-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.market-feature-atelier .market-feature-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: var(--market-accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+.market-feature-atelier .market-feature-link:hover {
+  background: var(--market-accent-dark);
+}
+.market-feature-link-ghost {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 500;
+  backdrop-filter: blur(4px);
+}
+.market-feature-link-ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.cc-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--market-accent);
+}
+.cc-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.cc-section-head h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--market-text);
+}
+
+.cc-shops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.cc-shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--market-line);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.cc-shop-card:hover {
+  border-color: #c9b9a6;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(24, 21, 18, 0.06);
+}
+.cc-shop-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cc-shop-card h3 {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--market-text);
+}
+.cc-shop-card p {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--market-muted);
+  flex: 1;
+}
+.cc-shop-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #f0ece6;
+  font-size: 0.78rem;
+  color: var(--market-muted);
+}
+.cc-shop-enter {
+  font-weight: 600;
+  color: var(--market-accent);
+}
+
+.cc-agent-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdf2ec;
+  border: 1px solid #f2d4c6;
+  color: var(--market-accent);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.market-product {
+  overflow: hidden;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.market-product:hover {
+  border-color: #d2c7b8;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(24, 21, 18, 0.07);
+}
+.market-product-image {
+  position: relative;
+  overflow: hidden;
+  background: #f5f3ee;
+}
+.cc-stock-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+.cc-stock-badge[data-tone="ok"] {
+  background: rgba(255, 255, 255, 0.88);
+  color: #266041;
+}
+.cc-stock-badge[data-tone="low"] {
+  background: rgba(254, 243, 224, 0.94);
+  color: #9a520c;
+}
+.cc-stock-badge[data-tone="out"] {
+  background: rgba(30, 27, 24, 0.78);
+  color: #fff;
+}
+
+.cc-guarantee-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--market-line);
+  border-radius: 10px;
+  background: #faf8f5;
+  font-size: 12px;
+  color: var(--market-text);
+}
+.cc-guarantee-strip span::before {
+  content: "✓ ";
+  color: var(--market-accent);
+  font-weight: 700;
+}
+
+.cc-pdp-shop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--market-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.cc-spec-table {
+  display: grid;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.cc-spec-table > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #ebe6de;
+}
+.cc-spec-table > div:last-child {
+  border-bottom: 0;
+}
+.cc-spec-table dt {
+  color: var(--market-muted);
+}
+.cc-spec-table dd {
+  color: var(--market-text);
+  font-weight: 500;
+}
+
+.cc-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+.cc-kpi-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--market-line);
+  border-radius: 10px;
+  background: #faf9f7;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.cc-kpi-card:hover {
+  border-color: var(--market-accent);
+  background: #fff;
+}
+.cc-kpi-card[data-alert="true"] {
+  border-color: #eab39f;
+  background: #fff7f4;
+}
+.cc-kpi-card span {
+  font-size: 12px;
+  color: var(--market-muted);
+}
+.cc-kpi-card strong {
+  font-size: 1.55rem;
+  line-height: 1.1;
+  color: var(--market-text);
+}
+.cc-kpi-card small {
+  font-size: 12px;
+  color: var(--market-accent);
+}

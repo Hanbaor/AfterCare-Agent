@@ -95,11 +95,11 @@ export function BrandMark({ className }: { className?: string }) {
       aria-hidden="true"
       className={cx(
         sized(className, "size-8"),
-        "grid shrink-0 place-items-center rounded-md bg-ink text-[15px] font-semibold text-white",
+        "grid shrink-0 place-items-center rounded-md bg-ink text-[13px] font-bold tracking-tight text-white",
         className,
       )}
     >
-      拾
+      CC
     </span>
   );
 }

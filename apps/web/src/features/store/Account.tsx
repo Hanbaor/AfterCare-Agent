@@ -26,7 +26,7 @@ export function Account({
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-card">
-            {me ? (me.owner.startsWith("visitor-") ? "体验会员" : me.owner) : "欢迎来到拾物商城"}
+            {me ? (me.owner.startsWith("visitor-") ? "体验会员" : me.owner) : "欢迎来到CC Shop"}
           </h1>
           <p className="text-sm text-ink-muted">
             {me ? "购物与售后，都在这里" : "登录后查看自己的订单和售后进度"}

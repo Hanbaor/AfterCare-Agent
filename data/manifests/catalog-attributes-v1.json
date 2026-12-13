@@ -1,10 +1,10 @@
 {
   "version": "catalog-attributes-v1",
   "synthetic": true,
-  "rows": 30024,
-  "populated": 30024,
-  "content_sha256": "40b48c9b1acc0e5aba20a920869a4b973122a1a832ffdb35f80298e14ecd7059",
+  "rows": 24,
+  "populated": 24,
+  "content_sha256": "1773bf173167d1de8a7ec6083118fbf45b4c44d89eae62f287bf0e13e60acaf0",
   "source": "aftercare/catalog_attributes.py",
   "meaning": "authored display labels only; inventory, prices and historical order attributes unchanged",
-  "palette_sha256": "59a6f7708cf94dbd9ca4095f86110cc72046487a56ef7e18553bd41f0b03737c"
+  "palette_sha256": "2aaf83835903daa3e3255131ef3ecadbd6fb29d405e7388d19f4989769c27f9e"
 }

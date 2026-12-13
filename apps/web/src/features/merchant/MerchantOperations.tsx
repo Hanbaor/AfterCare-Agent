@@ -11,6 +11,9 @@ import { MerchantProductImages } from "./MerchantProductImages";
 type InventoryItem = {
   id: number;
   name: string;
+  brand_name?: string;
+  product_category_name?: string;
+  description?: string;
   sku_code: string;
   variant: string;
   price_cents: number | null;
@@ -28,11 +31,12 @@ type Order = {
   preparing: number;
 };
 
-function InventoryRow({ item, save, addVariant, editImages }: {
+function InventoryRow({ item, save, addVariant, editImages, editProduct }: {
   item: InventoryItem;
   save: (item: InventoryItem, stock: number, published: boolean, price: number) => Promise<void>;
   addVariant?: () => void;
   editImages?: () => void;
+  editProduct?: () => void;
 }) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -60,8 +64,11 @@ function InventoryRow({ item, save, addVariant, editImages }: {
     <th scope="row">
       {item.name}<small className="merchant-sku">{item.variant}</small>
       <small className="merchant-sku">{item.sku_code}</small>
-      {addVariant && <button type="button" className="merchant-add-variant" onClick={addVariant}>新增规格</button>}
-      {editImages && <button type="button" className="merchant-add-variant" onClick={editImages}>管理图片</button>}
+      {(editProduct || addVariant || editImages) && <div className="mt-1 flex flex-wrap gap-2">
+        {editProduct && <button type="button" className="merchant-add-variant" onClick={editProduct}>编辑信息</button>}
+        {addVariant && <button type="button" className="merchant-add-variant" onClick={addVariant}>新增规格</button>}
+        {editImages && <button type="button" className="merchant-add-variant" onClick={editImages}>管理图片</button>}
+      </div>}
     </th>
     <td><input aria-label={`${item.sku_code} 售价（元）`} className={inputClass}
       key={item.price_cents} form={form} type="number" name="price" min="0.01" max={100000} step="0.01"
@@ -155,14 +162,26 @@ function NewProduct({ api, reload }: { api: Api; reload: () => Promise<void> }) 
       <fieldset className="merchant-product-fields" disabled={pending}>
         <Field label="商品名称"><input className={inputClass} name="name" required minLength={2} maxLength={100} /></Field>
         <Field label="品牌"><input className={inputClass} name="brand" required maxLength={64} /></Field>
-        <Field label="商品分类"><select className={selectClass} name="category">
-          <option>数码配件</option><option>日常随行</option><option>居家用品</option>
+        <Field label="器乐分类"><select className={selectClass} name="category">
+          <option>吉他与贝斯</option>
+          <option>键盘与合成器</option>
+          <option>管弦与打击乐</option>
+          <option>音频与效果器</option>
+          <option>琴弦与配件</option>
         </select></Field>
-        <Field label="规格名称"><input className={inputClass} name="variant" required maxLength={64} /></Field>
+        <Field label="首发规格 / 配置"><input className={inputClass} name="variant" required maxLength={64} placeholder="例如：原木亮光 · 含原装琴箱" /></Field>
         <Field label="售价（元）"><input className={inputClass} name="price" required type="number" min={0.01} max={100000} step={0.01} /></Field>
         <Field label="初始库存"><input className={inputClass} name="stock" required type="number" min={0} max={100000} /></Field>
       </fieldset>
-      <Button type="submit" size="sm" disabled={pending}>保存待上架商品</Button>
+      <Field label="商品简介与卖点（可选，最多 240 字）">
+        <textarea className={inputClass + " min-h-16 py-2"} name="description" maxLength={240} placeholder="介绍面板木材、音色特点、附赠配件或出货调校服务" disabled={pending} />
+      </Field>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        <label className="inline-flex items-center gap-1.5 text-sm">
+          <input type="checkbox" name="published" defaultChecked disabled={pending} /> 创建后立即上架开售
+        </label>
+        <Button type="submit" size="sm" disabled={pending}>{pending ? "正在保存…" : "保存商品"}</Button>
+      </div>
       {status && <p role="status" className="merchant-notice">{status}</p>}
       {error && <p role="alert" className="merchant-error">{error}</p>}
     </form>
@@ -171,7 +190,7 @@ function NewProduct({ api, reload }: { api: Api; reload: () => Promise<void> }) 
 
 export function MerchantInventory({ api }: { api: Api }) {
   const { rows, error, reload, load, pagination, showFirst } = useMerchantRows<InventoryItem>(api, "merchant/catalog");
-  const [selected, setSelected] = useState<{ kind: "variant" | "images"; item: InventoryItem }>();
+  const [selected, setSelected] = useState<{ kind: "variant" | "images" | "edit"; item: InventoryItem }>();
 
   async function save(item: InventoryItem, stock: number, published: boolean, price: number) {
     await api("merchant/catalog", {
@@ -190,6 +209,8 @@ export function MerchantInventory({ api }: { api: Api }) {
       reload={reload} close={() => setSelected(undefined)} />}
     {selected?.kind === "images" && <MerchantProductImages key={selected.item.id} api={api}
       product={selected.item} close={() => setSelected(undefined)} />}
+    {selected?.kind === "edit" && <EditProduct key={selected.item.id} api={api}
+      item={selected.item} reload={reload} close={() => setSelected(undefined)} />}
     <Button variant="secondary" size="sm" onClick={load}>刷新库存</Button>
     {error ? <ErrorState message={error} retry={load} /> : !rows ? <LoadingState>正在查询商品</LoadingState> :
       rows.length ? <div className="merchant-table-wrap"><table className="merchant-table merchant-stock">
@@ -197,6 +218,7 @@ export function MerchantInventory({ api }: { api: Api }) {
         <tbody>{rows.map((item, index) => {
           const firstVariant = rows[index - 1]?.id !== item.id;
           return <InventoryRow key={item.sku_code} item={item} save={save}
+            editProduct={firstVariant ? () => setSelected({ kind: "edit", item }) : undefined}
             addVariant={firstVariant ? () => setSelected({ kind: "variant", item }) : undefined}
             editImages={firstVariant ? () => setSelected({ kind: "images", item }) : undefined} />;
         })}</tbody>
@@ -342,14 +364,70 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
         备货时间 {dateText(section.ready_at)} {section.buyer_note}
       </p>)}
       {order.can_prepare && <form className="mt-3" onSubmit={(event) => void prepare(event)}>
-        <Field label="给买家的提货说明">
+        <Field label="出货调校与门店提货说明">
           <textarea className={inputClass + " min-h-16 py-2"} name="buyer_note" maxLength={300}
-            placeholder="可填写提货地点或营业时间" />
+            placeholder="可填写弦距/调音检查结果、门店地址与试音提货时段" />
         </Field>
         <Button className="mt-2" type="submit" size="sm" disabled={busy}>
-          {busy ? "正在登记…" : "标记已备货"}
+          {busy ? "正在登记…" : "登记调校完成并备货"}
         </Button>
       </form>}
     </>}
   </section>;
+}
+
+
+function EditProduct({ api, item, reload, close }: {
+  api: Api; item: InventoryItem; reload: () => Promise<void>; close: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [feedback, setFeedback] = useState<{ message: string; success: boolean }>();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setPending(true);
+    setFeedback(undefined);
+    try {
+      await api(`merchant/products/${item.id}`, {
+        name: String(fields.get("name") || "").trim(),
+        brand: String(fields.get("brand") || "").trim(),
+        category: String(fields.get("category") || "吉他与贝斯"),
+        description: String(fields.get("description") || "").trim(),
+      });
+      setFeedback({ message: "商品信息已更新。", success: true });
+      await reload();
+    } catch (err) {
+      setFeedback({ message: (err as Error).message, success: false });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="merchant-order-detail">
+      <div className="flex items-start justify-between gap-2">
+        <div><h2>编辑商品资料</h2><small className="text-ink-muted">商品 #{item.id}</small></div>
+        <Button variant="ghost" size="sm" onClick={close} disabled={pending}>关闭</Button>
+      </div>
+      <form className="mt-3 space-y-3" onSubmit={(event) => void submit(event)}>
+        <fieldset className="merchant-product-fields" disabled={pending}>
+          <Field label="商品名称"><input className={inputClass} name="name" required minLength={2} maxLength={100} defaultValue={item.name} /></Field>
+          <Field label="品牌"><input className={inputClass} name="brand" required maxLength={64} defaultValue={item.brand_name || "CC Shop"} /></Field>
+          <Field label="器乐分类"><select className={selectClass} name="category" defaultValue={item.product_category_name || "吉他与贝斯"}>
+            <option>吉他与贝斯</option>
+            <option>键盘与合成器</option>
+            <option>管弦与打击乐</option>
+            <option>音频与效果器</option>
+            <option>琴弦与配件</option>
+          </select></Field>
+        </fieldset>
+        <Field label="商品简介与卖点">
+          <textarea className={inputClass + " min-h-16 py-2"} name="description" maxLength={240} defaultValue={item.description || ""} disabled={pending} />
+        </Field>
+        <Button type="submit" size="sm" disabled={pending}>{pending ? "正在保存…" : "保存修改"}</Button>
+        {feedback && <p role={feedback.success ? "status" : "alert"} className={feedback.success ? "merchant-notice" : "merchant-error"}>{feedback.message}</p>}
+      </form>
+    </section>
+  );
 }

@@ -321,7 +321,7 @@ export function App() {
             <Aurora colorStops={["#ff5600", "#ffb066", "#5a1800"]} amplitude={1.2} blend={0.7} speed={0.5} />
           </Suspense>
         </div>
-        <small className="text-sm text-inverse-muted">拾物会员</small>
+        <small className="text-sm text-inverse-muted">CC Shop 会员</small>
         <h1 className="mt-1 text-title md:text-display">{gateTitle}</h1>
         <p className="mt-3 text-inverse-muted md:text-lead">请使用购买时的账号登录。</p>
       </aside>

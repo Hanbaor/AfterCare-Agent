@@ -44,7 +44,7 @@ function basketGroups(lines: Line[]) {
     } else {
       groups.set(key, {
         id: seller?.id,
-        name: seller?.name ?? (seller === undefined ? "店铺待核对" : "拾物自营"),
+        name: seller?.name ?? (seller === undefined ? "店铺待核对" : "CC Shop 自营"),
         lines: [line],
       });
     }
@@ -339,7 +339,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
               <EmptyState
                 icon="cart"
                 title="购物车还是空的"
-                description="挑几件喜欢的好物，放进购物车吧。"
+                description="挑选心仪的乐器或录音设备，加入购物车统一核对。"
                 action={
                   <LinkButton className="care-primary" href="/">
                     去逛逛商品

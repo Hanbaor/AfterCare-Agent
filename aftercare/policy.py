@@ -280,15 +280,20 @@ def search_explained(
         raise BusinessError("QUERY_REQUIRED", "请输入要检索的售后政策关键词或问题")
     if shop not in RULES:
         raise BusinessError("INVALID_SHOP", "未知商店")
+    include_all = category == "all"
     if category in ("", "all", "*"):
         category = None
     version = version or RULES[shop]["version"]
     as_of = as_of or today()
-    criteria = (
-        "shop=%s AND version=%s AND (category='*' OR category=%s) "
-        "AND %s::date BETWEEN since AND until_date"
-    )
-    args = (shop, version, category, as_of)
+    if include_all:
+        criteria = "shop=%s AND version=%s AND %s::date BETWEEN since AND until_date"
+        args = (shop, version, as_of)
+    else:
+        criteria = (
+            "shop=%s AND version=%s AND (category='*' OR category=%s) "
+            "AND %s::date BETWEEN since AND until_date"
+        )
+        args = (shop, version, category, as_of)
     query_terms = terms(clean_query)
     embedding = vector("为这个句子生成表示以用于检索相关文章：" + clean_query)
     with db() as c:

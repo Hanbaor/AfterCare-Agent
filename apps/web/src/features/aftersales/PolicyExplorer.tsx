@@ -45,7 +45,7 @@ type ExplorerResponse = {
 
 const PRESETS = [
   "7天无理由退货条件是什么",
-  "无线耳机右边没声音怎么退",
+  "监听耳机右边没声音怎么退",
   "超过退货期限怎么办",
   "退货申请登记后退款多久到账",
   "可以只退一部分数量吗",
@@ -222,7 +222,7 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
           </div>
           <div className={cx(pillGroup, "bg-white/10")} role="group" aria-label="选择商店规则">
             {[
-              ["mall", "拾物商城"],
+              ["mall", "CC Shop"],
               ["reference", "参考商店"],
             ].map(([code, label]) => (
               <button

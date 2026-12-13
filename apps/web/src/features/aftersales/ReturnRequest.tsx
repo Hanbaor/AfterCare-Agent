@@ -118,7 +118,7 @@ export function ReturnRequest({
           <Card className="care-form-panel">
             <SectionHeading
               title="申请商品"
-              action={<span className="text-xs text-ink-muted">拾物商城</span>}
+              action={<span className="text-xs text-ink-muted">CC Shop</span>}
               className="care-section-heading mb-4"
             />
             <ItemSummary p={q} />

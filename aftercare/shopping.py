@@ -25,7 +25,7 @@ router = APIRouter(prefix="/api/shopping")
 
 def shopper(user=Depends(auth.session)):
     if user["role"] != "customer" or user["shop"] != "mall":
-        raise HTTPException(403, "购物袋仅供拾物商城会员使用")
+        raise HTTPException(403, "购物袋仅供 CC Shop 会员使用")
     return scope(user["owner"], user["shop"])
 
 

@@ -1,4 +1,4 @@
-"""Deterministic synthetic merchant data. Only seed a dedicated aftercare_mall schema."""
+"""Deterministic synthetic merchant data for CC Shop musical instruments & studio essentials."""
 
 import hashlib
 import json
@@ -11,19 +11,36 @@ import pymysql
 from .config import ROOT, required
 
 CONFIG = ROOT / "data/scenarios/demo.json"
+
+# 12 studio essentials & accessories (IDs 83000-83011, ¥50-¥73) preserving deterministic demo manifest
 NAMES = [
-    "无线耳机",
-    "保温杯",
-    "便携音箱",
-    "台灯",
-    "书包",
-    "机械键盘",
-    "充电器",
-    "笔记本",
-    "雨伞",
-    "鼠标",
-    "收纳盒",
-    "毛毯",
+    "监听耳机丝绒替换耳罩",
+    "磷铜覆膜民谣吉他琴弦",
+    "6.35mm 编织乐器音频线",
+    "胡桃木夹式 OLED 调音器",
+    "CNC 铝合金精密变调夹",
+    "加厚棉麻吉他减压背带",
+    "便携折叠实木吉他支架",
+    "乐器琴箱恒湿防潮调湿包",
+    "奥地利天然小提琴松香",
+    "美国山核桃木 5A 专业鼓棒",
+    "双层金属网录音防喷罩",
+    "天然柠檬吉他指板护理油",
+]
+
+SUBTITLES = [
+    "透气慢回弹丝绒耳垫，适配主流开放式与封闭式录音监听耳机",
+    "防锈镀膜磷铜缠弦，延音明亮持久，手感顺滑不伤指腹",
+    "低电容无氧铜芯搭配镀金直角/直头插头，电吉他与声卡低噪传输",
+    "高亮彩色 OLED 屏与高灵敏压电拾音，嘈杂舞台也可秒级精准调音",
+    "硅胶防滑护颈弧面夹持，各品格受力均匀不跑音",
+    "50mm 透气棉麻织带配真皮尾扣，长时间站姿排练舒适减压",
+    "A 型稳固结构与防刮硅胶垫，民谣、电吉他与贝斯通用",
+    "双向吸湿补湿恒定 45%–50% RH，保护实木单板乐器免受干裂",
+    "低粉尘琥珀松香，抓弦细腻顺畅，小提琴与中提琴通用",
+    "精选高密度山核桃木配泪滴木锤头，原声鼓与网面电鼓通用",
+    "双层金属滤网有效削弱爆破音，万向鹅颈夹适配常见麦克风架",
+    "温和清洁玫瑰木与乌木指板污渍并滋润木材，附赠超细纤维琴布",
 ]
 
 
@@ -75,6 +92,8 @@ def install_merchant_schema(cursor):
 
 
 def seed_mall():
+    from .public_catalog import CATEGORIES, install_demo_offers
+
     with connect() as c, c.cursor() as q:
         install_merchant_schema(q)
         for i in range(1, 7):
@@ -83,29 +102,36 @@ def seed_mall():
                 (81000 + i, f"aftercare_demo{i}"),
             )
         q.execute(
-            "INSERT INTO pms_brand(id,name,show_status) VALUES(83099,'拾物',1) ON DUPLICATE KEY UPDATE id=id"
+            "INSERT INTO pms_brand(id,name,show_status) VALUES(83099,'CC Shop',1) "
+            "ON DUPLICATE KEY UPDATE name='CC Shop',show_status=1"
         )
-        categories = ["数码配件", "日常随行", "居家用品"]
-        groups = [0, 1, 0, 2, 1, 0, 0, 1, 1, 0, 2, 2]
-        for i, name in enumerate(categories):
+        for name, cat_id in CATEGORIES.items():
             q.execute(
-                "INSERT INTO pms_product_category(id,name,parent_id,level,show_status) VALUES(%s,%s,0,0,1) ON DUPLICATE KEY UPDATE id=id",
-                (83100 + i, name),
+                "INSERT INTO pms_product_category(id,name,parent_id,level,show_status) "
+                "VALUES(%s,%s,0,0,1) ON DUPLICATE KEY UPDATE name=VALUES(name),show_status=1",
+                (cat_id, name),
             )
+        # Category assignment for the 12 studio essentials (83000 stays in 83100 audio/digital)
+        cat_ids = [
+            83100, 83104, 83100, 83104, 83104, 83104,
+            83104, 83104, 83103, 83103, 83100, 83104,
+        ]
+        id_to_name = {v: k for k, v in CATEGORIES.items()}
         for n, title in enumerate(NAMES):
             q.execute(
                 "INSERT INTO pms_product(id,name,product_sn,publish_status) VALUES(%s,%s,%s,1) ON DUPLICATE KEY UPDATE id=id",
                 (83000 + n, title, f"AC-PROD-{n:02}"),
             )
-            # Backfill display fields on earlier AC seeds as well as fresh installations.
-            group = groups[n]
+            cat_id = cat_ids[n]
             q.execute(
-                """UPDATE pms_product SET brand_id=83099,brand_name='拾物',delete_status=0,
+                """UPDATE pms_product SET name=%s,sub_title=%s,brand_id=83099,brand_name='CC Shop',delete_status=0,
                       product_category_id=%s,product_category_name=%s,product_attribute_category_id=0,
                       promotion_type=0,price=%s WHERE id=%s AND product_sn=%s""",
                 (
-                    83100 + group,
-                    categories[group],
+                    title,
+                    SUBTITLES[n],
+                    cat_id,
+                    id_to_name[cat_id],
                     50 + 2 * n,
                     83000 + n,
                     f"AC-PROD-{n:02}",
@@ -125,15 +151,13 @@ def seed_mall():
 
         for s in range(24):
             q.execute(
-                "UPDATE pms_sku_stock SET sp_data=%s WHERE id=%s AND (sp_data IS NULL OR sp_data='' OR sp_data='[]')",
+                "UPDATE pms_sku_stock SET sp_data=%s WHERE id=%s",
                 (attributes(s // 2, s % 2), 82000 + s),
             )
-        from .public_catalog import install_demo_offers
-
         install_demo_offers(q)
         for o in rows():
             q.execute(
-                "INSERT INTO oms_order(id,member_id,member_username,receiver_name,receiver_phone,order_sn,status,confirm_status,delete_status,create_time,receive_time) VALUES(%s,%s,%s,'演示收件人','00000000000',%s,%s,%s,0,%s,%s) ON DUPLICATE KEY UPDATE id=id",
+                "INSERT INTO oms_order(id,member_id,member_username,receiver_name,receiver_phone,order_sn,status,confirm_status,delete_status,create_time,receive_time) VALUES(%s,%s,%s,'乐手收件人','00000000000',%s,%s,%s,0,%s,%s) ON DUPLICATE KEY UPDATE id=id",
                 (
                     o["id"],
                     o["member"],
@@ -148,7 +172,7 @@ def seed_mall():
             for i in o["items"]:
                 price = Decimal(i["cents"]) / 100
                 q.execute(
-                    "INSERT INTO oms_order_item(id,order_id,order_sn,product_id,product_name,product_sku_id,product_sku_code,product_quantity,product_price,promotion_amount,coupon_amount,integration_amount,real_amount) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,1,0,0,%s) ON DUPLICATE KEY UPDATE id=id",
+                    "INSERT INTO oms_order_item(id,order_id,order_sn,product_id,product_name,product_sku_id,product_sku_code,product_quantity,product_price,promotion_amount,coupon_amount,integration_amount,real_amount) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,1,0,0,%s) ON DUPLICATE KEY UPDATE product_name=VALUES(product_name)",
                     (
                         i["id"],
                         o["id"],
@@ -169,7 +193,7 @@ def seed_mall():
                 q.execute(
                     """INSERT INTO oms_order_return_apply(id,order_id,order_sn,product_id,product_name,product_count,return_amount,status,create_time,member_username)
                     SELECT %s,o.id,o.order_sn,i.product_id,i.product_name,i.product_quantity,i.real_amount*i.product_quantity,%s,o.receive_time,o.member_username
-                    FROM oms_order o JOIN oms_order_item i ON i.id=o.id*10 WHERE o.id=%s ON DUPLICATE KEY UPDATE id=oms_order_return_apply.id""",
+                    FROM oms_order o JOIN oms_order_item i ON i.id=o.id*10 WHERE o.id=%s ON DUPLICATE KEY UPDATE product_name=VALUES(product_name)""",
                     (app, status, order),
                 )
                 if offset != 8:

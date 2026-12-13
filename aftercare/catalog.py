@@ -125,7 +125,7 @@ def ideas(s, max_price_cents=None):
     """One currently saleable example from each real merchant category, not popularity claims."""
     supported(s)
     items = []
-    for category in (83100, 83101, 83102):
+    for category in (83100, 83101, 83102, 83103, 83104):
         raw = fetch(
             "/product/search",
             brandId=BRAND,
@@ -152,5 +152,5 @@ def ideas(s, max_price_cents=None):
     return {
         "items": items,
         "browse_url": "/",
-        "selection": "三个商城分类分别核对最多 6 个低价候选，不代表热销或全站穷尽。",
+        "selection": "五个器乐分类分别核对最多 6 个低价候选，不代表热销或全站穷尽。",
     }

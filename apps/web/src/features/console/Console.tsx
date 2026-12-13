@@ -5,6 +5,7 @@ import { cx } from "../../ui/cx";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
 import { pillGroup, pillItem } from "../../ui/Tabs";
 import { Support } from "../support/Support";
+import { ReviewQueue } from "../merchant/MerchantCenter";
 import { ActionLedger } from "./ActionLedger";
 import { Observability } from "./Observability";
 import { Overview } from "./Overview";
@@ -13,6 +14,7 @@ import { RecoveryLab } from "./RecoveryLab";
 import { Reports } from "./Reports";
 
 const TABS = {
+  merchants: "商家入驻审核",
   tickets: "人工工单",
   observability: "运行监控",
   ledger: "行动账本",
@@ -122,6 +124,7 @@ export function Console({ api }: { api: Api }) {
       {tab === "ledger" && <ActionLedger api={api} />}
       {tab === "lab" && <RecoveryLab api={api} />}
       {tab === "reports" && (rows.length > 0 || v2Eval) && <Reports rows={rows} v2={v2Eval} />}
+      {tab === "merchants" && <ReviewQueue api={api} embedded />}
       {tab === "tickets" && <Support api={api} operator />}
       {tab === "quality" && <QualityConsole api={api} />}
       {tab === "events" && rows.length > 0 && (

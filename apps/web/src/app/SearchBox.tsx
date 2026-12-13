@@ -83,7 +83,7 @@ export function SearchBox() {
         type="search"
         name="q"
         autoComplete="off"
-        placeholder="搜索耳机、台灯、书包…"
+        placeholder="搜索吉他、电钢琴、合成器、声卡、监听耳机…"
         value={text}
         onFocus={() => setOpen(true)}
         onChange={(event) => {

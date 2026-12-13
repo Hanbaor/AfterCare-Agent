@@ -7,7 +7,7 @@ import sys
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from psycopg.types.json import Jsonb
 from pydantic import Field, StringConstraints
 
@@ -118,7 +118,7 @@ def record(connection, store, actor, kind, details):
 
 
 @router.post("/register", status_code=201)
-def register(data: Register):
+def register(data: Register, request: Request, response: Response):
     password_hash = auth.hasher.hash(data.password)
     with db() as connection:
         auth.register_account(connection, data.username, password_hash, "merchant")
@@ -127,6 +127,8 @@ def register(data: Register):
             (data.username, data.name, data.contact_email),
         ).fetchone()
         record(connection, row, data.username, "REGISTERED", {})
+        token = auth.create_session(connection, data.username, "mall", request.cookies.get("aftercare"))
+    auth.set_session_cookie(response, token)
     return row
 
 
@@ -165,7 +167,7 @@ def review(store_id: UUID, data: Review, user: Reviewer):
     if (data.shop is None) != (data.decision == "reject"):
         raise HTTPException(422, "通过时请选择已接入的商城，驳回时无需绑定")
     if data.manages_legacy_catalog and data.shop != "mall":
-        raise HTTPException(422, "只有拾物商城可以分配现有自营目录")
+        raise HTTPException(422, "只有 CC Shop 主商城可以分配现有自营目录")
     with db() as connection:
         # The reference connection and incumbent demo catalog each have one owner.
         connection.execute("SELECT pg_advisory_xact_lock(19518074)")
@@ -381,14 +383,26 @@ class Inventory(StrictModel):
     expected_price_cents: int | None = Field(default=None, ge=0)
 
 
+InstrumentCategory = Literal["吉他与贝斯", "键盘与合成器", "管弦与打击乐", "音频与效果器", "琴弦与配件"]
+
+
 class ProductDraft(StrictModel):
     request_id: UUID
     name: str = Field(min_length=2, max_length=100)
     brand: str = Field(min_length=1, max_length=64)
-    category: Literal["数码配件", "日常随行", "居家用品"]
+    category: InstrumentCategory
+    description: str = Field(default="", max_length=240)
     variant: str = Field(min_length=1, max_length=64)
     price_cents: int = Field(gt=0, le=10000000)
     stock: int = Field(ge=0, le=100000)
+    published: bool = False
+
+
+class ProductUpdate(StrictModel):
+    name: str = Field(min_length=2, max_length=100)
+    brand: str = Field(min_length=1, max_length=64)
+    category: InstrumentCategory
+    description: str = Field(default="", max_length=240)
 
 
 class ProductVariant(StrictModel):
@@ -493,5 +507,19 @@ def create_variant(ref: int, data: ProductVariant, user: MerchantUser):
     if not 0 < ref <= 9223372036854775807:
         raise HTTPException(404, "没有找到本店的商品")
     return merchant_backend(user["owner"], "variant", {
+        "id": ref, **data.model_dump(mode="json"),
+    })
+
+
+@router.get("/overview")
+def store_overview(user: MerchantUser):
+    return merchant_backend(user["owner"], "overview")
+
+
+@router.post("/products/{ref}")
+def update_product(ref: int, data: ProductUpdate, user: MerchantUser):
+    if not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本店的商品")
+    return merchant_backend(user["owner"], "update_product", {
         "id": ref, **data.model_dump(mode="json"),
     })

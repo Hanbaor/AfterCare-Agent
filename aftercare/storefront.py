@@ -1,4 +1,4 @@
-"""Published catalog with bounded, server-side searches against mall."""
+"""Published CC Shop musical instrument catalog with multi-facet search and specialty stores."""
 
 import asyncio
 import json
@@ -10,10 +10,19 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from .db import db
 from .merchants import merchant_backend
 from .product_images import ProductId, cover_images, image_response, public_gallery
-from .public_catalog import PRODUCTS
+from .public_catalog import CATEGORIES, DISPLAY_CATEGORIES, PRODUCTS
 
 router = APIRouter(prefix="/api/catalog")
 BRAND = 83099
+
+CategoryFilter = Literal[
+    "全部",
+    "吉他与贝斯",
+    "键盘与合成器",
+    "管弦与打击乐",
+    "音频与效果器",
+    "琴弦与配件",
+]
 
 
 async def fetch(path, **params):
@@ -40,12 +49,22 @@ def cents(amount):
 def card(product, image_url=None):
     reference = PRODUCTS.get(product["id"])
     spec = reference["specifications"][0] if reference and reference["specifications"] else None
+    subtitle = (product.get("sub_title") or product.get("subTitle") or "").strip()
+    summary = (
+        f'{spec["name"]} · {spec["value"]}'
+        if spec
+        else (subtitle[:42] if subtitle else None)
+    )
+    stock_total = product.get("stock_total")
     return {
         "id": product["id"],
         "name": product["name"],
+        "brand": product.get("brand_name") or product.get("brandName") or (reference["brand"] if reference else "CC Shop"),
         "category": product["productCategoryName"],
         "price_cents": cents(product["price"]),
-        "summary": f'{spec["name"]} · {spec["value"]}' if spec else None,
+        "summary": summary,
+        "description": (reference.get("description") if reference else None) or subtitle or None,
+        "stock_total": int(stock_total) if stock_total is not None else None,
         "image_url": image_url,
     }
 
@@ -55,14 +74,20 @@ def sellers(product_ids):
         return {}
     with db() as connection:
         stores = connection.execute(
-            """SELECT id,name,manages_legacy_catalog FROM merchant_store
+            """SELECT id,name,note,manages_legacy_catalog,agent_enabled
+               FROM merchant_store
                WHERE shop='mall' AND status='APPROVED'"""
         ).fetchall()
     if not stores:
         return {}
     names = {}
     for row in stores:
-        seller = {"id": str(row["id"]), "name": row["name"]}
+        seller = {
+            "id": str(row["id"]),
+            "name": row["name"],
+            "note": row["note"] or "",
+            "agent_enabled": bool(row["agent_enabled"]),
+        }
         names[seller["id"]] = seller
         if row["manages_legacy_catalog"]:
             names[None] = seller
@@ -70,29 +95,42 @@ def sellers(product_ids):
     return {row["id"]: names.get(row["store_id"]) for row in result["items"]}
 
 
-def seller_catalog(store_id, keyword, category, sort, page):
+def list_shops():
     with db() as connection:
-        store = connection.execute(
-            """SELECT id,name,manages_legacy_catalog FROM merchant_store
-               WHERE id=%s AND shop='mall' AND status='APPROVED'""",
-            (store_id,),
-        ).fetchone()
-    if store is None:
-        raise HTTPException(404, "店铺不存在")
-    result = merchant_backend("public", "public", {
-        "store": str(store_id), "legacy": store["manages_legacy_catalog"],
-        "keyword": keyword, "category": category, "sort": sort, "page": page,
-    })
-    seller = {"id": str(store_id), "name": store["name"]}
-    images = cover_images([p["id"] for p in result["items"]])
-    return {
-        "items": [{**card(p, images.get(p["id"])), "seller": seller} for p in result["items"]],
-        "seller": seller, "total": result["total"], "page": page, "page_size": 24,
-    }
+        stores = connection.execute(
+            """SELECT s.id,s.name,s.note,s.manages_legacy_catalog,s.agent_enabled,
+                      COALESCE(array_length(s.permissions, 1), 0) AS permissions_count
+               FROM merchant_store s
+               JOIN account a ON a.name=s.owner
+               WHERE s.shop='mall' AND s.status='APPROVED' AND a.active
+               ORDER BY s.created ASC"""
+        ).fetchall()
+    if not stores:
+        return []
+    counts = merchant_backend(
+        "public",
+        "shop_counts",
+        {
+            "stores": [
+                {"id": str(s["id"]), "legacy": bool(s["manages_legacy_catalog"])}
+                for s in stores
+            ]
+        },
+    ).get("counts", {})
+    return [
+        {
+            "id": str(s["id"]),
+            "name": s["name"],
+            "note": s["note"] or "CC Shop 认证合作乐器行",
+            "agent_enabled": bool(s["agent_enabled"]),
+            "permissions_count": int(s["permissions_count"]),
+            "product_count": int(counts.get(str(s["id"]), 0)),
+        }
+        for s in stores
+    ]
 
 
 def product_specs(data):
-    # Option lists describe possible inputs, not facts about this product.
     names = {
         row["id"]: row.get("name")
         for row in data.get("productAttributeList", [])
@@ -118,7 +156,6 @@ def published(product):
 
 @router.get("")
 async def products():
-    # Compatibility endpoint for the original demonstration collection.
     rows = await asyncio.gather(
         *(fetch(f"/product/detail/{i}") for i in range(83000, 83012))
     )
@@ -127,43 +164,86 @@ async def products():
     return [card(p, images.get(p["id"])) for p in visible]
 
 
+@router.get("/shops")
+async def shops():
+    return {"items": await asyncio.to_thread(list_shops)}
+
+
 @router.get("/browse")
 async def browse(
     keyword: str = Query(default="", max_length=80),
-    category: Literal["全部", "数码配件", "日常随行", "居家用品"] = "全部",
+    category: CategoryFilter = "全部",
     sort: Literal["featured", "low", "high"] = "featured",
     page: int = Query(default=1, ge=1, le=1000),
     store: UUID | None = None,
+    brand: str = Query(default="", max_length=64),
+    min_price: int | None = Query(default=None, ge=0, le=100000000),
+    max_price: int | None = Query(default=None, ge=0, le=100000000),
+    in_stock: bool = False,
 ):
+    seller_info = None
+    legacy = False
     if store:
-        return await asyncio.to_thread(seller_catalog, store, keyword, category, sort, page)
-    params = {
-        "brandId": BRAND,
-        "pageNum": page,
-        "pageSize": 24,
-        "sort": {"featured": 1, "low": 3, "high": 4}[sort],
-        "keyword": keyword,
-    }
-    if category != "全部":
-        params["productCategoryId"] = 83100 + [
-            "数码配件",
-            "日常随行",
-            "居家用品",
-        ].index(category)
-    result = await fetch("/product/search", **params)
-    ids = [p["id"] for p in result["list"]]
-    merchants, images = await asyncio.gather(
-        asyncio.to_thread(sellers, ids), asyncio.to_thread(cover_images, ids)
+        with db() as connection:
+            row = connection.execute(
+                """SELECT id,name,note,manages_legacy_catalog,agent_enabled
+                   FROM merchant_store
+                   WHERE id=%s AND shop='mall' AND status='APPROVED'""",
+                (store,),
+            ).fetchone()
+        if row is None:
+            raise HTTPException(404, "店铺不存在")
+        legacy = bool(row["manages_legacy_catalog"])
+        seller_info = {
+            "id": str(row["id"]),
+            "name": row["name"],
+            "note": row["note"] or "",
+            "agent_enabled": bool(row["agent_enabled"]),
+        }
+
+    result = await asyncio.to_thread(
+        merchant_backend,
+        "public",
+        "browse",
+        {
+            "store": str(store) if store else None,
+            "legacy": legacy,
+            "keyword": keyword.strip(),
+            "category": category,
+            "brand": brand.strip(),
+            "min_price": min_price,
+            "max_price": max_price,
+            "in_stock": in_stock,
+            "sort": sort,
+            "page": page,
+        },
     )
-    return {
-        "items": [
+    ids = [p["id"] for p in result["items"]]
+    if seller_info:
+        images = await asyncio.to_thread(cover_images, ids)
+        items = [{**card(p, images.get(p["id"])), "seller": seller_info} for p in result["items"]]
+    else:
+        merchants, images = await asyncio.gather(
+            asyncio.to_thread(sellers, ids), asyncio.to_thread(cover_images, ids)
+        )
+        items = [
             {**card(p, images.get(p["id"])), "seller": merchants.get(p["id"])}
-            for p in result["list"]
-        ],
+            for p in result["items"]
+        ]
+
+    payload = {
+        "items": items,
         "total": result["total"],
         "page": page,
         "page_size": 24,
+        "facets": {
+            "categories": list(DISPLAY_CATEGORIES),
+            "brands": result.get("brands", []),
+        },
     }
+    if seller_info:
+        payload["seller"] = seller_info
+    return payload
 
 
 def variant_label(raw, fallback):
@@ -194,9 +274,10 @@ async def detail(product_id: int):
     return {
         **card(p, gallery[0]["thumbnail_url"] if gallery else None),
         "images": gallery,
-        "brand": p.get("brandName") or None,
+        "brand": (public["brand"] if public else None) or p.get("brandName") or "CC Shop",
+        "description": (public.get("description") if public else None) or (p.get("subTitle") or "").strip() or None,
         "specifications": public["specifications"] if public else product_specs(data),
-        "source": public["source"] if public else None,
+        "source": public.get("source") if public else None,
         "market_source": public.get("market_source") if public else None,
         "image_source": public.get("image_source") if public else None,
         "seller": merchants.get(product_id),
