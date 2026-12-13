@@ -31,7 +31,7 @@ uv run --locked aftercare up --backend mall
 uv run --locked python - <<'PY'
 from aftercare.dataset import connect, seed_mall
 from aftercare.db import db, seed_accounts
-from aftercare.public_catalog import seed_curated_merchants_and_images
+from aftercare.public_catalog import seed_curated_merchants_and_images, seed_marketplace_activity
 from aftercare.catalog_attributes import backfill
 
 with db() as connection:
@@ -43,7 +43,8 @@ if not accounts and not catalog:
     seed_mall()
     backfill()
     seed_accounts()
-    seed_curated_merchants_and_images()
+    store_ids = seed_curated_merchants_and_images()
+    seed_marketplace_activity(store_ids)
 elif not accounts or not catalog:
     raise SystemExit("两处数据库的初始化状态不一致，请先核对数据卷和备份。")
 PY

@@ -592,8 +592,8 @@
 /* ==================== SPECIALTY SHOPS BAND ==================== */
 .cc-shops-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
 }
 .cc-shop-card {
   display: flex;
@@ -1406,4 +1406,44 @@
   .order-detail-items .order-item-actions {
     grid-column: 2 / -1;
   }
+}
+
+
+/* Full-width Merchant Onboarding Banner beneath the 3x2 specialty shops matrix */
+.cc-shop-join-banner {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 24px 28px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1b1714 0%, #2c241d 100%);
+  color: #f7f4ee;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cc-shop-join-banner h3 {
+  font-size: 18px;
+  font-weight: 750;
+  color: #fffdf9;
+  margin: 4px 0 6px;
+}
+.cc-shop-join-banner p {
+  max-width: 680px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(247, 244, 238, 0.78);
+}
+.cc-filter-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cc-muted);
+  background: var(--cc-stone);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.cc-filter-btn[aria-current="page"] .cc-filter-count {
+  background: rgba(196, 81, 44, 0.14);
+  color: var(--cc-accent);
 }

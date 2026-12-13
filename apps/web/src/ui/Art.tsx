@@ -63,19 +63,19 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
-  [/古典|尼龙弦|雪松|Cordoba/i, classicalGuitar],
-  [/贝斯|Bass/i, jazzBass],
-  [/电吉他|Stratocaster|Telecaster|Fender/i, electricGuitar],
-  [/民谣吉他|单板|Martin|D-18|吉他支架/i, acousticGuitar],
-  [/电钢琴|钢琴|FP-30|88键/i, digitalPiano],
-  [/合成器|Minilogue|KORG|模拟/i, analogSynth],
-  [/MIDI|编曲键盘|Launchkey|控制器/i, midiController],
-  [/小提琴|提琴|松香|Eastman|弦乐/i, violinOutfit],
-  [/电鼓|鼓棒|电子鼓|TD-07|打击/i, electronicDrums],
-  [/效果器|混响|延迟|BigSky|Strymon|单块/i, guitarPedal],
-  [/耳机|耳罩|HD 600|Sennheiser|监听/i, studioHeadphones],
-  [/声卡|音频接口|Scarlett|Focusrite|防喷罩|音频线/i, audioInterface],
-  [/琴弦|变调夹|调音器|背带|护理油|调湿|配件|Elixir|Addario/i, instrumentAccessories],
+  [/古典|尼龙弦|雪松|Cordoba|Alhambra|Savarez/i, classicalGuitar],
+  [/贝斯|Bass|Precision/i, jazzBass],
+  [/电吉他|Stratocaster|Telecaster|Les Paul|SG|PRS|Ibanez|Fender|Gibson/i, electricGuitar],
+  [/民谣|原声吉他|单板|尤克里里|Martin|Taylor|Kala|吉他支架/i, acousticGuitar],
+  [/电钢琴|钢琴|舞台电钢|Nord|CP88|FP-|P-225|88键/i, digitalPiano],
+  [/合成器|Minilogue|Moog|Sequential|Prophet|MiniFreak|模拟/i, analogSynth],
+  [/MIDI|编曲键盘|Launchkey|KeyLab|Arturia|控制器/i, midiController],
+  [/小提琴|中提琴|大提琴|提琴|松香|Eastman|V5SC|Thomastik|弦乐/i, violinOutfit],
+  [/电鼓|鼓棒|电子鼓|爵士鼓|军鼓|镲片|卡洪|TD-|DTX|Pearl|Zildjian|Meinl|打击/i, electronicDrums],
+  [/效果器|混响|延迟|过载|综合效果|BigSky|Strymon|Boss|Line 6|Helix|单块|调音表/i, guitarPedal],
+  [/耳机|耳罩|HD 600|Sennheiser|Beyerdynamic|Audio-Technica|ATH-|监听/i, studioHeadphones],
+  [/声卡|音频接口|话筒|麦克风|Scarlett|Focusrite|Apollo|Universal Audio|RME|SSL|Neumann|Shure|防喷罩|音频线|Mogami/i, audioInterface],
+  [/琴弦|变调夹|调音器|背带|护理油|调湿|琴包|琴架|配件|Elixir|Addario|Mono|Hercules|Shubb|Boveda/i, instrumentAccessories],
 ];
 
 export function resolveStudioPhoto(name: string): string {

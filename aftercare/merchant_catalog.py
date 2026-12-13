@@ -329,7 +329,7 @@ def public_products(payload):
             return {"items": cursor.fetchall()}
 
         order = {
-            "featured": "CASE WHEN p.id > 84213 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84212 AND 84213 THEN 2 ELSE 3 END, p.id ASC",
+            "featured": "CASE WHEN p.id > 84275 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84214 AND 84266 THEN 2 WHEN (p.id BETWEEN 84212 AND 84213 OR p.id BETWEEN 84267 AND 84275) THEN 3 ELSE 4 END, p.id ASC",
             "low": "p.price ASC,p.id ASC",
             "high": "p.price DESC,p.id DESC",
         }[payload["sort"]]
@@ -454,7 +454,7 @@ def shop_counts(payload):
 
 def browse_products(payload):
     order = {
-        "featured": "CASE WHEN p.id > 84213 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84212 AND 84213 THEN 2 ELSE 3 END, p.id ASC",
+        "featured": "CASE WHEN p.id > 84275 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84214 AND 84266 THEN 2 WHEN (p.id BETWEEN 84212 AND 84213 OR p.id BETWEEN 84267 AND 84275) THEN 3 ELSE 4 END, p.id ASC",
         "low": "p.price ASC,p.id ASC",
         "high": "p.price DESC,p.id DESC",
     }[payload["sort"]]
@@ -488,6 +488,28 @@ def browse_products(payload):
         where.append("COALESCE(st.stock_total, 0) > 0")
 
     where_sql = " WHERE " + " AND ".join(where)
+    # Also compute per-category counts ignoring only the category filter itself
+    cat_where = ["p.brand_id=%s", "p.publish_status=1", "p.delete_status=0"]
+    cat_args = [BRAND]
+    if payload.get("store"):
+        cat_where.append("(mp.store_id=%s OR (%s AND mp.store_id IS NULL))")
+        cat_args.extend((payload["store"], bool(payload.get("legacy"))))
+    if keyword := payload.get("keyword"):
+        cat_where.append("(LOCATE(%s,p.name)>0 OR LOCATE(%s,COALESCE(p.brand_name,''))>0 OR LOCATE(%s,COALESCE(p.sub_title,''))>0)")
+        cat_args.extend((keyword, keyword, keyword))
+    if brand := payload.get("brand"):
+        cat_where.append("p.brand_name=%s")
+        cat_args.append(brand)
+    if payload.get("min_price") is not None:
+        cat_where.append("p.price >= %s")
+        cat_args.append(Decimal(payload["min_price"]) / 100)
+    if payload.get("max_price") is not None:
+        cat_where.append("p.price <= %s")
+        cat_args.append(Decimal(payload["max_price"]) / 100)
+    if payload.get("in_stock"):
+        cat_where.append("COALESCE(st.stock_total, 0) > 0")
+    cat_where_sql = " WHERE " + " AND ".join(cat_where)
+
     with connect() as mall, mall.cursor(DictCursor) as cursor:
         cursor.execute("SELECT COUNT(*) AS total " + base_from + where_sql, args)
         total = int(cursor.fetchone()["total"])
@@ -500,16 +522,25 @@ def browse_products(payload):
         )
         items = cursor.fetchall()
         cursor.execute(
+            "SELECT p.product_category_name AS cat, COUNT(*) AS n "
+            + base_from + cat_where_sql + " GROUP BY p.product_category_name",
+            cat_args,
+        )
+        category_counts = {row["cat"]: int(row["n"]) for row in cursor.fetchall()}
+        brand_where = ["p.brand_id=%s", "p.publish_status=1", "p.delete_status=0", "p.brand_name IS NOT NULL", "p.brand_name <> ''"]
+        brand_args = [BRAND]
+        if payload.get("store"):
+            brand_where.append("(mp.store_id=%s OR (%s AND mp.store_id IS NULL))")
+            brand_args.extend((payload["store"], bool(payload.get("legacy"))))
+        cursor.execute(
             """SELECT DISTINCT p.brand_name
                FROM pms_product p
                LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
-               WHERE p.brand_id=%s AND p.publish_status=1 AND p.delete_status=0
-                 AND p.brand_name IS NOT NULL AND p.brand_name <> ''
-               ORDER BY p.brand_name ASC LIMIT 30""",
-            (BRAND,),
+               WHERE """ + " AND ".join(brand_where) + " ORDER BY p.brand_name ASC LIMIT 60",
+            brand_args,
         )
         brands = [row["brand_name"] for row in cursor.fetchall()]
-        return {"items": items, "total": total, "brands": brands}
+        return {"items": items, "total": total, "brands": brands, "category_counts": category_counts}
 
 
 

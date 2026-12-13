@@ -9,27 +9,23 @@
     "stock": 6,
     "shop_owner": "cc_guitar_atelier",
     "image": "acoustic_guitar.webp",
-    "description": "精选北美西提卡云杉单板配洪都拉斯桃花芯背侧，前置切削 X 音梁带来温暖通透的中低频共鸣；发货前由制琴师完成指板湿度检查与弦距微调。",
+    "description": "北美西提卡云杉单板配洪都拉斯桃花芯背侧，前置切削 X 音梁带来温暖通透的中低频共鸣，出货前由制琴师校准弦距。",
     "specifications": [
       {
         "name": "面板材质",
-        "value": "北美西提卡云杉单板（Sitka Spruce）"
+        "value": "西提卡云杉全单"
       },
       {
         "name": "背侧材质",
-        "value": "实木桃花芯（Genuine Mahogany）"
+        "value": "洪都拉斯桃花芯全单"
       },
       {
-        "name": "指板与琴桥",
-        "value": "非洲乌木（Ebony）"
-      },
-      {
-        "name": "桶型与有效弦长",
-        "value": "Dreadnought 41 寸 · 25.4\""
+        "name": "指板琴桥",
+        "value": "非洲乌木"
       },
       {
         "name": "随琴附赠",
-        "value": "原装硬质模压琴箱、出厂调校检验证书"
+        "value": "原装模压硬箱、调校检验证书"
       }
     ],
     "variants": [
@@ -55,27 +51,23 @@
     "stock": 14,
     "shop_owner": "cc_guitar_atelier",
     "image": "electric_guitar.webp",
-    "description": "经典桤木琴体配现代 C 型滚边枫木琴颈与三枚 Alnico V 单线圈拾音器，5 档音色切换覆盖清音律动到经典摇滚过载。",
+    "description": "经典桤木琴体配现代 C 型滚边枫木琴颈与三枚 Alnico V 单线圈拾音器，5 档音色切换覆盖清音律动到经典过载。",
     "specifications": [
       {
         "name": "琴体木材",
         "value": "精选桤木（Alder）"
       },
       {
-        "name": "琴颈与指板",
-        "value": "现代 C 型枫木 · 滚边工艺"
+        "name": "琴颈指板",
+        "value": "现代 C 型枫木 · 滚边"
       },
       {
-        "name": "拾音器配置",
-        "value": "3 × Player Series Alnico V 单线圈"
+        "name": "拾音器",
+        "value": "3 × Alnico V 单线圈"
       },
       {
         "name": "颤音系统",
         "value": "2 点式同步颤音琴桥"
-      },
-      {
-        "name": "随琴附赠",
-        "value": "原装加厚琴包、摇把、六角调节扳手"
       }
     ],
     "variants": [
@@ -101,27 +93,23 @@
     "stock": 9,
     "shop_owner": "cc_guitar_atelier",
     "image": "jazz_bass.webp",
-    "description": "纤细易弹的 Jazz Bass 琴颈搭配双单线圈拾音器，低频紧实清晰、颗粒感突出，兼顾指弹、Slap 与录音室多风格低音律动。",
+    "description": "纤细易弹的 Jazz Bass 琴颈搭配双单线圈拾音器，低频紧实清晰、颗粒感突出，兼顾指弹、Slap 与录音室律动。",
     "specifications": [
       {
-        "name": "琴体与漆面",
+        "name": "琴体漆面",
         "value": "桤木 · 复古奥林匹克白"
       },
       {
-        "name": "弦数与弦长",
-        "value": "4 弦 · 34\" 标准长弦距"
+        "name": "弦数弦长",
+        "value": "4 弦 · 34 英寸长弦距"
       },
       {
-        "name": "拾音器配置",
-        "value": "2 × Player Series Alnico V Jazz Bass 单线圈"
-      },
-      {
-        "name": "护板材质",
-        "value": "4 层玳瑁纹护板"
+        "name": "拾音器",
+        "value": "2 × Alnico V Jazz 单线圈"
       },
       {
         "name": "交付服务",
-        "value": "发货前八度音准与颈部钢筋校准"
+        "value": "八度音准与钢筋校准"
       }
     ],
     "variants": [
@@ -147,27 +135,23 @@
     "stock": 12,
     "shop_owner": "cc_guitar_atelier",
     "image": "classical_guitar.webp",
-    "description": "传统西班牙扇形音梁结构搭配北美红雪松单板与印度玫瑰木背侧，音色温暖甜润、层次细腻，适合古典独奏与指弹进阶。",
+    "description": "传统西班牙扇形音梁结构配北美红雪松单板与印度玫瑰木背侧，音色温暖甜润、层次细腻，适合古典独奏与指弹进阶。",
     "specifications": [
       {
         "name": "面板材质",
-        "value": "加拿大西部红雪松单板"
+        "value": "西部红雪松单板"
       },
       {
         "name": "背侧材质",
-        "value": "印度玫瑰木（Indian Rosewood）"
+        "value": "印度玫瑰木"
       },
       {
-        "name": "上弦枕宽度",
-        "value": "52 mm 传统古典握感"
+        "name": "上弦枕宽",
+        "value": "52 mm 传统握感"
       },
       {
         "name": "原厂琴弦",
-        "value": "Savarez Cristal Corum 高张力尼龙弦"
-      },
-      {
-        "name": "内置调节",
-        "value": "双向可调琴颈钢筋"
+        "value": "Savarez Cristal Corum"
       }
     ],
     "variants": [
@@ -184,6 +168,668 @@
     ]
   },
   {
+    "id": 84214,
+    "name": "Martin D-28 东印度玫瑰木旗舰全单民谣吉他",
+    "brand": "Martin",
+    "category": "吉他与贝斯",
+    "model": "D-28 Standard",
+    "price_cents": 2480000,
+    "stock": 3,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "acoustic_guitar.webp",
+    "description": "近百年原声吉他声学基准，西提卡云杉配东印度玫瑰木全单箱体，低频深沉饱满、高频泛音华丽，录音与扫弦标杆。",
+    "specifications": [
+      {
+        "name": "面板材质",
+        "value": "北美西提卡云杉全单"
+      },
+      {
+        "name": "背侧材质",
+        "value": "东印度玫瑰木全单"
+      },
+      {
+        "name": "琴颈工艺",
+        "value": "Modified Low Oval 精选硬木"
+      },
+      {
+        "name": "随琴附赠",
+        "value": "原厂硬质琴箱"
+      }
+    ],
+    "variants": [
+      {
+        "label": "自然原木 · 含原厂硬箱",
+        "price_cents": 2480000,
+        "stock": 2
+      },
+      {
+        "label": "复古做旧原木 · 含原厂硬箱",
+        "price_cents": 2590000,
+        "stock": 1
+      }
+    ]
+  },
+  {
+    "id": 84215,
+    "name": "Taylor 214ce 亮光云杉电箱民谣吉他",
+    "brand": "Taylor",
+    "category": "吉他与贝斯",
+    "model": "214ce DLX",
+    "price_cents": 928000,
+    "stock": 10,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "acoustic_guitar.webp",
+    "description": "标志性 Grand Auditorium 缺角桶型搭载 ES2 压电拾音系统，插电动态自然通透，指弹与乐队现场演出主力琴。",
+    "specifications": [
+      {
+        "name": "面板材质",
+        "value": "托雷菲西提卡云杉单板"
+      },
+      {
+        "name": "背侧材质",
+        "value": "层压胡桃木"
+      },
+      {
+        "name": "拾音系统",
+        "value": "Taylor ES2 主动拾音器"
+      },
+      {
+        "name": "琴盒配件",
+        "value": "原装硬质 AeroCase 琴箱"
+      }
+    ],
+    "variants": [
+      {
+        "label": "亮光原木 · 含原装琴箱",
+        "price_cents": 928000,
+        "stock": 7
+      },
+      {
+        "label": "烟熏日落 · 含原装琴箱",
+        "price_cents": 968000,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "id": 84216,
+    "name": "Taylor GS Mini-e Koa 夏威夷相思木旅行电箱吉他",
+    "brand": "Taylor",
+    "category": "吉他与贝斯",
+    "model": "GS Mini-e Koa",
+    "price_cents": 748000,
+    "stock": 16,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "acoustic_guitar.webp",
+    "description": "36 寸便携桶型却拥有媲美标准箱体的浑厚共鸣，华丽夏威夷相思木单板配 ES-B 内置调音表拾音器。",
+    "specifications": [
+      {
+        "name": "面板材质",
+        "value": "夏威夷相思木单板"
+      },
+      {
+        "name": "有效弦长",
+        "value": "23.5 英寸便携握感"
+      },
+      {
+        "name": "拾音系统",
+        "value": "ES-B 内置 LED 调音表"
+      },
+      {
+        "name": "随琴附赠",
+        "value": "原装加厚便携琴包"
+      }
+    ],
+    "variants": [
+      {
+        "label": "相思木原木色 · 电箱版",
+        "price_cents": 748000,
+        "stock": 11
+      },
+      {
+        "label": "相思木电箱 + 护理套装",
+        "price_cents": 778000,
+        "stock": 5
+      }
+    ]
+  },
+  {
+    "id": 84217,
+    "name": "Gibson Les Paul Standard '50s 经典双线圈电吉他",
+    "brand": "Gibson",
+    "category": "吉他与贝斯",
+    "model": "LP Standard 50s",
+    "price_cents": 2180000,
+    "stock": 3,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "electric_guitar.webp",
+    "description": "纯正桃花芯琴体配 AA 级虎纹枫木贴面与 Burstbucker 1/2 双线圈拾音器，手工硝基漆面与饱满延音。",
+    "specifications": [
+      {
+        "name": "琴体贴面",
+        "value": "实心桃花芯 + AA 虎纹枫木"
+      },
+      {
+        "name": "拾音器",
+        "value": "Burstbucker 1 & 2 双线圈"
+      },
+      {
+        "name": "漆面工艺",
+        "value": "手工硝基漆（Nitro）"
+      },
+      {
+        "name": "随琴附赠",
+        "value": "Gibson 原装硬箱"
+      }
+    ],
+    "variants": [
+      {
+        "label": "经典樱桃日落色",
+        "price_cents": 2180000,
+        "stock": 2
+      },
+      {
+        "label": "蜂蜜渐变色",
+        "price_cents": 2180000,
+        "stock": 1
+      }
+    ]
+  },
+  {
+    "id": 84218,
+    "name": "Fender Player II Telecaster 奶油白电吉他",
+    "brand": "Fender",
+    "category": "吉他与贝斯",
+    "model": "Player II Tele",
+    "price_cents": 639900,
+    "stock": 12,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "electric_guitar.webp",
+    "description": "标志性双单线圈明亮切音与极佳颗粒感，六鞍穿透琴体琴桥提供稳定延音与精准八度音准，流行/乡村/独立摇滚利器。",
+    "specifications": [
+      {
+        "name": "琴体木材",
+        "value": "精选桤木"
+      },
+      {
+        "name": "琴桥结构",
+        "value": "6 鞍穿体钢鞍琴桥"
+      },
+      {
+        "name": "拾音器",
+        "value": "2 × Player Series Alnico V Tele"
+      },
+      {
+        "name": "指板半径",
+        "value": "9.5 英寸滚边枫木"
+      }
+    ],
+    "variants": [
+      {
+        "label": "复古奶油白 · 枫木指板",
+        "price_cents": 639900,
+        "stock": 8
+      },
+      {
+        "label": "珊瑚红 · 玫瑰木指板",
+        "price_cents": 659900,
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "id": 84219,
+    "name": "Yamaha FG830 面单云杉玫瑰木民谣吉他",
+    "brand": "Yamaha",
+    "category": "吉他与贝斯",
+    "model": "FG830 NT",
+    "price_cents": 249900,
+    "stock": 38,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "acoustic_guitar.webp",
+    "description": "新手与进阶口碑常青树，扇形切削音梁西提卡云杉单板配玫瑰木背侧，泛音丰富、手感扎实稳定，极具性价比。",
+    "specifications": [
+      {
+        "name": "面板材质",
+        "value": "西提卡云杉单板"
+      },
+      {
+        "name": "背侧材质",
+        "value": "玫瑰木"
+      },
+      {
+        "name": "桶型尺寸",
+        "value": "传统 41 寸 Dreadnought"
+      },
+      {
+        "name": "出货服务",
+        "value": "技师微调弦距 + 附赠拨片"
+      }
+    ],
+    "variants": [
+      {
+        "label": "自然原木 · 单琴装",
+        "price_cents": 249900,
+        "stock": 24
+      },
+      {
+        "label": "日落色 · 含加厚琴包调音表",
+        "price_cents": 279900,
+        "stock": 14
+      }
+    ]
+  },
+  {
+    "id": 84220,
+    "name": "Yamaha LL16 ARE 手工全单原声电箱吉他",
+    "brand": "Yamaha",
+    "category": "吉他与贝斯",
+    "model": "LL16 ARE",
+    "price_cents": 658000,
+    "stock": 9,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "acoustic_guitar.webp",
+    "description": "采用 Yamaha 专利 A.R.E. 木材熟化技术处理恩格曼云杉单板，配全单玫瑰木背侧与 SRT Zero Impact 被动拾音器。",
+    "specifications": [
+      {
+        "name": "面板工艺",
+        "value": "A.R.E. 熟化恩格曼云杉全单"
+      },
+      {
+        "name": "背侧材质",
+        "value": "玫瑰木全单"
+      },
+      {
+        "name": "拾音系统",
+        "value": "SRT 被动无开孔拾音"
+      },
+      {
+        "name": "随琴附赠",
+        "value": "原厂加厚防震琴包"
+      }
+    ],
+    "variants": [
+      {
+        "label": "自然原木色",
+        "price_cents": 658000,
+        "stock": 6
+      },
+      {
+        "label": "复古焦糖日落色",
+        "price_cents": 678000,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "id": 84221,
+    "name": "Ibanez AZ2402 Prestige 日产现代双摇电吉他",
+    "brand": "Ibanez",
+    "category": "吉他与贝斯",
+    "model": "AZ2402 TFF",
+    "price_cents": 1498000,
+    "stock": 5,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "electric_guitar.webp",
+    "description": "日本富士弦精工制造，S-TECH 烘烤枫木琴颈配 Seymour Duncan Hyperion 拾音器与 dyna-MIX10 十档音色系统。",
+    "specifications": [
+      {
+        "name": "琴颈木材",
+        "value": "S-TECH 烘烤枫木 + 不锈钢品丝"
+      },
+      {
+        "name": "拾音器",
+        "value": "Seymour Duncan Hyperion HH"
+      },
+      {
+        "name": "琴桥系统",
+        "value": "Gotoh T1802 钛鞍双摇"
+      },
+      {
+        "name": "产地配件",
+        "value": "日本原产 · 含硬箱"
+      }
+    ],
+    "variants": [
+      {
+        "label": "三重渐变原木色",
+        "price_cents": 1498000,
+        "stock": 3
+      },
+      {
+        "label": "冰蓝金属漆",
+        "price_cents": 1498000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84222,
+    "name": "PRS SE Silver Sky 玫瑰木指板复古单线圈电吉他",
+    "brand": "PRS",
+    "category": "吉他与贝斯",
+    "model": "SE Silver Sky",
+    "price_cents": 668000,
+    "stock": 11,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "electric_guitar.webp",
+    "description": "经典三单线圈复古现代融合之作，标志性飞鸟品记与 635JM“S”拾音器，中频温润且高频顺滑不刺耳。",
+    "specifications": [
+      {
+        "name": "琴体木材",
+        "value": "白杨木（Poplar）"
+      },
+      {
+        "name": "指板品记",
+        "value": "玫瑰木指板 · 经典飞鸟品记"
+      },
+      {
+        "name": "拾音器",
+        "value": "3 × 635JM \"S\" 单线圈"
+      },
+      {
+        "name": "附赠配件",
+        "value": "原装 PRS SE 加厚琴包"
+      }
+    ],
+    "variants": [
+      {
+        "label": "石灰色 · 玫瑰木指板",
+        "price_cents": 668000,
+        "stock": 7
+      },
+      {
+        "label": "月亮白 · 枫木指板",
+        "price_cents": 668000,
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "id": 84223,
+    "name": "Ibanez SR500E 桃花芯四弦主动电贝斯",
+    "brand": "Ibanez",
+    "category": "吉他与贝斯",
+    "model": "SR500E BM",
+    "price_cents": 529900,
+    "stock": 12,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "jazz_bass.webp",
+    "description": "极致轻薄高速 5 拼鸡翅木/胡桃木琴颈，搭载 Bartolini BH2 拾音器与 3 段主动均衡，覆盖金属、放克与现代流行。",
+    "specifications": [
+      {
+        "name": "琴体材质",
+        "value": "奥古曼实木 · 哑光棕"
+      },
+      {
+        "name": "拾音器",
+        "value": "Bartolini BH2 双线圈"
+      },
+      {
+        "name": "电路系统",
+        "value": "3 段主动 EQ + 中频三档切换"
+      },
+      {
+        "name": "琴颈结构",
+        "value": "5 拼鸡翅木/胡桃木高速琴颈"
+      }
+    ],
+    "variants": [
+      {
+        "label": "哑光深棕 · 4 弦版",
+        "price_cents": 529900,
+        "stock": 8
+      },
+      {
+        "label": "哑光深棕 · 5 弦版 SR505E",
+        "price_cents": 589900,
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "id": 84224,
+    "name": "Fender Player II Precision Bass 经典四弦电贝斯",
+    "brand": "Fender",
+    "category": "吉他与贝斯",
+    "model": "Player II P-Bass",
+    "price_cents": 669900,
+    "stock": 9,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "jazz_bass.webp",
+    "description": "摇滚与摩城音乐历史上最具辨识度的分体式单线圈低音，厚重扎实、混音穿插力极强，简单两旋钮即出经典之声。",
+    "specifications": [
+      {
+        "name": "拾音器",
+        "value": "Player Series Alnico V 分体式 P-Bass"
+      },
+      {
+        "name": "琴体木材",
+        "value": "精选桤木"
+      },
+      {
+        "name": "琴颈规格",
+        "value": "现代 C 型枫木 · 滚边处理"
+      },
+      {
+        "name": "调校交付",
+        "value": "发货前低音八度校准"
+      }
+    ],
+    "variants": [
+      {
+        "label": "三色日落 · 枫木指板",
+        "price_cents": 669900,
+        "stock": 5
+      },
+      {
+        "label": "桦木白 · 玫瑰木指板",
+        "price_cents": 669900,
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "id": 84225,
+    "name": "Alhambra 4P 西班牙原产红松单板古典吉他",
+    "brand": "Alhambra",
+    "category": "吉他与贝斯",
+    "model": "4P Classic",
+    "price_cents": 568000,
+    "stock": 7,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "classical_guitar.webp",
+    "description": "西班牙原厂工匠制作，优质红松单板搭配印度玫瑰木背侧与乌木指板，四层清漆工艺带来浑厚圆润的音乐厅音色。",
+    "specifications": [
+      {
+        "name": "产地工艺",
+        "value": "西班牙原产手工装配"
+      },
+      {
+        "name": "面板指板",
+        "value": "红松单板 + 非洲乌木指板"
+      },
+      {
+        "name": "背侧材质",
+        "value": "印度玫瑰木"
+      },
+      {
+        "name": "琴弦规格",
+        "value": "D'Addario EXP44 尼龙弦"
+      }
+    ],
+    "variants": [
+      {
+        "label": "39 寸 4P 标准版",
+        "price_cents": 568000,
+        "stock": 5
+      },
+      {
+        "label": "39 寸 4P + 硬质防潮箱",
+        "price_cents": 638000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84226,
+    "name": "Cordoba C9 Parlor 7/8 便携全单雪松古典吉他",
+    "brand": "Cordoba",
+    "category": "吉他与贝斯",
+    "model": "C9 Parlor",
+    "price_cents": 698000,
+    "stock": 4,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "classical_guitar.webp",
+    "description": "适合手型偏小演奏者与旅途创作的 7/8 全单古典琴，红雪松单板配全单桃花芯背侧，轻巧舒适却不失共鸣深度。",
+    "specifications": [
+      {
+        "name": "面板背侧",
+        "value": "红雪松全单 + 桃花芯全单"
+      },
+      {
+        "name": "上弦枕宽",
+        "value": "50 mm 舒适窄握感"
+      },
+      {
+        "name": "有效弦长",
+        "value": "630 mm 7/8 尺寸"
+      },
+      {
+        "name": "附赠配件",
+        "value": "原装轻质聚氨酯硬箱"
+      }
+    ],
+    "variants": [
+      {
+        "label": "7/8 尺寸 · 含轻质硬箱",
+        "price_cents": 698000,
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "id": 84227,
+    "name": "Gibson J-45 Standard 复古日落全单民谣吉他",
+    "brand": "Gibson",
+    "category": "吉他与贝斯",
+    "model": "J-45 Standard VS",
+    "price_cents": 2290000,
+    "stock": 2,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "acoustic_guitar.webp",
+    "description": "被誉为“Workhorse”的圆肩斜肩民谣传奇，西提卡云杉与桃花芯全单配 LR Baggs VTC 拾音器，人声伴奏的完美伴侣。",
+    "specifications": [
+      {
+        "name": "桶型木材",
+        "value": "圆肩斜肩 · 云杉 + 桃花芯全单"
+      },
+      {
+        "name": "拾音系统",
+        "value": "LR Baggs VTC 音孔音量/音色旋钮"
+      },
+      {
+        "name": "漆面工艺",
+        "value": "手工硝基复古日落漆"
+      },
+      {
+        "name": "原装附件",
+        "value": "Gibson 原厂硬箱"
+      }
+    ],
+    "variants": [
+      {
+        "label": "复古日落色 · 含原厂硬箱",
+        "price_cents": 2290000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84228,
+    "name": "Yamaha Revstar Standard RSS20 腔体电吉他",
+    "brand": "Yamaha",
+    "category": "吉他与贝斯",
+    "model": "RSS20 Swift Blue",
+    "price_cents": 589900,
+    "stock": 9,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "electric_guitar.webp",
+    "description": "碳纤维加强琴颈与声学腔体琴体设计，配合 5 档切换与 Focus Switch 推拉被动激励，兼顾复古韵味与现代手感。",
+    "specifications": [
+      {
+        "name": "琴体工艺",
+        "value": "声学挖空桃花芯 + 枫木贴面"
+      },
+      {
+        "name": "品丝材质",
+        "value": "22 品不锈钢大号品丝"
+      },
+      {
+        "name": "拾音电路",
+        "value": "双 Alnico V + Focus Switch"
+      },
+      {
+        "name": "附赠配件",
+        "value": "原装加厚琴包"
+      }
+    ],
+    "variants": [
+      {
+        "label": "疾风蓝 · 双线圈",
+        "price_cents": 589900,
+        "stock": 6
+      },
+      {
+        "label": "日落红铜 · 双线圈",
+        "price_cents": 589900,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "id": 84229,
+    "name": "Kala KA-ASAC-T 全单相思木 26 寸尤克里里",
+    "brand": "Kala",
+    "category": "吉他与贝斯",
+    "model": "KA-ASAC-T Tenor",
+    "price_cents": 238000,
+    "stock": 17,
+    "shop_owner": "cc_guitar_atelier",
+    "image": "classical_guitar.webp",
+    "description": "26 寸 Tenor 桶型全单相思木制作，清晰温暖的颗粒感与优美自然木纹，配备 Aquila Super Nylgut 尼龙弦。",
+    "specifications": [
+      {
+        "name": "木材配置",
+        "value": "全单相思木（Solid Acacia）"
+      },
+      {
+        "name": "琴体尺寸",
+        "value": "26 寸 Tenor 次中音"
+      },
+      {
+        "name": "弦枕琴桥",
+        "value": "GraphTech NuBone"
+      },
+      {
+        "name": "交付附赠",
+        "value": "防震加厚琴包 + 调音表"
+      }
+    ],
+    "variants": [
+      {
+        "label": "26 寸全单 · 原木哑光",
+        "price_cents": 238000,
+        "stock": 12
+      },
+      {
+        "label": "26 寸全单 · 电箱拾音版",
+        "price_cents": 288000,
+        "stock": 5
+      }
+    ]
+  },
+  {
     "id": 84204,
     "name": "KORG Minilogue XD 复音模拟合成器",
     "brand": "KORG",
@@ -193,27 +839,23 @@
     "stock": 11,
     "shop_owner": "cc_synth_studio",
     "image": "analog_synth.webp",
-    "description": "4 复音纯模拟双 VCO 搭配开放式数字 Multi-Engine 振荡器与立体声效果器，金属拉丝面板与胡桃木侧板兼具舞台耐用与直观扭钮体验。",
+    "description": "4 复音纯模拟双 VCO 配开放式数字 Multi-Engine 振荡器与立体声效果器，拉丝铝面板与胡桃木侧板兼具质感与可玩性。",
     "specifications": [
       {
         "name": "发声架构",
-        "value": "2 × 模拟 VCO + 1 × 数字 Multi-Engine（4 复音）"
+        "value": "2 模拟 VCO + 1 数字 Multi-Engine"
       },
       {
         "name": "键盘规格",
         "value": "37 键力度感应 Slim Key"
       },
       {
-        "name": "音序与显示",
-        "value": "16 步复音音序器 + 实时示波器 OLED 屏"
+        "name": "显示音序",
+        "value": "16 步复音音序器 + 示波器 OLED"
       },
       {
         "name": "接口配置",
-        "value": "立体声平衡输出、MIDI In/Out、USB、CV In × 2"
-      },
-      {
-        "name": "机身材质",
-        "value": "喷砂铝合金面板 + 实木胡桃木侧板"
+        "value": "立体声输出、MIDI、USB、CV In"
       }
     ],
     "variants": [
@@ -223,7 +865,7 @@
         "stock": 7
       },
       {
-        "label": "37 键键盘版 + 防尘罩套装",
+        "label": "37 键 + 亚克力防尘罩套装",
         "price_cents": 519900,
         "stock": 4
       }
@@ -239,27 +881,23 @@
     "stock": 15,
     "shop_owner": "cc_synth_studio",
     "image": "digital_piano.webp",
-    "description": "搭载 SuperNATURAL 钢琴音源与 PHA-4 Standard 逐级配重象牙质感键盘，支持蓝牙音频/MIDI 与双耳机静音练琴。",
+    "description": "SuperNATURAL 钢琴音源配 PHA-4 Standard 逐级配重象牙质感键盘，支持蓝牙音频/MIDI 与双耳机静音练琴。",
     "specifications": [
       {
         "name": "键盘手感",
-        "value": "88 键 PHA-4 Standard 逐级配重（带擒纵机构）"
+        "value": "88 键 PHA-4 Standard 重锤配重"
       },
       {
-        "name": "最大复音数",
-        "value": "256 复音 · SuperNATURAL 音源"
+        "name": "最大复音",
+        "value": "256 复音 · SuperNATURAL"
       },
       {
-        "name": "内置扬声器",
-        "value": "2 × 11W 立体声全频扬声器"
+        "name": "扬声器",
+        "value": "2 × 11W 立体声扬声器"
       },
       {
-        "name": "无线与接口",
-        "value": "蓝牙音频/MIDI、USB Audio/MIDI、双耳机口"
-      },
-      {
-        "name": "机身重量",
-        "value": "14.8 kg（便携/家居两用）"
+        "name": "无线接口",
+        "value": "蓝牙音频/MIDI、USB Audio"
       }
     ],
     "variants": [
@@ -285,27 +923,23 @@
     "stock": 26,
     "shop_owner": "cc_synth_studio",
     "image": "midi_controller.webp",
-    "description": "桌面编曲黄金尺寸 37 键合成器手感键盘，配备 16 个 FSR 力度打击垫、8 组无极旋钮与智能和弦/音阶模式，深度适配主流 DAW。",
+    "description": "桌面编曲黄金尺寸 37 键合成器手感键盘，16 个 FSR 复音触后打击垫、8 组旋钮与智能和弦模式，深度适配主流 DAW。",
     "specifications": [
       {
         "name": "琴键规格",
-        "value": "37 键全尺寸力度感应键盘"
+        "value": "37 键全尺寸力度键盘"
       },
       {
-        "name": "打击垫与控制",
-        "value": "16 个专利 FSR 复音触后打击垫 + 8 旋钮"
+        "name": "控制区域",
+        "value": "16 FSR 触后打击垫 + 8 旋钮"
       },
       {
-        "name": "屏幕与辅助",
-        "value": "OLED 和弦显示 · 音阶锁与琶音器"
+        "name": "屏幕辅助",
+        "value": "OLED 和弦显示 + 琶音器"
       },
       {
-        "name": "连接方式",
-        "value": "USB-C 供电 + 5-Pin MIDI Out + 延音踏板口"
-      },
-      {
-        "name": "DAW 集成",
-        "value": "原生映射 Ableton Live / Logic / Cubase / FL Studio"
+        "name": "连接供电",
+        "value": "USB-C + 5-Pin MIDI Out"
       }
     ],
     "variants": [
@@ -322,36 +956,496 @@
     ]
   },
   {
+    "id": 84230,
+    "name": "Roland FP-90X 旗舰 PHA-50 木塑混合键电钢琴",
+    "brand": "Roland",
+    "category": "键盘与合成器",
+    "model": "FP-90X BK",
+    "price_cents": 1380000,
+    "stock": 6,
+    "shop_owner": "cc_synth_studio",
+    "image": "digital_piano.webp",
+    "description": "PureAcoustic 钢琴建模引擎提供无限复音表现，PHA-50 实木侧壁键盘还原三角琴触键惯性，内置四扬声器系统。",
+    "specifications": [
+      {
+        "name": "键盘结构",
+        "value": "88 键 PHA-50 木塑混合重锤键"
+      },
+      {
+        "name": "音源引擎",
+        "value": "PureAcoustic 物理建模无限复音"
+      },
+      {
+        "name": "功放系统",
+        "value": "4 扬声器 60W 立体声"
+      },
+      {
+        "name": "人声输入",
+        "value": "麦克风输入 + 实时和声效果"
+      }
+    ],
+    "variants": [
+      {
+        "label": "曜石黑 · 单琴版",
+        "price_cents": 1380000,
+        "stock": 4
+      },
+      {
+        "label": "曜石黑 · 含 KSC-90 原装琴架三踏板",
+        "price_cents": 1560000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84231,
+    "name": "Yamaha P-225 紧凑型 88 键重锤数码钢琴",
+    "brand": "Yamaha",
+    "category": "键盘与合成器",
+    "model": "P-225 B",
+    "price_cents": 449900,
+    "stock": 22,
+    "shop_owner": "cc_synth_studio",
+    "image": "digital_piano.webp",
+    "description": "采样自雅马哈旗舰 CFX 音乐会三角钢琴，全新 GHC 紧凑重锤键盘将琴体厚度大幅缩减，适合现代极简书房与练琴房。",
+    "specifications": [
+      {
+        "name": "采样音源",
+        "value": "Yamaha CFX 音乐会三角钢琴"
+      },
+      {
+        "name": "键盘手感",
+        "value": "88 键 GHC 渐层锤感键盘"
+      },
+      {
+        "name": "最大复音",
+        "value": "192 复音"
+      },
+      {
+        "name": "便携净重",
+        "value": "仅 11.5 kg 超薄机身"
+      }
+    ],
+    "variants": [
+      {
+        "label": "经典黑 · 单琴版",
+        "price_cents": 449900,
+        "stock": 15
+      },
+      {
+        "label": "极简白 · 含原装 L-200 木架",
+        "price_cents": 539900,
+        "stock": 7
+      }
+    ]
+  },
+  {
+    "id": 84232,
+    "name": "Yamaha CP88 专业舞台电钢琴（天然实木键盘）",
+    "brand": "Yamaha",
+    "category": "键盘与合成器",
+    "model": "CP88 Stage",
+    "price_cents": 1860000,
+    "stock": 3,
+    "shop_owner": "cc_synth_studio",
+    "image": "digital_piano.webp",
+    "description": "专为现场演出打造的直觉式一键一功能舞台电钢，NW-GH3 天然木质三传感器重锤键，内置 CFX、Bösendorfer 与复古电钢音色。",
+    "specifications": [
+      {
+        "name": "键盘配置",
+        "value": "88 键 NW-GH3 实木三传感器重锤"
+      },
+      {
+        "name": "操控界面",
+        "value": "一功能一旋钮舞台直控面板"
+      },
+      {
+        "name": "平衡输出",
+        "value": "XLR 平衡立体声 + 6.35mm 输出"
+      },
+      {
+        "name": "机身结构",
+        "value": "全铝合金加固舞台机箱"
+      }
+    ],
+    "variants": [
+      {
+        "label": "88 键舞台版（含原装延音踏板）",
+        "price_cents": 1860000,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "id": 84233,
+    "name": "Nord Stage 4 88 旗舰三重引擎舞台合成电钢琴",
+    "brand": "Nord",
+    "category": "键盘与合成器",
+    "model": "Stage 4 88",
+    "price_cents": 3680000,
+    "stock": 1,
+    "shop_owner": "cc_synth_studio",
+    "image": "digital_piano.webp",
+    "description": "全球巡演键盘手梦寐以求的旗舰红琴，独立钢琴、物理拉杆风琴与 Wave 2 合成器三引擎叠加，每个通道均配 LED 推子。",
+    "specifications": [
+      {
+        "name": "键盘手感",
+        "value": "88 键三重传感器重锤触后键盘"
+      },
+      {
+        "name": "三大引擎",
+        "value": "Piano + Organ 物理拉杆 + Wave 2 Synth"
+      },
+      {
+        "name": "独立效果",
+        "value": "每层独立效果链与混响/延迟"
+      },
+      {
+        "name": "产地工艺",
+        "value": "瑞典斯德哥尔摩手工组装"
+      }
+    ],
+    "variants": [
+      {
+        "label": "88 键全配重旗舰版",
+        "price_cents": 3680000,
+        "stock": 1
+      }
+    ]
+  },
+  {
+    "id": 84234,
+    "name": "Moog Subsequent 37 经典双复音模拟合成器",
+    "brand": "Moog",
+    "category": "键盘与合成器",
+    "model": "Subsequent 37",
+    "price_cents": 1460000,
+    "stock": 2,
+    "shop_owner": "cc_synth_studio",
+    "image": "analog_synth.webp",
+    "description": "纯正 Moog 24dB 梯形滤波器与 Multidrive 模拟饱和电路，40 枚旋钮与 74 枚开关带来毫无菜单阻碍的声音雕塑快感。",
+    "specifications": [
+      {
+        "name": "发声模式",
+        "value": "单音 / 双音（Paraphonic）纯模拟"
+      },
+      {
+        "name": "核心滤波",
+        "value": "经典 Moog Ladder 滤波器 + Multidrive"
+      },
+      {
+        "name": "面板操控",
+        "value": "40 旋钮 + 74 物理开关 · 256 预设"
+      },
+      {
+        "name": "键盘触后",
+        "value": "37 键带力度与触后感应"
+      }
+    ],
+    "variants": [
+      {
+        "label": "37 键美产经典版",
+        "price_cents": 1460000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84235,
+    "name": "Sequential Prophet Rev2 8复音模拟合成器",
+    "brand": "Sequential",
+    "category": "键盘与合成器",
+    "model": "Prophet Rev2 8V",
+    "price_cents": 1390000,
+    "stock": 4,
+    "shop_owner": "cc_synth_studio",
+    "image": "analog_synth.webp",
+    "description": "Dave Smith 传奇 Prophet 血统，8 复音 Curtis 模拟低通滤波配双层叠音/分键与 61 键半配重触后键盘。",
+    "specifications": [
+      {
+        "name": "复音架构",
+        "value": "8 复音纯模拟 DCO + Curtis 滤波"
+      },
+      {
+        "name": "键盘规格",
+        "value": "61 键半配重带力度与触后"
+      },
+      {
+        "name": "调制矩阵",
+        "value": "8 槽自由调制矩阵 + 复音步进音序"
+      },
+      {
+        "name": "实木饰面",
+        "value": " oiled 胡桃木侧板"
+      }
+    ],
+    "variants": [
+      {
+        "label": "8 复音 61 键版",
+        "price_cents": 1390000,
+        "stock": 3
+      },
+      {
+        "label": "16 复音 61 键旗舰版",
+        "price_cents": 1790000,
+        "stock": 1
+      }
+    ]
+  },
+  {
+    "id": 84236,
+    "name": "Arturia MiniFreak 6复音混合算法合成器",
+    "brand": "Arturia",
+    "category": "键盘与合成器",
+    "model": "MiniFreak 37",
+    "price_cents": 469900,
+    "stock": 9,
+    "shop_owner": "cc_synth_studio",
+    "image": "analog_synth.webp",
+    "description": "双数字多引擎振荡器串联纯模拟多模滤波器，22 种发声算法配 3 槽立体声数字效果与 37 键 Slim 触后键盘。",
+    "specifications": [
+      {
+        "name": "混合引擎",
+        "value": "22 种数字振荡器 + 6 通道纯模拟滤波"
+      },
+      {
+        "name": "复音能力",
+        "value": "6 复音 / 12 复音单振荡模式"
+      },
+      {
+        "name": "创意控制",
+        "value": "双电容触控条 + 64 步音序器"
+      },
+      {
+        "name": "软件联动",
+        "value": "附赠 MiniFreak V 同步插件"
+      }
+    ],
+    "variants": [
+      {
+        "label": "37 键深空灰版",
+        "price_cents": 469900,
+        "stock": 9
+      }
+    ]
+  },
+  {
+    "id": 84237,
+    "name": "Roland JUNO-X 可编程经典复音合成器",
+    "brand": "Roland",
+    "category": "键盘与合成器",
+    "model": "JUNO-X 61",
+    "price_cents": 1480000,
+    "stock": 3,
+    "shop_owner": "cc_synth_studio",
+    "image": "analog_synth.webp",
+    "description": "重塑 80 年代 JUNO-60 与 JUNO-106 传奇合唱之声，同时集成 ZEN-Core 引擎、立体声内置扬声器与蓝牙音频。",
+    "specifications": [
+      {
+        "name": "经典模型",
+        "value": "JUNO-60 / 106 / X + XV-5080 + RD 钢琴"
+      },
+      {
+        "name": "键盘配置",
+        "value": "61 键合成器触后键盘"
+      },
+      {
+        "name": "复古操控",
+        "value": "标志性推子面板 + 经典双档 Chorus"
+      },
+      {
+        "name": "接口输出",
+        "value": "XLR 平衡输出 + USB Audio/MIDI"
+      }
+    ],
+    "variants": [
+      {
+        "label": "61 键经典版",
+        "price_cents": 1480000,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "id": 84238,
+    "name": "Arturia KeyLab Essential 61 MK3 MIDI 键盘",
+    "brand": "Arturia",
+    "category": "键盘与合成器",
+    "model": "KeyLab 61 MK3",
+    "price_cents": 219900,
+    "stock": 24,
+    "shop_owner": "cc_synth_studio",
+    "image": "midi_controller.webp",
+    "description": "61 键合成器手感编曲主力控制器，自带高亮度彩屏、9 组推子/旋钮与 Analog Lab V 2000+ 传奇合成器音色库。",
+    "specifications": [
+      {
+        "name": "键盘规格",
+        "value": "61 键混合合成器手感"
+      },
+      {
+        "name": "推子旋钮",
+        "value": "9 旋钮 + 9 推子 + 8 RGB 打击垫"
+      },
+      {
+        "name": "屏幕显示",
+        "value": "2.5 英寸实时参数 LCD 彩屏"
+      },
+      {
+        "name": "附赠软件",
+        "value": "Analog Lab V + Ableton Live Lite"
+      }
+    ],
+    "variants": [
+      {
+        "label": "极简白 · 61 键",
+        "price_cents": 219900,
+        "stock": 14
+      },
+      {
+        "label": "曜石黑 · 61 键",
+        "price_cents": 219900,
+        "stock": 10
+      }
+    ]
+  },
+  {
+    "id": 84239,
+    "name": "Novation Launchkey 61 MK4 专业编曲 MIDI 键盘",
+    "brand": "Novation",
+    "category": "键盘与合成器",
+    "model": "Launchkey 61 MK4",
+    "price_cents": 259900,
+    "stock": 12,
+    "shop_owner": "cc_synth_studio",
+    "image": "midi_controller.webp",
+    "description": "61 键半配重键盘配备 9 组混音推子、16 个 FSR 触后打击垫与深度 DAW 走带控制，专为工作室编曲与现场演控打造。",
+    "specifications": [
+      {
+        "name": "键盘手感",
+        "value": "61 键半配重全尺寸琴键"
+      },
+      {
+        "name": "推子打击垫",
+        "value": "9 推子 + 8 旋钮 + 16 触后打击垫"
+      },
+      {
+        "name": "智能乐理",
+        "value": "固定和弦 / 和弦图谱 / 音阶锁"
+      },
+      {
+        "name": "连接接口",
+        "value": "USB-C + 5-Pin MIDI Out"
+      }
+    ],
+    "variants": [
+      {
+        "label": "61 键标准版",
+        "price_cents": 259900,
+        "stock": 12
+      }
+    ]
+  },
+  {
+    "id": 84240,
+    "name": "KORG B2N 88键轻触手感便携入门电钢琴",
+    "brand": "KORG",
+    "category": "键盘与合成器",
+    "model": "B2N 88",
+    "price_cents": 269900,
+    "stock": 16,
+    "shop_owner": "cc_synth_studio",
+    "image": "digital_piano.webp",
+    "description": "采用 KORG NT 自然轻触 88 键设计，适合初学者与长时间编曲弹奏，内置德系与意系音乐会钢琴采样，仅重 9.3kg。",
+    "specifications": [
+      {
+        "name": "键盘规格",
+        "value": "88 键 NT 自然轻触键盘"
+      },
+      {
+        "name": "内置音色",
+        "value": "12 组精选钢琴/电钢/风琴音色"
+      },
+      {
+        "name": "接口能力",
+        "value": "USB Audio/MIDI + 音频输入"
+      },
+      {
+        "name": "机身重量",
+        "value": "9.3 kg 轻量化设计"
+      }
+    ],
+    "variants": [
+      {
+        "label": "曜石黑 · 单琴含谱架踏板",
+        "price_cents": 269900,
+        "stock": 16
+      }
+    ]
+  },
+  {
+    "id": 84241,
+    "name": "Yamaha CK61 电池供电便携舞台合成电钢琴",
+    "brand": "Yamaha",
+    "category": "键盘与合成器",
+    "model": "CK61 Stage",
+    "price_cents": 749900,
+    "stock": 5,
+    "shop_owner": "cc_synth_studio",
+    "image": "analog_synth.webp",
+    "description": "集 CP 钢琴、YC 风琴拉杆与模拟合成音色于一身，支持 8 节 5 号电池供电与内置扬声器，随时随地街头演出与排练。",
+    "specifications": [
+      {
+        "name": "键盘与重量",
+        "value": "61 键 FSB 风琴手感 · 仅 5.6 kg"
+      },
+      {
+        "name": "供电方式",
+        "value": "电源适配器 / 电池双供电"
+      },
+      {
+        "name": "音色控制",
+        "value": "9 根物理风琴拉杆 + 3 分层音色"
+      },
+      {
+        "name": "无线功能",
+        "value": "内置蓝牙音频播放伴奏"
+      }
+    ],
+    "variants": [
+      {
+        "label": "61 键便携舞台版",
+        "price_cents": 749900,
+        "stock": 5
+      }
+    ]
+  },
+  {
     "id": 84207,
     "name": "Focusrite Scarlett 2i2 Gen 4 USB-C 录音音频接口",
     "brand": "Focusrite",
     "category": "音频与效果器",
-    "model": "Scarlett 2i2 4th Gen",
+    "model": "Scarlett 2i2 4th",
     "price_cents": 149900,
     "stock": 32,
-    "shop_owner": "cc_synth_studio",
+    "shop_owner": "cc_pro_audio",
     "image": "audio_interface.webp",
-    "description": "第四代超低底噪话放提供 69 dB 增益与 120 dB 动态范围，支持 Auto Gain 自动电平与 Clip Safe 防爆音，个人弹唱与吉他录音主力声卡。",
+    "description": "第四代超低底噪话放提供 69 dB 增益与 120 dB 动态范围，支持 Auto Gain 自动电平与 Clip Safe 防爆音，个人录音主力。",
     "specifications": [
       {
         "name": "通道配置",
-        "value": "2 进 2 出（双话放 + 独立高阻乐器输入）"
+        "value": "2 进 2 出（双话放 + 高阻乐器输入）"
       },
       {
-        "name": "采样规格",
-        "value": "最高 24-bit / 192 kHz · 120 dB 动态范围"
+        "name": "转换精度",
+        "value": "24-bit / 192 kHz · 120 dB 动态"
       },
       {
-        "name": "特色功能",
-        "value": "Air 经典台式润色、Auto Gain、Clip Safe、内录 Loopback"
+        "name": "实用功能",
+        "value": "Air 润色、Auto Gain、Clip Safe、内录"
       },
       {
-        "name": "供电与接口",
-        "value": "USB-C 总线供电 · 48V 幻象电源"
-      },
-      {
-        "name": "包装内含",
-        "value": "USB-C 数据线与正版录音插件套装序列号"
+        "name": "供电接口",
+        "value": "USB-C + 48V 幻象电源"
       }
     ],
     "variants": [
@@ -375,34 +1469,30 @@
     "model": "HD 600 Open-Back",
     "price_cents": 249900,
     "stock": 19,
-    "shop_owner": "cc_synth_studio",
+    "shop_owner": "cc_pro_audio",
     "image": "studio_headphones.webp",
-    "description": "历经二十余年验证的录音室开放式参考监听标杆，平直自然的中高频还原与开阔声场，适合混音母带、古典乐器监听与电钢练琴。",
+    "description": "历经二十余年验证的录音室开放式参考监听标杆，平直自然的中高频还原与开阔声场，适合混音母带与乐器监听。",
     "specifications": [
       {
         "name": "声学结构",
         "value": "开放式包耳动圈参考监听"
       },
       {
-        "name": "阻抗与频响",
+        "name": "阻抗频响",
         "value": "300 Ω · 12 Hz – 40,500 Hz"
       },
       {
         "name": "耳罩材质",
-        "value": "透气丝绒可更换耳垫 · 长时间佩戴无压迫"
+        "value": "透气丝绒可更换耳垫"
       },
       {
         "name": "线材接口",
-        "value": "3 米双边可换铜线（3.5mm + 6.35mm 转接头）"
-      },
-      {
-        "name": "净重",
-        "value": "260 g（不含线材）"
+        "value": "3 米双边可换线（3.5 / 6.35mm）"
       }
     ],
     "variants": [
       {
-        "label": "经典大理石灰 · 300Ω 原装版",
+        "label": "经典版 · 300Ω 原装配置",
         "price_cents": 249900,
         "stock": 13
       },
@@ -421,29 +1511,25 @@
     "model": "BigSky Reverb",
     "price_cents": 349900,
     "stock": 8,
-    "shop_owner": "cc_synth_studio",
+    "shop_owner": "cc_pro_audio",
     "image": "guitar_pedal.webp",
-    "description": "12 种录音室级混响算法（Cloud、Bloom、Shimmer、Room、Plate 等），模拟干声直通与 300 组预设存储，吉他与合成器空间氛围核心利器。",
+    "description": "12 种录音室级混响算法（Cloud、Bloom、Shimmer、Plate 等），全模拟干声直通与 300 组预设，吉他与合成器空间核心。",
     "specifications": [
       {
         "name": "混响引擎",
-        "value": "12 种独立算法 · 32-bit 浮点 SHARC DSP"
+        "value": "12 算法 · 32-bit 浮点 SHARC DSP"
       },
       {
         "name": "信号通路",
-        "value": "立体声输入/输出 · 全模拟干声路径"
+        "value": "立体声进出 · 模拟干声直通"
       },
       {
-        "name": "预设与控制",
-        "value": "300 组用户预设 · 支持 MIDI 与表情踏板"
+        "name": "预设控制",
+        "value": "300 预设 · MIDI + 表情踏板"
       },
       {
-        "name": "电源需求",
-        "value": "DC 9V 内负外正 ≥300 mA（含原装电源）"
-      },
-      {
-        "name": "机身工艺",
-        "value": "阳极氧化拉丝铝合金外壳"
+        "name": "电源规格",
+        "value": "DC 9V 内负外正 ≥300mA（含电源）"
       }
     ],
     "variants": [
@@ -455,36 +1541,607 @@
     ]
   },
   {
+    "id": 84242,
+    "name": "Universal Audio Apollo Twin X Duo 雷电专业声卡",
+    "brand": "Universal Audio",
+    "category": "音频与效果器",
+    "model": "Apollo Twin X Duo",
+    "price_cents": 769900,
+    "stock": 4,
+    "shop_owner": "cc_pro_audio",
+    "image": "audio_interface.webp",
+    "description": "内置双核 UAD DSP 芯片实现近零延迟经典硬件建模录音，双 Unison 话放与 127 dB 旗舰级转换精度。",
+    "specifications": [
+      {
+        "name": "DSP 加速",
+        "value": "内置 DUO 双核 UAD 实时处理"
+      },
+      {
+        "name": "接口协议",
+        "value": "Thunderbolt 3 高速雷电接口"
+      },
+      {
+        "name": "话放技术",
+        "value": "2 × Unison 话放 + ADAT 光纤扩展"
+      },
+      {
+        "name": "转换动态",
+        "value": "127 dB 录音室旗舰级数模转换"
+      }
+    ],
+    "variants": [
+      {
+        "label": "Heritage 传承版 · 雷电 3",
+        "price_cents": 769900,
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "id": 84243,
+    "name": "RME Babyface Pro FS 德产旗舰便携音频接口",
+    "brand": "RME",
+    "category": "音频与效果器",
+    "model": "Babyface Pro FS",
+    "price_cents": 699900,
+    "stock": 5,
+    "shop_owner": "cc_pro_audio",
+    "image": "audio_interface.webp",
+    "description": "CNC 整块实心铝块切削打造，搭载 SteadyClock FS 飞秒级时钟与稳如磐石的 TotalMix FX 混音台，专业制作人标配。",
+    "specifications": [
+      {
+        "name": "工艺时钟",
+        "value": "德国制造 CNC 铝壳 · SteadyClock FS"
+      },
+      {
+        "name": "通道能力",
+        "value": "最高 12 进 12 出（含 ADAT 光纤）"
+      },
+      {
+        "name": "耳放驱动",
+        "value": "双独立高/低阻耳机输出"
+      },
+      {
+        "name": "驱动口碑",
+        "value": "Windows / macOS 超低延迟稳定驱动"
+      }
+    ],
+    "variants": [
+      {
+        "label": "银灰全铝版 · 含原装便携盒",
+        "price_cents": 699900,
+        "stock": 5
+      }
+    ]
+  },
+  {
+    "id": 84244,
+    "name": "SSL 2+ MKII 专业 2 进 4 出 USB-C 录音接口",
+    "brand": "SSL",
+    "category": "音频与效果器",
+    "model": "SSL 2+ MKII",
+    "price_cents": 229900,
+    "stock": 14,
+    "shop_owner": "cc_pro_audio",
+    "image": "audio_interface.webp",
+    "description": "源自英国 Solid State Logic 传奇 4000 系列控台的 Legacy 4K 模拟润色按键，32-bit/192kHz 转换配双独立耳机监听。",
+    "specifications": [
+      {
+        "name": "特色音色",
+        "value": "Legacy 4K 模拟谐波与高频润色"
+      },
+      {
+        "name": "话放增益",
+        "value": "64 dB 超低噪双话放 + 高通滤波"
+      },
+      {
+        "name": "输出配置",
+        "value": "4 路平衡输出 + 双独立耳机口 + MIDI"
+      },
+      {
+        "name": "转换规格",
+        "value": "32-bit / 192 kHz"
+      }
+    ],
+    "variants": [
+      {
+        "label": "MKII 第二代标准版",
+        "price_cents": 229900,
+        "stock": 14
+      }
+    ]
+  },
+  {
+    "id": 84245,
+    "name": "Focusrite Scarlett 4i4 Gen 4 多轨录音音频接口",
+    "brand": "Focusrite",
+    "category": "音频与效果器",
+    "model": "Scarlett 4i4 4th",
+    "price_cents": 219900,
+    "stock": 11,
+    "shop_owner": "cc_pro_audio",
+    "image": "audio_interface.webp",
+    "description": "4 进 4 出多通道设计，轻松同时接入麦克风、电吉他与立体声模拟合成器，附带传统 5-Pin MIDI 输入输出接口。",
+    "specifications": [
+      {
+        "name": "通道接口",
+        "value": "4 进 4 出（2 话放 + 2 线路 + 4 输出）"
+      },
+      {
+        "name": "MIDI 支持",
+        "value": "标准 5-Pin MIDI In / Out"
+      },
+      {
+        "name": "智能电平",
+        "value": "Auto Gain + Clip Safe + Air 模式"
+      },
+      {
+        "name": "适用场景",
+        "value": "合成器录制、双人弹唱与播客"
+      }
+    ],
+    "variants": [
+      {
+        "label": "4i4 第四代标准版",
+        "price_cents": 219900,
+        "stock": 11
+      }
+    ]
+  },
+  {
+    "id": 84246,
+    "name": "Sennheiser HD 650 温暖均衡开放式监听耳机",
+    "brand": "Sennheiser",
+    "category": "音频与效果器",
+    "model": "HD 650",
+    "price_cents": 289900,
+    "stock": 10,
+    "shop_owner": "cc_pro_audio",
+    "image": "studio_headphones.webp",
+    "description": "精准配对动圈单元带来醇厚耐听的中低频厚度与细腻高频延伸，长时间混音与古典乐器赏析不易疲劳。",
+    "specifications": [
+      {
+        "name": "声学设计",
+        "value": "开放式包耳参考动圈"
+      },
+      {
+        "name": "阻抗配对",
+        "value": "300 Ω · ±1 dB 手工配对单元"
+      },
+      {
+        "name": "佩戴体验",
+        "value": "丝绒记忆耳罩 · 可更换线材"
+      },
+      {
+        "name": "适用场景",
+        "value": "母带审听、弦乐与人声混音"
+      }
+    ],
+    "variants": [
+      {
+        "label": "钛灰色 · 原装 300Ω 版",
+        "price_cents": 289900,
+        "stock": 10
+      }
+    ]
+  },
+  {
+    "id": 84247,
+    "name": "Beyerdynamic DT 900 Pro X 开放式工作室监听耳机",
+    "brand": "Beyerdynamic",
+    "category": "音频与效果器",
+    "model": "DT 900 Pro X",
+    "price_cents": 199900,
+    "stock": 17,
+    "shop_owner": "cc_pro_audio",
+    "image": "studio_headphones.webp",
+    "description": "搭载德国自研 STELLAR.45 低阻 48Ω 单元，无论直插笔记本、声卡还是电钢琴均可轻松驱动出通透精准的解析力。",
+    "specifications": [
+      {
+        "name": "驱动单元",
+        "value": "德国制造 STELLAR.45 · 48 Ω 低阻"
+      },
+      {
+        "name": "声学类型",
+        "value": "开放式混音/母带监听"
+      },
+      {
+        "name": "线材设计",
+        "value": "单边可换 Mini-XLR 线（配 1.8m / 3m）"
+      },
+      {
+        "name": "耐用工艺",
+        "value": "弹簧钢头梁 · 全部件可替换"
+      }
+    ],
+    "variants": [
+      {
+        "label": "48 Ω 工作室版",
+        "price_cents": 199900,
+        "stock": 17
+      }
+    ]
+  },
+  {
+    "id": 84248,
+    "name": "Beyerdynamic DT 770 Pro 封闭式录音监听耳机",
+    "brand": "Beyerdynamic",
+    "category": "音频与效果器",
+    "model": "DT 770 Pro 80",
+    "price_cents": 119900,
+    "stock": 37,
+    "shop_owner": "cc_pro_audio",
+    "image": "studio_headphones.webp",
+    "description": "全球录音棚人声与乐器录制的隔音常青树，出色被动隔音防止底噪串入麦克风，低频响应扎实清晰。",
+    "specifications": [
+      {
+        "name": "声学结构",
+        "value": "封闭式高隔音录音监听"
+      },
+      {
+        "name": "阻抗版本",
+        "value": "80 Ω 通用录音室版本 / 250 Ω 版"
+      },
+      {
+        "name": "耳罩材质",
+        "value": "德国天鹅绒柔软耳垫"
+      },
+      {
+        "name": "产地工艺",
+        "value": "德国海尔布隆制造"
+      }
+    ],
+    "variants": [
+      {
+        "label": "80 Ω 录音通用版",
+        "price_cents": 119900,
+        "stock": 25
+      },
+      {
+        "label": "250 Ω 混音专业版",
+        "price_cents": 119900,
+        "stock": 12
+      }
+    ]
+  },
+  {
+    "id": 84249,
+    "name": "Audio-Technica ATH-M50x 专业折叠监听耳机",
+    "brand": "Audio-Technica",
+    "category": "音频与效果器",
+    "model": "ATH-M50x BK",
+    "price_cents": 109900,
+    "stock": 34,
+    "shop_owner": "cc_pro_audio",
+    "image": "studio_headphones.webp",
+    "description": "45mm 大口径稀土磁铁驱动单元配 90° 可翻转耳罩与可折叠便携结构，录音、编曲、DJ 与电鼓练习全能担当。",
+    "specifications": [
+      {
+        "name": "驱动单元",
+        "value": "45 mm 稀土磁铁铜包铝音圈"
+      },
+      {
+        "name": "阻抗灵敏",
+        "value": "38 Ω 易驱动 · 封闭式隔音"
+      },
+      {
+        "name": "随机线材",
+        "value": "附赠 3 条可换线（卷线 + 长短直线）"
+      },
+      {
+        "name": "便携结构",
+        "value": "折叠收纳 + 90° 单耳监听翻转"
+      }
+    ],
+    "variants": [
+      {
+        "label": "专业哑光黑",
+        "price_cents": 109900,
+        "stock": 28
+      },
+      {
+        "label": "深海蓝限量色",
+        "price_cents": 119900,
+        "stock": 6
+      }
+    ]
+  },
+  {
+    "id": 84250,
+    "name": "Strymon Timeline 旗舰级立体声多算法延迟效果器",
+    "brand": "Strymon",
+    "category": "音频与效果器",
+    "model": "Timeline Delay",
+    "price_cents": 339900,
+    "stock": 6,
+    "shop_owner": "cc_pro_audio",
+    "image": "guitar_pedal.webp",
+    "description": "12 种经典延迟引擎（磁带 dTape、模拟 dBucket、Ice、Reverse 等）配 30 秒立体声 Looper 与 200 组预设。",
+    "specifications": [
+      {
+        "name": "延迟引擎",
+        "value": "12 种工作室延迟算法 + 30 秒 Looper"
+      },
+      {
+        "name": "信号通路",
+        "value": "立体声进出 · 全模拟干声"
+      },
+      {
+        "name": "扩展控制",
+        "value": "完整 MIDI In/Out + 表情踏板"
+      },
+      {
+        "name": "电源附件",
+        "value": "含原装 9V 电源适配器"
+      }
+    ],
+    "variants": [
+      {
+        "label": "标准立体声版（含电源）",
+        "price_cents": 339900,
+        "stock": 6
+      }
+    ]
+  },
+  {
+    "id": 84251,
+    "name": "Strymon Iridium 音箱模拟与 IR 箱体单块效果器",
+    "brand": "Strymon",
+    "category": "音频与效果器",
+    "model": "Iridium Amp",
+    "price_cents": 299900,
+    "stock": 9,
+    "shop_owner": "cc_pro_audio",
+    "image": "guitar_pedal.webp",
+    "description": "浓缩三台传奇电子管音箱（Fender Deluxe / Vox AC30 / Marshall Plexi）与 9 组立体声 24-bit/96kHz 脉冲响应箱体，免箱直进调音台与声卡。",
+    "specifications": [
+      {
+        "name": "音箱模型",
+        "value": "Round / Chime / Punch 三经典管箱"
+      },
+      {
+        "name": "IR 箱体",
+        "value": "内置 9 组 OwnHammer 等级 IR，支持 USB 导入"
+      },
+      {
+        "name": "静音练琴",
+        "value": "内置独立耳机放大器直插练琴"
+      },
+      {
+        "name": "体积重量",
+        "value": "紧凑单块尺寸 · 极速轻装演出"
+      }
+    ],
+    "variants": [
+      {
+        "label": "标准版（含原装电源）",
+        "price_cents": 299900,
+        "stock": 9
+      }
+    ]
+  },
+  {
+    "id": 84252,
+    "name": "Line 6 HX Stomp XL 综合效果器与音箱模拟处理器",
+    "brand": "Line 6",
+    "category": "音频与效果器",
+    "model": "HX Stomp XL",
+    "price_cents": 549900,
+    "stock": 7,
+    "shop_owner": "cc_pro_audio",
+    "image": "guitar_pedal.webp",
+    "description": "搭载旗舰 Helix 同源 DSP 引擎与 8 枚电容触控脚钉，内置 300+ 音箱、箱体与经典单块建模，兼作多轨 USB 音频接口。",
+    "specifications": [
+      {
+        "name": "音色库",
+        "value": "300+ Helix 音箱/箱体/效果器 + 第三方 IR"
+      },
+      {
+        "name": "脚钉控制",
+        "value": "8 枚带 LED 彩色环电容触控脚钉"
+      },
+      {
+        "name": "扩展接口",
+        "value": "双 FX Loop、立体声进出、MIDI、USB 声卡"
+      },
+      {
+        "name": "适用乐器",
+        "value": "电吉他、电贝斯、合成器通用"
+      }
+    ],
+    "variants": [
+      {
+        "label": "HX Stomp XL 8 钉版",
+        "price_cents": 549900,
+        "stock": 7
+      }
+    ]
+  },
+  {
+    "id": 84253,
+    "name": "Boss DD-8 紧凑型立体声数字延迟单块效果器",
+    "brand": "Boss",
+    "category": "音频与效果器",
+    "model": "DD-8 Digital Delay",
+    "price_cents": 124900,
+    "stock": 19,
+    "shop_owner": "cc_pro_audio",
+    "image": "guitar_pedal.webp",
+    "description": "Boss 史上功能最丰富的紧凑型延迟单块，11 种延迟模式（Warm、Tape、Shimmer、Glitch 等）配 40 秒 Looper 与 Tap Tempo。",
+    "specifications": [
+      {
+        "name": "模式数量",
+        "value": "11 种延迟模式 + 40 秒循环乐句"
+      },
+      {
+        "name": "接口设计",
+        "value": "真立体声输入输出 + 外部踩钉/表情口"
+      },
+      {
+        "name": "机身耐用",
+        "value": "经典 Boss 全金属防滑脚踏外壳"
+      },
+      {
+        "name": "供电方式",
+        "value": "9V 电池或 DC 9V 电源"
+      }
+    ],
+    "variants": [
+      {
+        "label": "标准金属白单块",
+        "price_cents": 124900,
+        "stock": 19
+      }
+    ]
+  },
+  {
+    "id": 84254,
+    "name": "Boss RC-5 32-bit 浮点循环乐句 Looper 效果器",
+    "brand": "Boss",
+    "category": "音频与效果器",
+    "model": "RC-5 Loop Station",
+    "price_cents": 149900,
+    "stock": 15,
+    "shop_owner": "cc_pro_audio",
+    "image": "guitar_pedal.webp",
+    "description": "32-bit 浮点录音室级音质配彩色背光 LCD 进度屏、57 组内置鼓机节奏与 13 小时 99 轨存储，单人即兴与弹唱伴奏利器。",
+    "specifications": [
+      {
+        "name": "音频精度",
+        "value": "32-bit AD/DA 与 32-bit 浮点处理"
+      },
+      {
+        "name": "存储节奏",
+        "value": "99 组乐句记忆（13 小时）+ 57 鼓机节奏"
+      },
+      {
+        "name": "视觉反馈",
+        "value": "RGB 多色背光 LCD 实时状态指示"
+      },
+      {
+        "name": "数据传输",
+        "value": "USB WAV 导入导出 + TRS MIDI"
+      }
+    ],
+    "variants": [
+      {
+        "label": "经典红单块版",
+        "price_cents": 149900,
+        "stock": 15
+      }
+    ]
+  },
+  {
+    "id": 84255,
+    "name": "Shure SM7B 传奇动圈录音与播客人声麦克风",
+    "brand": "Shure",
+    "category": "音频与效果器",
+    "model": "SM7B Cardioid",
+    "price_cents": 299900,
+    "stock": 17,
+    "shop_owner": "cc_pro_audio",
+    "image": "audio_interface.webp",
+    "description": "摇滚人声、电吉他箱头拾音与专业播客行业标准，平滑宽广频响、出色电磁屏蔽与内置空气悬架减震系统。",
+    "specifications": [
+      {
+        "name": "拾音类型",
+        "value": "心形指向动圈 · 无需幻象电源"
+      },
+      {
+        "name": "频响调节",
+        "value": "背部低切衰减与中频提升开关"
+      },
+      {
+        "name": "防喷减震",
+        "value": "内置防震架 + 双防风海绵罩"
+      },
+      {
+        "name": "接口规范",
+        "value": "标准 3 针 XLR 平衡输出"
+      }
+    ],
+    "variants": [
+      {
+        "label": "SM7B 经典黑单麦",
+        "price_cents": 299900,
+        "stock": 12
+      },
+      {
+        "label": "SM7B + 话放放大器套装",
+        "price_cents": 349900,
+        "stock": 5
+      }
+    ]
+  },
+  {
+    "id": 84256,
+    "name": "Neumann TLM 102 德产大振膜电容录音麦克风",
+    "brand": "Neumann",
+    "category": "音频与效果器",
+    "model": "TLM 102 BK",
+    "price_cents": 539900,
+    "stock": 7,
+    "shop_owner": "cc_pro_audio",
+    "image": "audio_interface.webp",
+    "description": "紧凑机身浓缩柏林纽曼传奇人声空气感，6 kHz 以上细腻微抬让人声与原声吉他清澈脱颖而出，最高承受 144 dB 声压。",
+    "specifications": [
+      {
+        "name": "振膜指向",
+        "value": "心形大振膜电容 · 48V 幻象供电"
+      },
+      {
+        "name": "声压动态",
+        "value": "最高 144 dB SPL · 极低本底噪声 12 dB-A"
+      },
+      {
+        "name": "产地工艺",
+        "value": "德国制造 · 无变压器平衡输出"
+      },
+      {
+        "name": "随麦附赠",
+        "value": "原装支架夹具与收藏礼盒"
+      }
+    ],
+    "variants": [
+      {
+        "label": "哑光黑 · 单麦版",
+        "price_cents": 539900,
+        "stock": 5
+      },
+      {
+        "label": "缎面镍银 · 含原装防震架套装",
+        "price_cents": 629900,
+        "stock": 2
+      }
+    ]
+  },
+  {
     "id": 84210,
     "name": "Eastman VL200 4/4 手工虎纹枫木小提琴套装",
     "brand": "Eastman",
     "category": "管弦与打击乐",
     "model": "VL200 4/4 Outfit",
-    "price_cents": 768000,
+    "price_cents": 728000,
     "stock": 7,
     "shop_owner": "cc_orchestra_care",
     "image": "violin_outfit.webp",
-    "description": "资深制琴师纯手工雕刻欧洲云杉面板与深虎纹枫木背板，多层手工琥珀油性漆润色，出货前由提琴技师精修琴码与音柱位置。",
+    "description": "资深制琴师纯手工雕刻欧洲云杉面板与深虎纹枫木背板，多层手工琥珀油性漆润色，出货前由提琴技师精修琴码与音柱。",
     "specifications": [
       {
-        "name": "尺寸与木料",
-        "value": "4/4 成人标准 · 风干欧洲云杉 + 虎纹枫木"
+        "name": "尺寸木料",
+        "value": "4/4 成人标准 · 欧洲云杉 + 虎纹枫木"
       },
       {
         "name": "油漆工艺",
         "value": "全手工复古琥珀油性漆"
       },
       {
-        "name": "配件材质",
-        "value": "全乌木指板、弦轴、腮托与拉弦板"
-      },
-      {
-        "name": "装配琴弦",
-        "value": "Thomastik Dominant 尼龙芯演奏弦"
+        "name": "配件琴弦",
+        "value": "全乌木配件 + Dominant 尼龙芯弦"
       },
       {
         "name": "套装包含",
-        "value": "巴西苏木琴弓、天然松香、湿度计硬质琴盒"
+        "value": "巴西苏木琴弓、松香、湿度计硬盒"
       }
     ],
     "variants": [
@@ -508,29 +2165,25 @@
     "model": "TD-07DMK",
     "price_cents": 599900,
     "stock": 10,
-    "shop_owner": "cc_orchestra_care",
+    "shop_owner": "cc_drum_percussion",
     "image": "electronic_drums.webp",
-    "description": "静音双层可调张力网面军鼓与通鼓，搭配 25 套专业原声/电音鼓组与蓝牙伴奏练鼓功能，公寓居家练习也能拥有真实回弹手感。",
+    "description": "静音双层可调张力网面军鼓与通鼓，搭配 25 套专业原声/电音鼓组与蓝牙伴奏练鼓，公寓居家练习同样拥有真实回弹。",
     "specifications": [
       {
         "name": "鼓盘配置",
-        "value": "PDX-8 双触发网面军鼓 + 3 × PDX-6A 网面通鼓"
+        "value": "PDX-8 网面军鼓 + 3 × PDX-6A 通鼓"
       },
       {
         "name": "镲片配置",
         "value": "CY-5 踩镲/吊镲/叮叮镲（支持抓镲止音）"
       },
       {
-        "name": "音源模块",
-        "value": "TD-07 音源 · 25 组预设 + 25 组自定义鼓组"
-      },
-      {
-        "name": "连接与练习",
-        "value": "蓝牙音频/MIDI + USB 多轨录音 + 节拍教练"
+        "name": "音源连接",
+        "value": "TD-07 音源 · 蓝牙音频/MIDI + USB"
       },
       {
         "name": "占地空间",
-        "value": "约 120 × 110 cm 紧凑型防震金属支架"
+        "value": "约 120 × 110 cm 紧凑支架"
       }
     ],
     "variants": [
@@ -547,16 +2200,411 @@
     ]
   },
   {
+    "id": 84257,
+    "name": "Eastman VL305 4/4 演奏级手工欧料小提琴",
+    "brand": "Eastman",
+    "category": "管弦与打击乐",
+    "model": "VL305 Master",
+    "price_cents": 1380000,
+    "stock": 2,
+    "shop_owner": "cc_orchestra_care",
+    "image": "violin_outfit.webp",
+    "description": "精选自然风干五年以上欧洲阿尔卑斯云杉与深度虎纹枫木，仿古手工擦漆工艺，发音灵敏、高把位穿透力出众，适合艺考与独奏。",
+    "specifications": [
+      {
+        "name": "木料等级",
+        "value": "风干 5 年+ 欧洲云杉与深虎纹枫木"
+      },
+      {
+        "name": "琴码装配",
+        "value": "法国 Aubert 琴码技师精修装配"
+      },
+      {
+        "name": "琴弦配置",
+        "value": "Pirastro Evah Pirazzi 绿美人琴弦"
+      },
+      {
+        "name": "随琴附件",
+        "value": "碳纤维琴盒 + 演奏级苏木弓"
+      }
+    ],
+    "variants": [
+      {
+        "label": "4/4 独奏级全套（含盒弓）",
+        "price_cents": 1380000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84258,
+    "name": "Yamaha V5SC 4/4 进阶手工装配小提琴套装",
+    "brand": "Yamaha",
+    "category": "管弦与打击乐",
+    "model": "V5SC 4/4",
+    "price_cents": 348000,
+    "stock": 17,
+    "shop_owner": "cc_orchestra_care",
+    "image": "violin_outfit.webp",
+    "description": "雅马哈严苛品控入门进阶小提琴，手工云杉面板与枫木背侧，配 Wittner 微调拉弦板与原装轻量防震琴盒，调音省心稳定。",
+    "specifications": [
+      {
+        "name": "木料工艺",
+        "value": "实木云杉面板 + 枫木背侧"
+      },
+      {
+        "name": "拉弦微调",
+        "value": "四弦内置精准微调器"
+      },
+      {
+        "name": "出货校准",
+        "value": "装好琴码、上好松香开箱即拉"
+      },
+      {
+        "name": "套装附件",
+        "value": "轻量防震盒、琴弓、原装松香"
+      }
+    ],
+    "variants": [
+      {
+        "label": "4/4 成人标准套装",
+        "price_cents": 368000,
+        "stock": 11
+      },
+      {
+        "label": "1/2 儿童进阶套装",
+        "price_cents": 348000,
+        "stock": 6
+      }
+    ]
+  },
+  {
+    "id": 84259,
+    "name": "Eastman VC200 4/4 全实木手工大提琴套装",
+    "brand": "Eastman",
+    "category": "管弦与打击乐",
+    "model": "VC200 4/4 Cello",
+    "price_cents": 1490000,
+    "stock": 2,
+    "shop_owner": "cc_orchestra_care",
+    "image": "violin_outfit.webp",
+    "description": "手工雕刻云杉面板与虎纹枫木背板，深邃温暖的胸腔共鸣，装配碳纤维尾柱与乌木指板，出货前技师校正音柱位置。",
+    "specifications": [
+      {
+        "name": "琴体尺寸",
+        "value": "4/4 标准全实木大提琴"
+      },
+      {
+        "name": "尾柱配件",
+        "value": "轻量化碳纤维可调尾柱 + 乌木配件"
+      },
+      {
+        "name": "琴弦配置",
+        "value": "D'Addario Helicore 钢芯演奏弦"
+      },
+      {
+        "name": "套装附件",
+        "value": "加厚防撞软包、苏木大提琴弓、松香"
+      }
+    ],
+    "variants": [
+      {
+        "label": "4/4 成人大提琴套装",
+        "price_cents": 1490000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84260,
+    "name": "Eastman VA200 16寸 手工虎纹枫木中提琴套装",
+    "brand": "Eastman",
+    "category": "管弦与打击乐",
+    "model": "VA200 16in",
+    "price_cents": 848000,
+    "stock": 5,
+    "shop_owner": "cc_orchestra_care",
+    "image": "violin_outfit.webp",
+    "description": "醇厚迷人的中音声部，全实木云杉与枫木手工油性漆制作，配备四微调乌木拉弦板，适合室内乐与乐团演奏。",
+    "specifications": [
+      {
+        "name": "琴身长度",
+        "value": "16 英寸（406 mm）标准中提琴"
+      },
+      {
+        "name": "木料油漆",
+        "value": "云杉面板 + 虎纹枫木 · 手工油性漆"
+      },
+      {
+        "name": "调校服务",
+        "value": "出货前琴码弧度与弦高校准"
+      },
+      {
+        "name": "随琴附件",
+        "value": "专属中提琴硬盒、琴弓、松香"
+      }
+    ],
+    "variants": [
+      {
+        "label": "16 寸中提琴套装",
+        "price_cents": 848000,
+        "stock": 3
+      },
+      {
+        "label": "15.5 寸中提琴套装",
+        "price_cents": 848000,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84261,
+    "name": "Roland TD-17KVX2 进阶双层大尺寸网面电子鼓",
+    "brand": "Roland",
+    "category": "管弦与打击乐",
+    "model": "TD-17KVX2",
+    "price_cents": 1299900,
+    "stock": 6,
+    "shop_owner": "cc_drum_percussion",
+    "image": "electronic_drums.webp",
+    "description": "配备 12 寸 PDX-12 大尺寸双层网面军鼓、VH-10 真实独立踩镲支架触发与超薄三区 CY-14R-T 叮叮镲，接近真鼓演奏体验。",
+    "specifications": [
+      {
+        "name": "军鼓踩镲",
+        "value": "12 寸 PDX-12 军鼓 + VH-10 独立踩镲"
+      },
+      {
+        "name": "镲片升级",
+        "value": "超薄 CY-12C-T / CY-14R-T 自然晃动"
+      },
+      {
+        "name": "音源扩展",
+        "value": "TD-17 v2 音源 · 支持 SD 卡导入自定义采样"
+      },
+      {
+        "name": "练习工具",
+        "value": "内置蓝牙伴奏 + USB 多轨录音"
+      }
+    ],
+    "variants": [
+      {
+        "label": "TD-17KVX2 标准套鼓",
+        "price_cents": 1299900,
+        "stock": 4
+      },
+      {
+        "label": "TD-17KVX2 + 踩镲架 + 踩锤全套",
+        "price_cents": 1429900,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84262,
+    "name": "Yamaha DTX6K3-X 硅胶鼓面专业电子鼓套装",
+    "brand": "Yamaha",
+    "category": "管弦与打击乐",
+    "model": "DTX6K3-X",
+    "price_cents": 1180000,
+    "stock": 3,
+    "shop_owner": "cc_drum_percussion",
+    "image": "electronic_drums.webp",
+    "description": "独家发泡硅胶（TCS）静音鼓面带来极佳棒感与超低敲击噪音，DTX-PRO 音源内置真实世界顶级录音室房间混响采样。",
+    "specifications": [
+      {
+        "name": "独家鼓面",
+        "value": "全套 TCS 发泡硅胶静音高回弹鼓面"
+      },
+      {
+        "name": "旗舰音源",
+        "value": "DTX-PRO · 独立房间/压缩/效果旋钮"
+      },
+      {
+        "name": "独立踩镲",
+        "value": "RHH135 独立机械踩镲（含支架）"
+      },
+      {
+        "name": "录音能力",
+        "value": "直接录制成 WAV 音频至 U 盘"
+      }
+    ],
+    "variants": [
+      {
+        "label": "五鼓三镲含原装踩镲架",
+        "price_cents": 1180000,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "id": 84263,
+    "name": "Pearl Export EXX725S 经典五鼓原声爵士鼓",
+    "brand": "Pearl",
+    "category": "管弦与打击乐",
+    "model": "Export EXX725S",
+    "price_cents": 689900,
+    "stock": 6,
+    "shop_owner": "cc_drum_percussion",
+    "image": "electronic_drums.webp",
+    "description": "全球销量最高的经典原声套鼓系列，白杨木与亚洲桃花芯 6 层复合鼓腔配 Opti-Loc 悬吊系统，低频浑厚动态充沛。",
+    "specifications": [
+      {
+        "name": "鼓腔配置",
+        "value": "22\"底鼓 + 10\"/12\"通鼓 + 16\"地通 + 14\"军鼓"
+      },
+      {
+        "name": "鼓腔木料",
+        "value": "6 层白杨木 + 亚洲桃花芯 SST 压制"
+      },
+      {
+        "name": "硬件套装",
+        "value": "含 Pearl 830 系列全套支架与单踩"
+      },
+      {
+        "name": "交付提示",
+        "value": "大件防震木架/纸箱加固发货"
+      }
+    ],
+    "variants": [
+      {
+        "label": "曜石黑漆面 · 含全套支架",
+        "price_cents": 689900,
+        "stock": 4
+      },
+      {
+        "label": "烟熏镀铬 · 含全套支架",
+        "price_cents": 689900,
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "id": 84264,
+    "name": "Pearl SensiTone Heritage Alloy 14×5.5 钢腔军鼓",
+    "brand": "Pearl",
+    "category": "管弦与打击乐",
+    "model": "STH1455S",
+    "price_cents": 268000,
+    "stock": 7,
+    "shop_owner": "cc_drum_percussion",
+    "image": "electronic_drums.webp",
+    "description": "1mm 卷边镀铬钢制鼓腔配经典管状耳座与 SR017 顺滑砂带开关，音头利落穿透力强，现场演出与录音百搭军鼓。",
+    "specifications": [
+      {
+        "name": "尺寸材质",
+        "value": "14 × 5.5 英寸 · 1mm 卷边钢腔"
+      },
+      {
+        "name": "原厂鼓皮",
+        "value": "Remo USA Coated Ambassador 喷砂皮"
+      },
+      {
+        "name": "压圈耳座",
+        "value": "2.3mm SuperHoop II 压圈"
+      },
+      {
+        "name": "适用风格",
+        "value": "摇滚、流行、放克与现场扩声"
+      }
+    ],
+    "variants": [
+      {
+        "label": "14×5.5 镀铬钢腔",
+        "price_cents": 268000,
+        "stock": 7
+      }
+    ]
+  },
+  {
+    "id": 84265,
+    "name": "Zildjian A Custom 演奏级四片装手工镲片套装",
+    "brand": "Zildjian",
+    "category": "管弦与打击乐",
+    "model": "A Custom Box Set",
+    "price_cents": 789900,
+    "stock": 3,
+    "shop_owner": "cc_drum_percussion",
+    "image": "electronic_drums.webp",
+    "description": "B20 秘制青铜合金与高亮旋转车削工艺，清脆明亮、响应迅捷，套组包含 14\" 踩镲、16\"/18\" 吊镲与 20\" 叮叮镲。",
+    "specifications": [
+      {
+        "name": "合金工艺",
+        "value": "美国原产 B20 青铜 · Brilliant 高亮工艺"
+      },
+      {
+        "name": "套装规格",
+        "value": "14\" HiHat + 16\"/18\" Crash + 20\" Ride"
+      },
+      {
+        "name": "音色特点",
+        "value": "现代清亮、颗粒分明、不浑浊"
+      },
+      {
+        "name": "原装附件",
+        "value": "附赠 Zildjian 便携镲片包"
+      }
+    ],
+    "variants": [
+      {
+        "label": "四片完整演奏套装",
+        "price_cents": 789900,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "id": 84266,
+    "name": "Meinl Snarecraft 桦木箱鼓 Cajon 打击乐器",
+    "brand": "Meinl",
+    "category": "管弦与打击乐",
+    "model": "SC100B Baltic Birch",
+    "price_cents": 118000,
+    "stock": 22,
+    "shop_owner": "cc_drum_percussion",
+    "image": "electronic_drums.webp",
+    "description": "欧洲波罗的海桦木箱体内置双组军鼓响弦，顶部圆角倒角保护手掌，低音浑厚、高频脆响，不插电弹唱核心节奏器。",
+    "specifications": [
+      {
+        "name": "箱体木料",
+        "value": "波罗的海 7 层桦木面板与共鸣箱"
+      },
+      {
+        "name": "响弦结构",
+        "value": "内置双组固定钢丝响弦"
+      },
+      {
+        "name": "人体工学",
+        "value": "边角圆润倒角 + 防滑橡胶脚垫"
+      },
+      {
+        "name": "便携重量",
+        "value": "约 4.2 kg 轻松携带演出"
+      }
+    ],
+    "variants": [
+      {
+        "label": "波罗的海原木色",
+        "price_cents": 118000,
+        "stock": 14
+      },
+      {
+        "label": "胡桃木深棕面板",
+        "price_cents": 128000,
+        "stock": 8
+      }
+    ]
+  },
+  {
     "id": 84212,
     "name": "Elixir 磷铜覆膜民谣琴弦 + 精密变调夹与调音套装",
     "brand": "Elixir",
     "category": "琴弦与配件",
-    "model": "Nanoweb 012 + Care Kit",
+    "model": "Nanoweb 012 Kit",
     "price_cents": 26900,
     "stock": 64,
-    "shop_owner": "cc_orchestra_care",
+    "shop_owner": "cc_gear_supply",
     "image": "instrument_accessories.webp",
-    "description": "口碑长寿命 Nanoweb 防锈磷铜民谣琴弦两套，搭配 CNC 精雕古铜变调夹与高对比度 OLED 夹式调音器，一站配齐日常换弦刚需。",
+    "description": "长寿命 Nanoweb 防锈磷铜民谣琴弦两套，搭配 CNC 古铜变调夹与高对比度 OLED 夹式调音器，一站配齐换弦刚需。",
     "specifications": [
       {
         "name": "琴弦规格",
@@ -564,15 +2612,15 @@
       },
       {
         "name": "变调夹",
-        "value": "CNC 锌合金硅胶护颈精密变调夹"
+        "value": "CNC 锌合金硅胶护颈变调夹"
       },
       {
         "name": "调音器",
-        "value": "USB-C 充电高亮彩色 OLED 振动调音表"
+        "value": "USB-C 充电彩色 OLED 调音表"
       },
       {
-        "name": "售后提示",
-        "value": "琴弦属消耗品，外盒塑封未拆封支持 7 天退换"
+        "name": "售后说明",
+        "value": "琴弦属消耗品，外盒未拆封支持 7 天退换"
       }
     ],
     "variants": [
@@ -593,24 +2641,24 @@
     "name": "D'Addario 全粒面牛皮吉他背带与乐器护理套装",
     "brand": "D'Addario",
     "category": "琴弦与配件",
-    "model": "Heritage Leather & Care",
+    "model": "Heritage Care Kit",
     "price_cents": 32900,
     "stock": 45,
-    "shop_owner": "cc_orchestra_care",
+    "shop_owner": "cc_gear_supply",
     "image": "instrument_accessories.webp",
-    "description": "植鞣干邑色全粒面牛皮加宽减压背带，附带无硅琴体抛光液、天然柠檬指板护理油与超细纤维擦琴布，悉心呵护原木漆面与指板。",
+    "description": "植鞣干邑色全粒面牛皮加宽减压背带，附带无硅琴体抛光液、天然柠檬指板护理油与超细纤维擦琴布，悉心呵护漆面。",
     "specifications": [
       {
         "name": "背带材质",
-        "value": "63 mm 加宽全粒面植鞣牛皮（可调 110–145 cm）"
+        "value": "63 mm 加宽全粒面植鞣牛皮（110–145 cm）"
       },
       {
         "name": "护理组合",
-        "value": "指板柠檬油 60 ml + 琴体清洁蜡 + 擦琴布"
+        "value": "指板柠檬油 + 琴体清洁蜡 + 擦琴布"
       },
       {
         "name": "适用乐器",
-        "value": "民谣吉他、电吉他、贝斯及原木乐器"
+        "value": "民谣、电吉他、贝斯及原木乐器"
       }
     ],
     "variants": [
@@ -623,6 +2671,353 @@
         "label": "复古深棕牛皮套装",
         "price_cents": 32900,
         "stock": 17
+      }
+    ]
+  },
+  {
+    "id": 84267,
+    "name": "Mono Vertigo Ultra 军工级防水防震电吉他/民谣琴包",
+    "brand": "Mono",
+    "category": "琴弦与配件",
+    "model": "Vertigo Ultra",
+    "price_cents": 198000,
+    "stock": 15,
+    "shop_owner": "cc_gear_supply",
+    "image": "instrument_accessories.webp",
+    "description": "全球巡演乐手信赖的 Headlock 琴颈悬空防撞结构与底部橡塑防摔靴，无需平放即可直立顶部取琴，1680D 防水弹道尼龙。",
+    "specifications": [
+      {
+        "name": "核心防护",
+        "value": "专利 Headlock 悬空护颈 + 底部防撞靴"
+      },
+      {
+        "name": "面料拉链",
+        "value": "1680D 防水防刮面料 + 工业级防水拉链"
+      },
+      {
+        "name": "背负系统",
+        "value": "可拆卸人体工学减压双肩带"
+      },
+      {
+        "name": "收纳空间",
+        "value": "前仓可放 15 寸笔记本、效果器与线材"
+      }
+    ],
+    "variants": [
+      {
+        "label": "电吉他通用款 · 曜石黑",
+        "price_cents": 198000,
+        "stock": 9
+      },
+      {
+        "label": "41 寸民谣吉他款 · 曜石黑",
+        "price_cents": 208000,
+        "stock": 6
+      }
+    ]
+  },
+  {
+    "id": 84268,
+    "name": "Hercules GS414B Plus 重力自锁加厚海绵吉他架",
+    "brand": "Hercules",
+    "category": "琴弦与配件",
+    "model": "GS414B Plus",
+    "price_cents": 29900,
+    "stock": 32,
+    "shop_owner": "cc_gear_supply",
+    "image": "instrument_accessories.webp",
+    "description": "升级版 AGS 重力自锁挂钩，放琴即自动锁紧防止意外倾倒，SFF 环保发泡胶垫安全兼容硝基漆面名琴，不伤漆面。",
+    "specifications": [
+      {
+        "name": "锁定机制",
+        "value": "AGS 重力自动锁紧 + 窄颈适配垫片"
+      },
+      {
+        "name": "漆面安全",
+        "value": "SFF 专用配方泡棉，支持硝基漆吉他"
+      },
+      {
+        "name": "高度调节",
+        "value": "一键快调立柱（950–1150 mm）"
+      },
+      {
+        "name": "承重能力",
+        "value": "最大承重 15 kg"
+      }
+    ],
+    "variants": [
+      {
+        "label": "经典黑黄单架",
+        "price_cents": 29900,
+        "stock": 32
+      }
+    ]
+  },
+  {
+    "id": 84269,
+    "name": "KORG Pitchblack X 高精度缓冲直通舞台地板调音表",
+    "brand": "KORG",
+    "category": "琴弦与配件",
+    "model": "Pitchblack X",
+    "price_cents": 69900,
+    "stock": 18,
+    "shop_owner": "cc_gear_supply",
+    "image": "guitar_pedal.webp",
+    "description": "内置 Ultra Buffer 超净缓冲电路，长线材串接多块效果器依然保持饱满高频，±0.1 音分超高精度高清 LED 显示。",
+    "specifications": [
+      {
+        "name": "调音精度",
+        "value": "±0.1 音分（频闪模式）· 四种显示视图"
+      },
+      {
+        "name": "缓冲开关",
+        "value": "True Bypass / Ultra Buffer 一键切换"
+      },
+      {
+        "name": "舞台可视",
+        "value": "双亮度模式，户外强光清晰可读"
+      },
+      {
+        "name": "供电输出",
+        "value": "支持 9V DC 串联供电输出"
+      }
+    ],
+    "variants": [
+      {
+        "label": "标准版地板调音表",
+        "price_cents": 69900,
+        "stock": 18
+      }
+    ]
+  },
+  {
+    "id": 84270,
+    "name": "Mogami Gold Instrument 镀金无氧铜乐器录音连接线",
+    "brand": "Mogami",
+    "category": "琴弦与配件",
+    "model": "Gold Inst 10ft",
+    "price_cents": 42900,
+    "stock": 33,
+    "shop_owner": "cc_gear_supply",
+    "image": "instrument_accessories.webp",
+    "description": "全球顶级录音棚标配的无氧铜高密度螺旋屏蔽线芯，搭配碳素导电层彻底消除踩踏麦克风效应与电流底噪。",
+    "specifications": [
+      {
+        "name": "线芯工艺",
+        "value": "日本原产 Mogami 2524 无氧铜线芯"
+      },
+      {
+        "name": "插头规格",
+        "value": "镀金 6.35mm Neutrik / 定制直头或弯头"
+      },
+      {
+        "name": "降噪结构",
+        "value": "超密螺旋铜屏蔽 + 导电 PVC 内层"
+      },
+      {
+        "name": "线缆长度",
+        "value": "3 米 / 5.5 米可选"
+      }
+    ],
+    "variants": [
+      {
+        "label": "3 米 · 直头对弯头",
+        "price_cents": 42900,
+        "stock": 22
+      },
+      {
+        "label": "5.5 米 · 双直头舞台版",
+        "price_cents": 54900,
+        "stock": 11
+      }
+    ]
+  },
+  {
+    "id": 84271,
+    "name": "Thomastik Dominant 135B 4/4 演奏级小提琴尼龙套弦",
+    "brand": "Thomastik",
+    "category": "琴弦与配件",
+    "model": "Dominant 135B",
+    "price_cents": 46800,
+    "stock": 26,
+    "shop_owner": "cc_gear_supply",
+    "image": "violin_outfit.webp",
+    "description": "奥地利维也纳原产经典合成尼龙芯提琴弦，音色圆润丰富、张力稳定、抗湿度变化强，是音乐学院与乐团最常用参考套弦。",
+    "specifications": [
+      {
+        "name": "产地型号",
+        "value": "奥地利原产 · 135B（球头钢 E 弦）"
+      },
+      {
+        "name": "弦芯材质",
+        "value": "多股高弹性合成尼龙芯"
+      },
+      {
+        "name": "适用尺寸",
+        "value": "4/4 成人标准小提琴"
+      },
+      {
+        "name": "售后提示",
+        "value": "属消耗品，原厂塑封未拆封支持 7 天退换"
+      }
+    ],
+    "variants": [
+      {
+        "label": "4/4 中等张力套弦",
+        "price_cents": 46800,
+        "stock": 26
+      }
+    ]
+  },
+  {
+    "id": 84272,
+    "name": "Shubb C1 经典黄铜镀镍精准调压民谣吉他变调夹",
+    "brand": "Shubb",
+    "category": "琴弦与配件",
+    "model": "Shubb C1 Nickel",
+    "price_cents": 16800,
+    "stock": 58,
+    "shop_owner": "cc_gear_supply",
+    "image": "instrument_accessories.webp",
+    "description": "微调旋钮精确控制夹持压力，像手指按弦般均匀贴合弧面指板，夹上后无需反复重新调音，耐用数十年。",
+    "specifications": [
+      {
+        "name": "核心结构",
+        "value": "滚轮杠杆 + 精密压力微调旋钮"
+      },
+      {
+        "name": "胶条材质",
+        "value": "专利仿指腹弹性橡胶条"
+      },
+      {
+        "name": "适配琴颈",
+        "value": "标准弧面钢弦民谣 / 电吉他指板"
+      }
+    ],
+    "variants": [
+      {
+        "label": "经典亮镍色 C1",
+        "price_cents": 16800,
+        "stock": 38
+      },
+      {
+        "label": "复古拉丝黄铜 C1B",
+        "price_cents": 18800,
+        "stock": 20
+      }
+    ]
+  },
+  {
+    "id": 84273,
+    "name": "Boveda 49% RH 全单吉他双向恒湿防开裂护理套装",
+    "brand": "Boveda",
+    "category": "琴弦与配件",
+    "model": "49% Starter Kit",
+    "price_cents": 16800,
+    "stock": 77,
+    "shop_owner": "cc_gear_supply",
+    "image": "instrument_accessories.webp",
+    "description": "美国专利纯水盐双向自动调湿膜，干季补湿、梅雨吸湿，将琴箱内部精准恒定在 45%–50% RH，防止全单吉他面板塌陷开裂。",
+    "specifications": [
+      {
+        "name": "湿度控制",
+        "value": "双向自动恒定 49% RH（±2%）"
+      },
+      {
+        "name": "套装包含",
+        "value": "2 包 49% 调湿包 + 防渗漏布袋（音孔+琴头）"
+      },
+      {
+        "name": "单次续航",
+        "value": "正常密封琴箱可持续 2–4 个月"
+      }
+    ],
+    "variants": [
+      {
+        "label": "入门套装（含布袋+2包）",
+        "price_cents": 19800,
+        "stock": 42
+      },
+      {
+        "label": "4 包替换补充装",
+        "price_cents": 16800,
+        "stock": 35
+      }
+    ]
+  },
+  {
+    "id": 84274,
+    "name": "D'Addario XS 覆膜磷铜民谣琴弦三套超值装",
+    "brand": "D'Addario",
+    "category": "琴弦与配件",
+    "model": "XSAPB1253-3P",
+    "price_cents": 32800,
+    "stock": 56,
+    "shop_owner": "cc_gear_supply",
+    "image": "instrument_accessories.webp",
+    "description": "超薄全覆盖防腐蚀覆膜搭配高碳 NY Steel 六角钢芯，抗断弦能力大幅提升，音准稳定、寿命可达普通琴弦 3–5 倍。",
+    "specifications": [
+      {
+        "name": "覆膜技术",
+        "value": "全弦超薄防水抗汗膜，手感顺滑无毛刺"
+      },
+      {
+        "name": "规格套装",
+        "value": "Light .012–.053 · 3 套独立防潮密封"
+      },
+      {
+        "name": "售后提示",
+        "value": "消耗品未拆封支持 7 天退换"
+      }
+    ],
+    "variants": [
+      {
+        "label": "012 常规手感 3 套入",
+        "price_cents": 32800,
+        "stock": 34
+      },
+      {
+        "label": "011 轻软手感 3 套入",
+        "price_cents": 32800,
+        "stock": 22
+      }
+    ]
+  },
+  {
+    "id": 84275,
+    "name": "Savarez 510CR 法国原产高张力古典吉他尼龙套弦",
+    "brand": "Savarez",
+    "category": "琴弦与配件",
+    "model": "510CR Cantiga",
+    "price_cents": 12800,
+    "stock": 65,
+    "shop_owner": "cc_gear_supply",
+    "image": "classical_guitar.webp",
+    "description": "New Cristal 晶莹高音尼龙配 Cantiga 镀银缠绕低音，发音清脆、泛音丰富且极易快速进入稳定音准状态。",
+    "specifications": [
+      {
+        "name": "产地型号",
+        "value": "法国原产 · 510CR 常规张力"
+      },
+      {
+        "name": "高音低音",
+        "value": "New Cristal 高音 + Cantiga 镀银低音"
+      },
+      {
+        "name": "售后提示",
+        "value": "消耗品未拆封支持 7 天退换"
+      }
+    ],
+    "variants": [
+      {
+        "label": "510CR 常规张力（单套）",
+        "price_cents": 12800,
+        "stock": 45
+      },
+      {
+        "label": "510CRJ 混合张力（两套装）",
+        "price_cents": 24800,
+        "stock": 20
       }
     ]
   }

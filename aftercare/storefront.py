@@ -238,6 +238,7 @@ async def browse(
         "page_size": 24,
         "facets": {
             "categories": list(DISPLAY_CATEGORIES),
+            "category_counts": result.get("category_counts", {}),
             "brands": result.get("brands", []),
         },
     }

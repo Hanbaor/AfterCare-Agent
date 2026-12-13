@@ -6,6 +6,7 @@ import {
   acousticGuitar,
   analogSynth,
   audioInterface,
+  electronicDrums,
   heroAtelier,
   instrumentAccessories,
   violinOutfit,
@@ -17,50 +18,54 @@ import { RecentlyViewed } from "./RecentlyViewed";
 import { CatalogState, useCatalog, type Product, type ShopSummary } from "./catalog";
 
 const initialParams = new URLSearchParams(location.search);
-const storeId = location.pathname.startsWith("/shops/") ? location.pathname.split("/")[2] : "";
+const routeStoreId = location.pathname.startsWith("/shops/") ? location.pathname.split("/")[2] : "";
 const categoryUrl = (c: string) => "/categories?category=" + encodeURIComponent(c);
 
 const CATEGORY_TILES = [
   {
     name: "吉他与贝斯",
-    sub: "民谣单板 · 电吉他 · 爵士贝斯 · 古典",
+    sub: "民谣全单 · 复古电声 · 爵士贝斯 · 古典",
     img: acousticGuitar,
   },
   {
     name: "键盘与合成器",
-    sub: "88键重锤电钢 · 模拟合成器 · MIDI 键盘",
+    sub: "88键重锤电钢 · 模拟合成器 · 编曲 MIDI",
     img: analogSynth,
   },
   {
     name: "管弦与打击乐",
-    sub: "手工虎纹小提琴 · 静音网面电鼓",
+    sub: "手工虎纹提琴 · 网面电鼓 · 原声爵士鼓",
     img: violinOutfit,
   },
   {
     name: "音频与效果器",
-    sub: "专业录音接口 · 开放式监听 · 空间单块",
+    sub: "专业录音接口 · 开放监听 · 话筒 · 精品单块",
     img: audioInterface,
   },
   {
     name: "琴弦与配件",
-    sub: "覆膜琴弦 · 变调夹 · 调音表 · 乐器养护",
+    sub: "覆膜琴弦 · 军工琴包 · 恒湿调湿 · 线材",
     img: instrumentAccessories,
   },
 ];
 
 const FEATURED_BRANDS = [
   "Martin",
+  "Gibson",
   "Fender",
+  "Taylor",
   "Roland",
+  "Yamaha",
+  "Nord",
+  "Moog",
   "KORG",
+  "Universal Audio",
+  "RME",
   "Sennheiser",
-  "Focusrite",
+  "Neumann",
   "Strymon",
   "Eastman",
-  "Cordoba",
-  "Novation",
-  "Elixir",
-  "D'Addario",
+  "Zildjian",
 ];
 
 const PRICE_RANGES: { id: string; label: string; min?: number; max?: number }[] = [
@@ -72,9 +77,12 @@ const PRICE_RANGES: { id: string; label: string; min?: number; max?: number }[] 
 ];
 
 function shopCover(name: string) {
-  if (name.includes("吉他")) return acousticGuitar;
-  if (name.includes("合成器") || name.includes("音频")) return analogSynth;
-  if (name.includes("管弦") || name.includes("打击")) return violinOutfit;
+  if (name.includes("吉他") || name.includes("贝斯")) return acousticGuitar;
+  if (name.includes("合成器") || name.includes("键盘")) return analogSynth;
+  if (name.includes("声场") || name.includes("录音") || name.includes("效果器")) return audioInterface;
+  if (name.includes("管弦") || name.includes("古典")) return violinOutfit;
+  if (name.includes("鼓") || name.includes("打击")) return electronicDrums;
+  if (name.includes("配件") || name.includes("补给")) return instrumentAccessories;
   return audioInterface;
 }
 
@@ -135,13 +143,16 @@ function FlagshipHome({ contact }: { contact: Contact }) {
   const { data: featuredData, error, retry } = useCatalog<{
     items: Product[];
     total: number;
+    facets?: { category_counts?: Record<string, number> };
   }>("/browse?sort=featured&page=1");
   const { data: shopsData } = useCatalog<{ items: ShopSummary[] }>("/shops");
 
   const allItems = featuredData?.items || [];
   const flagship = allItems.slice(0, 8);
-  const studioAndStage = allItems.slice(8, 12);
+  const studioAndStage = allItems.slice(8, 16);
   const shops = shopsData?.items || [];
+  const catCounts = featuredData?.facets?.category_counts || {};
+  const totalCount = featuredData?.total ?? 88;
 
   return (
     <main className="cc-home">
@@ -157,17 +168,19 @@ function FlagshipHome({ contact }: { contact: Contact }) {
         <div className="cc-hero-scrim" aria-hidden="true" />
         <div className="cc-hero-content page-container">
           <div className="cc-hero-box">
-            <span className="cc-hero-badge">CC SHOP · 精品器乐与音频选物</span>
+            <span className="cc-hero-badge">
+              CC SHOP · {totalCount} 款在售精品 · {shops.length || 6} 家认证乐器行
+            </span>
             <h1>
               好声音，<br />
               从一把好琴开始
             </h1>
             <p>
-              严选原声吉他、复古电声、模拟合成器、重锤电钢与录音室参考监听。每一件出库乐器均由认证乐器行技师完成弦距、八度音准与通电质检。
+              严选 40+ 国际一线器乐与专业音频品牌：全单原声吉他、复古电声、模拟合成器、重锤电钢、手工提琴、网面电鼓与母带级监听。每一件出库乐器均由认证乐器行技师完成弦距、八度音准与通电质检。
             </p>
             <div className="cc-hero-ctas">
               <a className="cc-btn-hero-primary" href="/categories">
-                浏览全部乐器 <span aria-hidden="true">→</span>
+                浏览全部 {totalCount} 款乐器 <span aria-hidden="true">→</span>
               </a>
               <a className="cc-btn-hero-ghost" href={categoryUrl("吉他与贝斯")}>
                 探索吉他与贝斯
@@ -182,9 +195,9 @@ function FlagshipHome({ contact }: { contact: Contact }) {
         <div className="cc-trust-grid page-container">
           {[
             ["01", "出货前技师调校", "琴颈曲度、弦距与电路逐台核验"],
-            ["02", "原厂防震加固包装", "双层瓦楞护角与恒湿保护运输"],
-            ["03", "7 天试音无忧退换", "配件与原箱完整即可在线申请"],
-            ["04", "认证乐器行直供", "多店独立备货，支持 AI 售后协同"],
+            ["02", "防震专递 / 到店自提", "双层护角专递或体验馆现场试弹取琴"],
+            ["03", "7 天试音无忧退换", "配件与原箱完整即可在线申请售后"],
+            ["04", "6 家认证乐器行直供", "多店独立履约，支持买卖双端 AI 协同"],
           ].map(([num, title, desc]) => (
             <div key={num} className="cc-trust-item">
               <span className="cc-trust-dot" aria-hidden="true">{num}</span>
@@ -206,7 +219,7 @@ function FlagshipHome({ contact }: { contact: Contact }) {
               <h2>按器乐品类探索</h2>
             </div>
             <a className="cc-sec-more" href="/categories">
-              全部品类与筛选 <span aria-hidden="true">→</span>
+              全部品类与多维筛选 <span aria-hidden="true">→</span>
             </a>
           </div>
           <div className="cc-cat-grid">
@@ -216,7 +229,14 @@ function FlagshipHome({ contact }: { contact: Contact }) {
                   <img src={cat.img} alt={cat.name} loading="lazy" decoding="async" />
                 </div>
                 <div className="cc-cat-meta">
-                  <h3>{cat.name}</h3>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3>{cat.name}</h3>
+                    {catCounts[cat.name] != null && (
+                      <span className="tabular text-xs font-semibold text-ink-muted">
+                        {catCounts[cat.name]} 款
+                      </span>
+                    )}
+                  </div>
                   <p>{cat.sub}</p>
                 </div>
               </a>
@@ -234,7 +254,7 @@ function FlagshipHome({ contact }: { contact: Contact }) {
               <h2>精选旗舰乐器</h2>
             </div>
             <a className="cc-sec-more" href="/categories">
-              查看全部 {featuredData?.total ?? 26} 款 <span aria-hidden="true">→</span>
+              查看全部 {totalCount} 款 <span aria-hidden="true">→</span>
             </a>
           </div>
           {!featuredData ? (
@@ -252,13 +272,16 @@ function FlagshipHome({ contact }: { contact: Contact }) {
       {/* 5. Brand Directory Strip */}
       <section className="cc-band" style={{ paddingBlock: "36px" }}>
         <div className="page-container">
-          <div className="cc-sec-head" style={{ marginBottom: "16px" }}>
+          <div className="cc-sec-head" style={{ marginBottom: "18px" }}>
             <div>
               <span className="cc-sec-eyebrow">AUTHORIZED BRANDS</span>
               <h2>合作品牌直达</h2>
             </div>
+            <a className="cc-sec-more" href="/categories">
+              浏览全部 40+ 品牌 <span aria-hidden="true">→</span>
+            </a>
           </div>
-          <div className="cc-brands-row">
+          <div className="cc-brand-strip">
             {FEATURED_BRANDS.map((b) => (
               <a
                 key={b}
@@ -272,28 +295,28 @@ function FlagshipHome({ contact }: { contact: Contact }) {
         </div>
       </section>
 
-      {/* 6. Certified Specialty Shops + Merchant Onboarding Band */}
+      {/* 6. Certified Specialty Shops 3x2 Matrix + Full-Width Merchant Onboarding Banner */}
       <section className="cc-band cc-band-stone">
         <div className="page-container">
           <div className="cc-sec-head">
             <div>
-              <span className="cc-sec-eyebrow">VERIFIED ATELIERS</span>
+              <span className="cc-sec-eyebrow">CERTIFIED SPECIALTY SHOPS</span>
               <h2>认证合作乐器行</h2>
             </div>
             <a className="cc-sec-more" href="/merchant">
-              乐器行商家中心 <span aria-hidden="true">→</span>
+              商家入驻与经营中心 <span aria-hidden="true">→</span>
             </a>
           </div>
           <div className="cc-shops-grid">
-            {shops.slice(0, 3).map((shop) => (
+            {shops.map((shop) => (
               <a key={shop.id} href={"/shops/" + shop.id} className="cc-shop-card">
                 <div className="cc-shop-cover">
-                  <img src={shopCover(shop.name)} alt={shop.name} loading="lazy" />
+                  <img src={shopCover(shop.name)} alt={shop.name} loading="lazy" decoding="async" />
                 </div>
                 <div className="cc-shop-body">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <h3>{shop.name}</h3>
-                    {shop.agent_enabled && <span className="cc-agent-pill">AI 售后协同</span>}
+                    {shop.agent_enabled && <span className="cc-agent-pill">AI 协同</span>}
                   </div>
                   <p>{shop.note}</p>
                   <div className="cc-shop-foot">
@@ -303,35 +326,35 @@ function FlagshipHome({ contact }: { contact: Contact }) {
                 </div>
               </a>
             ))}
-            <div className="cc-shop-join-card">
-              <div>
-                <span className="cc-sec-eyebrow" style={{ color: "#f2c39d" }}>
-                  FOR LUTHIERS &amp; DEALERS
-                </span>
-                <h3>入驻 CC Shop 乐器行</h3>
-                <p>
-                  拥有独立店铺主页、自主维护型号库存与 5 图高清画廊、管理调校备货单，并可按需授权 6 项店铺级售后 Agent 工具权限。
-                </p>
-              </div>
-              <a href="/merchant" className="cc-shop-join-cta">
-                立即申请入驻 →
-              </a>
+          </div>
+          <div className="cc-shop-join-banner">
+            <div>
+              <span className="cc-sec-eyebrow" style={{ color: "#f2c39d" }}>
+                FOR LUTHIERS &amp; DEALERS
+              </span>
+              <h3>入驻 CC Shop 认证乐器行</h3>
+              <p>
+                拥有独立店铺主页与 5 图高清画廊、管理防震发货与到店自提备货单，并配备专属经营 AI 助手（智能审单、卖点润色、工单技师草拟）与 6 项可撤回的买家售后 Agent 授权。
+              </p>
             </div>
+            <a href="/merchant" className="cc-shop-join-cta shrink-0">
+              立即申请入驻 →
+            </a>
           </div>
         </div>
       </section>
 
-      {/* 7. Stage, Studio & Orchestra Picks (4-Column Row) */}
+      {/* 7. Stage, Studio & Orchestra Picks (4x2 Gallery Row) */}
       {studioAndStage.length > 0 && (
         <section className="cc-band">
           <div className="page-container">
             <div className="cc-sec-head">
               <div>
-                <span className="cc-sec-eyebrow">STUDIO &amp; STAGE</span>
-                <h2>监听、混响与管弦打击推荐</h2>
+                <span className="cc-sec-eyebrow">STUDIO, STAGE &amp; NEW ARRIVALS</span>
+                <h2>录音室、舞台与精选新声</h2>
               </div>
-              <a className="cc-sec-more" href={categoryUrl("音频与效果器")}>
-                更多专业音频 <span aria-hidden="true">→</span>
+              <a className="cc-sec-more" href="/categories">
+                探索全部 {totalCount} 款 <span aria-hidden="true">→</span>
               </a>
             </div>
             <div className="cc-product-grid">
@@ -353,6 +376,7 @@ function FlagshipHome({ contact }: { contact: Contact }) {
 /** Dedicated Faceted Catalog / Category / Search / Specialty Shop View */
 function FacetedCatalog({ contact }: { contact: Contact }) {
   const [category, setCategory] = useState(initialParams.get("category") || "全部");
+  const [selectedStore, setSelectedStore] = useState(routeStoreId || initialParams.get("store") || "");
   const [query, setQuery] = useState(initialParams.get("q") || "");
   const [brand, setBrand] = useState(initialParams.get("brand") || "");
   const [priceRange, setPriceRange] = useState("");
@@ -360,6 +384,10 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
   const [sort, setSort] = useState("featured");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(query);
+  const [showAllBrands, setShowAllBrands] = useState(false);
+
+  const { data: shopsData } = useCatalog<{ items: ShopSummary[] }>("/shops");
+  const allShops = shopsData?.items || [];
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -369,13 +397,14 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
     return () => clearTimeout(timer);
   }, [query]);
 
+  const activeStore = routeStoreId || selectedStore;
   const rangeSpec = PRICE_RANGES.find((r) => r.id === priceRange);
   const queryParams = new URLSearchParams({
     keyword: search,
     category,
     sort,
     page: String(page),
-    ...(storeId ? { store: storeId } : {}),
+    ...(activeStore ? { store: activeStore } : {}),
     ...(brand ? { brand } : {}),
     ...(rangeSpec?.min != null ? { min_price: String(rangeSpec.min) } : {}),
     ...(rangeSpec?.max != null ? { max_price: String(rangeSpec.max) } : {}),
@@ -388,17 +417,22 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
     page: number;
     page_size: number;
     seller?: { id: string; name: string; note?: string; agent_enabled?: boolean };
-    facets?: { categories: string[]; brands: string[] };
+    facets?: { categories: string[]; category_counts?: Record<string, number>; brands: string[] };
   }>("/browse?" + queryParams);
 
   const visible = result?.items || [];
   const brands = result?.facets?.brands || [];
+  const catCounts = result?.facets?.category_counts || {};
+  const allCatTotal = Object.values(catCounts).reduce((sum, n) => sum + n, 0);
+  const displayedBrands = showAllBrands || brands.length <= 16 ? brands : brands.slice(0, 16);
   const hasFilters = Boolean(
-    search || category !== "全部" || brand || priceRange || inStockOnly,
+    search || category !== "全部" || brand || priceRange || inStockOnly || (!routeStoreId && selectedStore),
   );
+  const activeShopName = allShops.find((s) => s.id === selectedStore)?.name || result?.seller?.name;
 
   const resetFilters = () => {
     setCategory("全部");
+    if (!routeStoreId) setSelectedStore("");
     setQuery("");
     setSearch("");
     setBrand("");
@@ -415,7 +449,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
 
   return (
     <main className="cc-catalog-page page-container">
-      {storeId ? (
+      {routeStoreId ? (
         <section className="cc-shop-hero-banner">
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <a href="/" className="hover:text-ink">商城首页</a>
@@ -456,22 +490,61 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
           <div className="cc-filter-group">
             <h3>器乐分类</h3>
             <div className="cc-filter-list">
-              {["全部", ...INSTRUMENT_CATEGORIES].map((cat) => (
+              {["全部", ...INSTRUMENT_CATEGORIES].map((cat) => {
+                const cnt = cat === "全部" ? (allCatTotal || result?.total) : catCounts[cat];
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className="cc-filter-btn"
+                    aria-current={category === cat ? "page" : undefined}
+                    onClick={() => {
+                      setCategory(cat);
+                      setPage(1);
+                    }}
+                  >
+                    <span>{cat}</span>
+                    {cnt != null && <span className="cc-filter-count tabular">{cnt}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {!routeStoreId && allShops.length > 0 && (
+            <div className="cc-filter-group">
+              <h3>认证乐器行</h3>
+              <div className="cc-filter-list">
                 <button
-                  key={cat}
                   type="button"
                   className="cc-filter-btn"
-                  aria-current={category === cat ? "page" : undefined}
+                  aria-current={selectedStore === "" ? "page" : undefined}
                   onClick={() => {
-                    setCategory(cat);
+                    setSelectedStore("");
                     setPage(1);
                   }}
                 >
-                  <span>{cat}</span>
+                  <span>全部认证店铺</span>
+                  <span className="cc-filter-count tabular">{allShops.length}</span>
                 </button>
-              ))}
+                {allShops.map((shop) => (
+                  <button
+                    key={shop.id}
+                    type="button"
+                    className="cc-filter-btn"
+                    aria-current={selectedStore === shop.id ? "page" : undefined}
+                    onClick={() => {
+                      setSelectedStore(selectedStore === shop.id ? "" : shop.id);
+                      setPage(1);
+                    }}
+                  >
+                    <span className="truncate pr-2">{shop.name}</span>
+                    <span className="cc-filter-count tabular">{shop.product_count}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="cc-filter-group">
             <h3>价格区间</h3>
@@ -495,7 +568,18 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
 
           {brands.length > 0 && (
             <div className="cc-filter-group">
-              <h3>品牌筛选</h3>
+              <div className="mb-2 flex items-center justify-between">
+                <h3 style={{ marginBottom: 0 }}>品牌筛选 ({brands.length})</h3>
+                {brands.length > 16 && (
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-accent hover:underline"
+                    onClick={() => setShowAllBrands((v) => !v)}
+                  >
+                    {showAllBrands ? "收起" : "展开全部"}
+                  </button>
+                )}
+              </div>
               <div className="cc-brand-chips">
                 <button
                   type="button"
@@ -508,7 +592,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
                 >
                   全部
                 </button>
-                {brands.map((b) => (
+                {displayedBrands.map((b) => (
                   <button
                     key={b}
                     type="button"
@@ -556,6 +640,18 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
               <span className="tabular font-semibold text-ink">
                 {result ? `共 ${result.total} 款乐器` : "正在加载…"}
               </span>
+              {!routeStoreId && selectedStore && activeShopName && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedStore("");
+                    setPage(1);
+                  }}
+                  className="cc-agent-pill"
+                >
+                  店铺：{activeShopName} ×
+                </button>
+              )}
               {brand && (
                 <button
                   type="button"
@@ -618,7 +714,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
             <EmptyState
               icon="search"
               title="未找到符合条件的乐器"
-              description="可以尝试放宽价位区间、切换品牌或重置筛选条件。"
+              description="可以尝试放宽价位区间、切换店铺或品牌，或重置筛选条件。"
               action={
                 hasFilters ? (
                   <Button variant="secondary" size="sm" onClick={resetFilters}>
