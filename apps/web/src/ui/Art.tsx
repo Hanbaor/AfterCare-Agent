@@ -15,7 +15,22 @@ import studioHeadphones from "../media/instruments/studio_headphones.webp";
 import violinOutfit from "../media/instruments/violin_outfit.webp";
 import { cx } from "./cx";
 
-export { heroAtelier };
+export {
+  acousticGuitar,
+  analogSynth,
+  audioInterface,
+  classicalGuitar,
+  digitalPiano,
+  electricGuitar,
+  electronicDrums,
+  guitarPedal,
+  heroAtelier,
+  instrumentAccessories,
+  jazzBass,
+  midiController,
+  studioHeadphones,
+  violinOutfit,
+};
 
 export const range = [
   "监听耳机丝绒替换耳罩",
@@ -70,7 +85,7 @@ export function resolveStudioPhoto(name: string): string {
   return instrumentAccessories;
 }
 
-/** Render real uploaded product photography or matched studio instrument photo. */
+/** Render uploaded product photo with instant studio photo underlay so initial paint never flashes blank. */
 export function Art({
   name,
   src,
@@ -84,7 +99,8 @@ export function Art({
 }) {
   const [failed, setFailed] = useState<string>();
   const rounded = !/rounded-/.test(className ?? "") && "rounded-md";
-  const primary = src && failed !== src ? src : resolveStudioPhoto(name);
+  const fallback = resolveStudioPhoto(name);
+  const primary = src && failed !== src ? src : fallback;
 
   return (
     <img
@@ -92,6 +108,11 @@ export function Art({
       alt=""
       loading={eager ? "eager" : "lazy"}
       decoding="async"
+      style={
+        primary !== fallback
+          ? { backgroundImage: `url(${fallback})`, backgroundSize: "cover", backgroundPosition: "center" }
+          : undefined
+      }
       onError={() => {
         if (src && failed !== src) setFailed(src);
       }}

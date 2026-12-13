@@ -18,8 +18,12 @@ export type Enquiry = {
   productId?: number;
 };
 export type Contact = (context?: Enquiry) => void;
+const fmt = new Intl.NumberFormat("zh-CN", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 export const money = (v: number | null) =>
-  typeof v === "number" ? "¥" + (v / 100).toFixed(2) : "待核实";
+  typeof v === "number" ? "¥" + fmt.format(v / 100) : "待核实";
 export const dateText = (date?: string) =>
   date
     ? new Date(date).toLocaleString("zh-CN", {
