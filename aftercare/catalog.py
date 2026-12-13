@@ -72,7 +72,7 @@ def detail(s, product_id):
         **card(product),
         "brand": product.get("brandName") or None,
         "specifications": reference["specifications"] if reference else product_specs(data),
-        "source": reference["source"] if reference else None,
+        "source": reference.get("source") if reference else None,
         "url": f"/products/{product_id}",
         "variants": variants,
         "available": bool(available),

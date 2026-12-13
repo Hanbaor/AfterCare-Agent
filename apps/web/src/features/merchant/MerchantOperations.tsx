@@ -127,6 +127,8 @@ function NewProduct({ api, reload }: { api: Api; reload: () => Promise<void> }) 
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [desc, setDesc] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -146,6 +148,7 @@ function NewProduct({ api, reload }: { api: Api; reload: () => Promise<void> }) 
         stock: Number(values.get("stock")),
       });
       form.reset();
+      setDesc("");
       setRequest(crypto.randomUUID());
       setStatus("商品已建档，可在列表中上架。");
       await reload();
@@ -173,9 +176,29 @@ function NewProduct({ api, reload }: { api: Api; reload: () => Promise<void> }) 
         <Field label="售价（元）"><input className={inputClass} name="price" required type="number" min={0.01} max={100000} step={0.01} /></Field>
         <Field label="初始库存"><input className={inputClass} name="stock" required type="number" min={0} max={100000} /></Field>
       </fieldset>
-      <Field label="商品简介与卖点（可选，最多 240 字）">
-        <textarea className={inputClass + " min-h-16 py-2"} name="description" maxLength={240} placeholder="介绍面板木材、音色特点、附赠配件或出货调校服务" disabled={pending} />
-      </Field>
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">商品简介与卖点（可选，最多 240 字）</span>
+          <Button type="button" size="sm" variant="secondary" disabled={aiBusy || pending} onClick={async (ev) => {
+            const formEl = ev.currentTarget.closest("form");
+            if (!formEl) return;
+            const fd = new FormData(formEl);
+            const name = String(fd.get("name") || "").trim();
+            const brand = String(fd.get("brand") || "").trim();
+            if (name.length < 2 || !brand) { setError("请先填写商品名称和品牌，再点击 AI 生成卖点文案"); return; }
+            setAiBusy(true); setError("");
+            try {
+              const res = await api("merchant/copilot/draft-copy", {
+                name, brand, category: String(fd.get("category") || "吉他与贝斯"),
+                variant: String(fd.get("variant") || "标准配置").trim() || "标准配置",
+              });
+              setDesc(res.description || "");
+            } catch (e) { setError((e as Error).message); }
+            finally { setAiBusy(false); }
+          }}>{aiBusy ? "AI 撰写中…" : "✨ AI 生成专业卖点"}</Button>
+        </div>
+        <textarea className={inputClass + " min-h-16 py-2"} name="description" maxLength={240} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="介绍面板木材、音色特点、附赠配件或出货调校服务" disabled={pending} />
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <label className="inline-flex items-center gap-1.5 text-sm">
           <input type="checkbox" name="published" defaultChecked disabled={pending} /> 创建后立即上架开售
@@ -308,7 +331,7 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const retry = useRef<{ operation_id: string; buyer_note: string } | undefined>(undefined);
+  const retry = useRef<{ operation_id: string; buyer_note: string; carrier: string; tracking_no: string } | undefined>(undefined);
   const path = "merchant/orders/" + refId;
 
   async function load() {
@@ -320,10 +343,13 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const note = String(new FormData(event.currentTarget).get("buyer_note")).trim();
-    const request = retry.current?.buyer_note === note
+    const fd = new FormData(event.currentTarget);
+    const note = String(fd.get("buyer_note") || "").trim();
+    const carrier = String(fd.get("carrier") || "").trim();
+    const tracking_no = String(fd.get("tracking_no") || "").trim();
+    const request = retry.current && retry.current.buyer_note === note && retry.current.carrier === carrier && retry.current.tracking_no === tracking_no
       ? retry.current
-      : { operation_id: crypto.randomUUID(), buyer_note: note };
+      : { operation_id: crypto.randomUUID(), buyer_note: note, carrier, tracking_no };
     retry.current = request;
     setBusy(true);
     setError("");
@@ -363,13 +389,36 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
       {order.sections.map((section) => section.ready_at && <p key={section.store_id ?? "platform"}>
         备货时间 {dateText(section.ready_at)} {section.buyer_note}
       </p>)}
-      {order.can_prepare && <form className="mt-3" onSubmit={(event) => void prepare(event)}>
-        <Field label="出货调校与门店提货说明">
+      {order.fulfillment_mode === "shipping" && (
+        <div className="mt-3 rounded-lg border border-hairline bg-surface p-3 text-xs space-y-1">
+          <b className="text-ink">买家防震专递收件信息</b>
+          <p className="text-ink-muted">收件人：{order.receiver_name || "—"} · {order.receiver_phone || "—"}</p>
+          <p className="text-ink-muted">收货地址：{order.receiver_detail_address || "—"}</p>
+          {order.buyer_order_note && <p className="text-ink-muted">买家调校备注：{order.buyer_order_note}</p>}
+          {order.delivery_sn && <p className="font-medium text-ink">已登记运单：{order.delivery_company} · {order.delivery_sn}</p>}
+        </div>
+      )}
+      {order.can_prepare && <form className="mt-3 space-y-2.5" onSubmit={(event) => void prepare(event)}>
+        {order.fulfillment_mode === "shipping" && (
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <Field label="快递承运商">
+              <select className={selectClass} name="carrier" defaultValue="顺丰速运（防震专递）">
+                <option value="顺丰速运（防震专递）">顺丰速运（防震专递）</option>
+                <option value="德邦大件乐器专递">德邦大件乐器专递</option>
+                <option value="京东物流（保价防震）">京东物流（保价防震）</option>
+              </select>
+            </Field>
+            <Field label="快递运单号">
+              <input className={inputClass} name="tracking_no" required maxLength={64} placeholder="例如：SF16889203412" />
+            </Field>
+          </div>
+        )}
+        <Field label={order.fulfillment_mode === "shipping" ? "出货调校与防震打包说明" : "出货调校与门店提货说明"}>
           <textarea className={inputClass + " min-h-16 py-2"} name="buyer_note" maxLength={300}
-            placeholder="可填写弦距/调音检查结果、门店地址与试音提货时段" />
+            placeholder={order.fulfillment_mode === "shipping" ? "例如：已松半音防震打包，附赠湿度包与调校检验卡" : "可填写弦距/调音检查结果、门店地址与试音提货时段"} />
         </Field>
-        <Button className="mt-2" type="submit" size="sm" disabled={busy}>
-          {busy ? "正在登记…" : "登记调校完成并备货"}
+        <Button className="mt-1" type="submit" size="sm" disabled={busy}>
+          {busy ? "正在登记…" : order.fulfillment_mode === "shipping" ? "登记调校并确认发货" : "登记调校完成并备货"}
         </Button>
       </form>}
     </>}

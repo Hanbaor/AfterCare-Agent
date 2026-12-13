@@ -4,7 +4,9 @@ import { Button } from "../../ui/Button";
 import { Field, inputClass, selectClass } from "../../ui/Field";
 import { ErrorState, LoadingState } from "../../ui/States";
 import { MerchantInventory, MerchantOrders } from "./MerchantOperations";
+import { MerchantCopilot } from "./MerchantCopilot";
 import { MerchantReturns } from "./MerchantReturns";
+import { MerchantTickets } from "./MerchantTickets";
 
 const features = [
   ["catalog_read", "查询商品", "读取本店乐器、规格、参数和库存"],
@@ -136,7 +138,7 @@ function Workspace({ api }: { api: Api }) {
   const [activity, setActivity] = useState<Activity>({ actions: [], audit: [] });
   const [grants, setGrants] = useState<string[]>([]);
   const [enabled, setEnabled] = useState(false);
-  const [tab, setTab] = useState<"overview" | "agent" | "actions" | "inventory" | "orders" | "returns" | "profile">("overview");
+  const [tab, setTab] = useState<"overview" | "copilot" | "tickets" | "agent" | "actions" | "inventory" | "orders" | "returns" | "profile">("overview");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -199,6 +201,7 @@ function Workspace({ api }: { api: Api }) {
         )}
         <nav aria-label="商家中心分区">
           <button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => setTab("overview")}>经营概览</button>
+          {canOperateMall && <button type="button" aria-current={tab === "copilot" ? "page" : undefined} onClick={() => setTab("copilot")}>✨ 经营 AI 助手</button>}
           {canOperateMall && <>
             <button type="button" aria-current={tab === "inventory" ? "page" : undefined} onClick={() => setTab("inventory")}>乐器与库存</button>
             <button type="button" aria-current={tab === "orders" ? "page" : undefined} onClick={() => setTab("orders")}>
@@ -208,7 +211,8 @@ function Workspace({ api }: { api: Api }) {
               售后审核{overview && overview.pending_returns > 0 ? ` (${overview.pending_returns})` : ""}
             </button>
           </>}
-          <button type="button" aria-current={tab === "agent" ? "page" : undefined} onClick={() => setTab("agent")}>售后 Agent</button>
+          {canOperateMall && <button type="button" aria-current={tab === "tickets" ? "page" : undefined} onClick={() => setTab("tickets")}>买家工单</button>}
+          <button type="button" aria-current={tab === "agent" ? "page" : undefined} onClick={() => setTab("agent")}>买家 Agent 授权</button>
           <button type="button" aria-current={tab === "actions" ? "page" : undefined} onClick={() => setTab("actions")}>授权与操作记录</button>
           <button type="button" aria-current={tab === "profile" ? "page" : undefined} onClick={() => setTab("profile")}>店铺资料</button>
         </nav>
@@ -282,12 +286,17 @@ function Workspace({ api }: { api: Api }) {
                           : "尚未开通售后 Agent，点击右侧快速申请开通。"}
                   </p>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => setTab("agent")}>
-                  配置售后 Agent →
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {canOperateMall && <Button size="sm" onClick={() => setTab("copilot")}>打开经营 AI 助手 ✨</Button>}
+                  <Button size="sm" variant="secondary" onClick={() => setTab("agent")}>买家 Agent 权限 →</Button>
+                </div>
               </div>
             </div>
           </section>
+        ) : tab === "copilot" ? (
+          <MerchantCopilot api={api} storeName={shop.name} />
+        ) : tab === "tickets" ? (
+          <MerchantTickets api={api} />
         ) : tab === "inventory" ? (
           <MerchantInventory api={api} />
         ) : tab === "orders" ? (

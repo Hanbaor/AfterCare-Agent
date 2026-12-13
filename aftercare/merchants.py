@@ -1,6 +1,7 @@
 """Merchant onboarding and live, store-specific Agent authorization."""
 
 import json
+import httpx
 import os
 import subprocess
 import sys
@@ -8,11 +9,12 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
 from psycopg.types.json import Jsonb
 from pydantic import Field, StringConstraints
 
-from . import auth
-from .config import ROOT
+from . import auth, policy
+from .config import ROOT, required
 from .contracts import BusinessError, StrictModel
 from .db import db
 
@@ -421,6 +423,8 @@ class ReturnDecision(StrictModel):
 class OrderReady(StrictModel):
     operation_id: UUID
     buyer_note: str = Field(default="", max_length=300)
+    carrier: str = Field(default="", max_length=64)
+    tracking_no: str = Field(default="", max_length=64)
 
 
 def merchant_backend(owner, operation, data=None):
@@ -522,4 +526,213 @@ def update_product(ref: int, data: ProductUpdate, user: MerchantUser):
         raise HTTPException(404, "没有找到本店的商品")
     return merchant_backend(user["owner"], "update_product", {
         "id": ref, **data.model_dump(mode="json"),
+    })
+
+
+class CopilotTurn(StrictModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class CopilotChatRequest(StrictModel):
+    messages: list[CopilotTurn] = Field(min_length=1, max_length=16)
+
+
+class CopyDraftRequest(StrictModel):
+    name: str = Field(min_length=2, max_length=100)
+    brand: str = Field(min_length=1, max_length=64)
+    category: InstrumentCategory
+    variant: str = Field(default="标准配置", max_length=64)
+
+
+class MerchantTicketReply(StrictModel):
+    message: str = Field(min_length=1, max_length=1500)
+    status: Literal["IN_PROGRESS", "RESOLVED"] = "IN_PROGRESS"
+
+
+def _call_worker_copilot(body: dict) -> dict:
+    try:
+        with httpx.Client(trust_env=False, timeout=50) as client:
+            r = client.post(
+                "http://127.0.0.1:18782/internal/merchant-copilot",
+                headers={"X-Internal-Secret": required("TOOL_TOKEN_SECRET")},
+                json=jsonable_encoder(body),
+            )
+            if r.status_code >= 400:
+                detail = r.json().get("detail") if "application/json" in r.headers.get("content-type", "") else r.text
+                raise HTTPException(502, detail or "商家 AI 助手暂时不可用")
+            return r.json()
+    except HTTPException:
+        raise
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "商家 AI 助手服务暂未响应，请稍后重试") from exc
+
+
+def _store_tickets(owner: str, store_row: dict):
+    scope_data = merchant_backend(owner, "store_ticket_scope")
+    order_items = scope_data.get("order_items") or []
+    product_ids = [str(pid) for pid in (scope_data.get("product_ids") or [])]
+    with db() as connection:
+        rows = connection.execute(
+            """SELECT t.id, t.owner, t.subject, t.category, t.status, t.item, t.facts,
+                      t.created, t.updated,
+                      (SELECT body FROM ticket_message m WHERE m.ticket=t.id ORDER BY m.id DESC LIMIT 1) AS last_message,
+                      (SELECT role FROM ticket_message m WHERE m.ticket=t.id ORDER BY m.id DESC LIMIT 1) AS last_role
+               FROM ticket t
+               WHERE t.shop='mall'
+                 AND (
+                   (cardinality(%s::text[]) > 0 AND t.item = ANY(%s::text[]))
+                   OR (cardinality(%s::text[]) > 0 AND COALESCE(t.facts->>'product_id', '') = ANY(%s::text[]))
+                   OR (%s AND t.item IS NULL AND COALESCE(t.facts->>'product_id', '') = '')
+                 )
+               ORDER BY (t.status='OPEN') DESC, t.updated DESC LIMIT 60""",
+            (order_items, order_items, product_ids, product_ids, bool(store_row["manages_legacy_catalog"])),
+        ).fetchall()
+    return rows
+
+
+def _require_approved_store(owner: str):
+    with db() as connection:
+        store = connection.execute(
+            "SELECT * FROM merchant_store WHERE owner=%s AND status='APPROVED' AND shop='mall'",
+            (owner,),
+        ).fetchone()
+    if not store:
+        raise HTTPException(403, "店铺审核通过并绑定商城后方可使用此功能")
+    return store
+
+
+@router.get("/tickets")
+def list_merchant_tickets(user: MerchantUser):
+    store = _require_approved_store(user["owner"])
+    rows = _store_tickets(user["owner"], store)
+    return {
+        "items": [
+            {
+                "id": str(r["id"]),
+                "buyer": r["owner"],
+                "subject": r["subject"],
+                "category": r["category"],
+                "status": r["status"],
+                "item": r["item"],
+                "last_message": r["last_message"] or "",
+                "last_role": r["last_role"] or "customer",
+                "created": r["created"],
+                "updated": r["updated"],
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.get("/tickets/{ref}")
+def merchant_ticket_detail(ref: UUID, user: MerchantUser):
+    store = _require_approved_store(user["owner"])
+    allowed_ids = {str(r["id"]) for r in _store_tickets(user["owner"], store)}
+    if str(ref) not in allowed_ids:
+        raise HTTPException(404, "没有找到属于本店的买家工单")
+    with db() as connection:
+        row = connection.execute("SELECT * FROM ticket WHERE id=%s", (ref,)).fetchone()
+        msgs = connection.execute(
+            "SELECT id, author, role, body, created FROM ticket_message WHERE ticket=%s ORDER BY id ASC LIMIT 100",
+            (ref,),
+        ).fetchall()
+    return {
+        "id": str(row["id"]),
+        "buyer": row["owner"],
+        "subject": row["subject"],
+        "category": row["category"],
+        "status": row["status"],
+        "item": row["item"],
+        "created": row["created"],
+        "updated": row["updated"],
+        "messages": [
+            {"id": str(m["id"]), "author": m["author"], "role": m["role"], "body": m["body"], "created": m["created"]}
+            for m in msgs
+        ],
+    }
+
+
+@router.post("/tickets/{ref}/reply")
+def reply_merchant_ticket(ref: UUID, data: MerchantTicketReply, user: MerchantUser):
+    store = _require_approved_store(user["owner"])
+    allowed_ids = {str(r["id"]) for r in _store_tickets(user["owner"], store)}
+    if str(ref) not in allowed_ids:
+        raise HTTPException(404, "没有找到属于本店的买家工单")
+    author = f"{store['name']}（店铺客服）"
+    with db() as connection:
+        connection.execute(
+            """INSERT INTO ticket_message(ticket, message_key, author, role, body)
+               VALUES(%s, gen_random_uuid(), %s, 'operator', %s)""",
+            (ref, author, data.message.strip()),
+        )
+        connection.execute(
+            "UPDATE ticket SET status=%s, version=version+1, updated=now() WHERE id=%s",
+            (data.status, ref),
+        )
+    return {"ok": True, "status": data.status, "author": author}
+
+
+@router.post("/copilot/chat")
+def merchant_copilot_chat(data: CopilotChatRequest, user: MerchantUser):
+    store = _require_approved_store(user["owner"])
+    snapshot = merchant_backend(user["owner"], "copilot_snapshot")
+    tickets = _store_tickets(user["owner"], store)
+    open_tickets = [
+        {"id": str(t["id"])[:8], "subject": t["subject"], "status": t["status"], "last_message": (t["last_message"] or "")[:120]}
+        for t in tickets
+        if t["status"] != "RESOLVED"
+    ][:8]
+    last_q = data.messages[-1].content
+    pol = policy.search_explained("mall", last_q, category="all", limit=4)
+    policies = [{"clause": p["clause"], "title": p["title"], "body": p["body"]} for p in pol.get("items", [])]
+    context = {
+        "store_name": store["name"],
+        "agent_enabled": bool(store["agent_enabled"]),
+        "granted_permissions": store["permissions"],
+        **snapshot,
+        "open_customer_tickets": open_tickets,
+    }
+    result = _call_worker_copilot({
+        "action": "chat",
+        "context": context,
+        "policies": policies,
+        "messages": [m.model_dump() for m in data.messages],
+    })
+    return {**result, "policies": policies}
+
+
+@router.post("/copilot/review-return/{ref}")
+def merchant_copilot_review_return(ref: int, user: MerchantUser):
+    store = _require_approved_store(user["owner"])
+    claim = merchant_backend(user["owner"], "return_detail", {"id": ref})
+    query_text = f"{claim['category']} {claim['title']} {claim['reason']}"
+    pol = policy.search_explained("mall", query_text[:110], category="all", limit=4)
+    policies = [{"clause": p["clause"], "title": p["title"], "body": p["body"]} for p in pol.get("items", [])]
+    return _call_worker_copilot({
+        "action": "review_return",
+        "store_name": store["name"],
+        "claim": claim,
+        "policies": policies,
+    })
+
+
+@router.post("/copilot/draft-copy")
+def merchant_copilot_draft_copy(data: CopyDraftRequest, user: MerchantUser):
+    _require_approved_store(user["owner"])
+    return _call_worker_copilot({"action": "draft_copy", **data.model_dump()})
+
+
+@router.post("/copilot/draft-ticket-reply/{ref}")
+def merchant_copilot_draft_ticket_reply(ref: UUID, user: MerchantUser):
+    store = _require_approved_store(user["owner"])
+    detail = merchant_ticket_detail(ref, user)
+    last_msg = detail["messages"][-1]["body"] if detail["messages"] else detail["subject"]
+    pol = policy.search_explained("mall", f"{detail['subject']} {last_msg}"[:110], category="all", limit=3)
+    policies = [{"clause": p["clause"], "title": p["title"], "body": p["body"]} for p in pol.get("items", [])]
+    return _call_worker_copilot({
+        "action": "draft_ticket_reply",
+        "store_name": store["name"],
+        "ticket": detail,
+        "policies": policies,
     })

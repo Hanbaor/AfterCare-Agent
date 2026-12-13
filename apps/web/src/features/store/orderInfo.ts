@@ -26,6 +26,13 @@ export type OrderInfo = {
   receive_time: string | null;
   paid_cents?: number | null;
   delivery_company: string | null;
+  delivery_sn?: string | null;
+  receiver_name?: string | null;
+  receiver_phone?: string | null;
+  receiver_detail_address?: string | null;
+  buyer_order_note?: string | null;
+  fulfillment_mode?: 'pickup' | 'shipping';
+  shipping?: boolean;
   pickup: boolean;
   pickup_ready: boolean;
   can_prepare?: boolean;

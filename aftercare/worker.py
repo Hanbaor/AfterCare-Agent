@@ -3,12 +3,13 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import secrets
+from fastapi import FastAPI, Header, HTTPException
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-from . import agent
+from . import agent, merchant_agent
 from .failures import describe
-from .config import dsn
+from .config import dsn, required
 from .db import db, emit, scope
 
 
@@ -85,3 +86,18 @@ def health():
             os.getenv(k) for k in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")
         ),
     }
+
+
+@app.post("/internal/merchant-copilot")
+async def internal_merchant_copilot(
+    body: dict,
+    x_internal_secret: str = Header(default=""),
+):
+    expected = required("TOOL_TOKEN_SECRET")
+    if not x_internal_secret or not secrets.compare_digest(x_internal_secret, expected):
+        raise HTTPException(403, "forbidden")
+    try:
+        return await merchant_agent.handle_copilot(body)
+    except Exception as exc:
+        logging.exception("merchant copilot failed")
+        raise HTTPException(502, f"商家 AI 助手暂时不可用：{type(exc).__name__}") from exc

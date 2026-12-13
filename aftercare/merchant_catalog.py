@@ -9,7 +9,7 @@ from pymysql.cursors import DictCursor
 
 from .dataset import connect
 from .db import db
-from .merchant_pickup import order_detail, order_summary, prepare_order
+from .merchant_pickup import confirm_receipt, order_detail, order_summary, prepare_order, set_order_fulfillment
 from .merchant_returns import buyer_return_history, review_queue, review_return
 from .public_catalog import CATEGORIES
 from .product_images import cover_images
@@ -32,6 +32,10 @@ def run(owner, operation, payload):
         return order_summary(payload["member"], payload["refs"])
     if operation == "buyer_order":
         return display_order(order_detail(payload["id"], member=payload["member"]))
+    if operation == "set_fulfillment":
+        return set_order_fulfillment(payload["member"], payload["id"], payload)
+    if operation == "confirm_receipt":
+        return confirm_receipt(payload["member"], payload["id"])
     with db() as connection:
         store = connection.execute(
             """SELECT s.id,s.shop,s.manages_legacy_catalog FROM merchant_store s JOIN account a ON a.name=s.owner
@@ -58,6 +62,12 @@ def run(owner, operation, payload):
             return update_product_info(store_scope, payload)
         if operation == "overview":
             return store_overview_stats(store_scope)
+        if operation == "copilot_snapshot":
+            return copilot_snapshot(store_scope)
+        if operation == "return_detail":
+            return return_claim_detail(store_scope, payload["id"])
+        if operation == "store_ticket_scope":
+            return store_ticket_scope(store_scope)
 
     ownership = (str(store["id"]), store["manages_legacy_catalog"])
     with connect() as mall, mall.cursor(DictCursor) as cursor:
@@ -500,6 +510,156 @@ def browse_products(payload):
         )
         brands = [row["brand_name"] for row in cursor.fetchall()]
         return {"items": items, "total": total, "brands": brands}
+
+
+
+
+def copilot_snapshot(ownership):
+    brand_id, store_id, legacy = ownership
+    overview = store_overview_stats(ownership)
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT p.id, p.name, p.product_category_name AS category, s.sku_code, s.sp_data,
+                      GREATEST(0, s.stock - COALESCE(s.lock_stock, 0)) AS available_stock,
+                      CAST(s.price*100 AS SIGNED) AS price_cents
+               FROM pms_product p
+               JOIN pms_sku_stock s ON s.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE p.brand_id=%s AND p.delete_status=0
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
+                 AND GREATEST(0, s.stock - COALESCE(s.lock_stock, 0)) <= 5
+               ORDER BY available_stock ASC, p.id DESC LIMIT 12""",
+            (brand_id, store_id, legacy),
+        )
+        low_stock = [
+            {
+                "product_id": r["id"],
+                "name": r["name"],
+                "category": r["category"],
+                "sku": r["sku_code"],
+                "variant": variant_label(r["sp_data"], r["sku_code"]),
+                "available_stock": int(r["available_stock"]),
+                "price_yuan": round(int(r["price_cents"]) / 100, 2),
+            }
+            for r in cursor.fetchall()
+        ]
+        cursor.execute(
+            """SELECT o.id, o.order_sn, o.delivery_company, o.create_time,
+                      SUM(i.product_quantity) AS qty,
+                      GROUP_CONCAT(i.product_name SEPARATOR '、') AS items
+               FROM oms_order o
+               JOIN oms_order_item i ON o.id=i.order_id
+               JOIN pms_product p ON i.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               LEFT JOIN ai_merchant_pickup ready ON ready.order_id=i.order_id AND ready.store_id=mp.store_id
+               WHERE o.delete_status=0 AND o.status=2 AND p.brand_id=%s
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
+                 AND (mp.store_id IS NOT NULL AND ready.order_id IS NULL)
+               GROUP BY o.id, o.order_sn, o.delivery_company, o.create_time
+               ORDER BY o.create_time DESC LIMIT 10""",
+            (brand_id, store_id, legacy),
+        )
+        pending_orders = [
+            {
+                "order_ref": str(r["id"]),
+                "order_sn": r["order_sn"],
+                "fulfillment": r["delivery_company"] or "到店自提",
+                "qty": int(r["qty"]),
+                "items": r["items"],
+                "create_time": utc_text(r["create_time"]),
+            }
+            for r in cursor.fetchall()
+        ]
+        cursor.execute(
+            """SELECT a.id, a.order_sn, a.product_name, a.product_count,
+                      CAST(ROUND(a.return_amount*100) AS SIGNED) AS amount_cents,
+                      a.status, COALESCE(a.reason,'') AS reason, COALESCE(a.description,'') AS description,
+                      a.create_time
+               FROM oms_order_return_apply a
+               JOIN pms_product p ON a.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE a.status IN (0, 1) AND p.brand_id=%s
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
+               ORDER BY a.id DESC LIMIT 10""",
+            (brand_id, store_id, legacy),
+        )
+        pending_returns = [
+            {
+                "claim_id": str(r["id"]),
+                "order_sn": r["order_sn"],
+                "product": r["product_name"],
+                "qty": int(r["product_count"] or 1),
+                "amount_yuan": round(int(r["amount_cents"] or 0) / 100, 2),
+                "status": "待商家审核" if r["status"] == 0 else "退货中待收货",
+                "reason": r["description"] or r["reason"] or "未填写",
+                "created_at": utc_text(r["create_time"]),
+            }
+            for r in cursor.fetchall()
+        ]
+    return {
+        "overview": overview,
+        "low_stock": low_stock,
+        "pending_orders": pending_orders,
+        "pending_returns": pending_returns,
+    }
+
+
+def return_claim_detail(ownership, ref):
+    brand_id, store_id, legacy = ownership
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT a.id, a.order_sn, a.product_id, a.product_name, p.product_category_name AS category,
+                      a.product_count, CAST(ROUND(a.return_amount*100) AS SIGNED) AS amount_cents,
+                      a.status, COALESCE(a.reason,'') AS reason, COALESCE(a.description,'') AS description,
+                      COALESCE(a.handle_note,'') AS handle_note, a.create_time
+               FROM oms_order_return_apply a
+               JOIN pms_product p ON a.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE a.id=%s AND p.brand_id=%s
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))""",
+            (ref, brand_id, store_id, legacy),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return {"status": 404, "detail": "没有找到本店的该条售后申请"}
+        return {
+            "id": str(row["id"]),
+            "order_sn": row["order_sn"],
+            "product_id": int(row["product_id"]),
+            "title": row["product_name"],
+            "category": row["category"],
+            "quantity": int(row["product_count"] or 1),
+            "amount_yuan": round(int(row["amount_cents"] or 0) / 100, 2),
+            "status": int(row["status"]),
+            "reason": row["description"] or row["reason"] or "未填写",
+            "buyer_note": row["handle_note"],
+            "created_at": utc_text(row["create_time"]),
+        }
+
+
+def store_ticket_scope(ownership):
+    brand_id, store_id, legacy = ownership
+    with connect() as mall, mall.cursor() as cursor:
+        cursor.execute(
+            """SELECT p.id FROM pms_product p
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE p.brand_id=%s AND p.delete_status=0
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))""",
+            (brand_id, store_id, legacy),
+        )
+        product_ids = [int(r[0]) for r in cursor.fetchall()]
+        cursor.execute(
+            """SELECT DISTINCT CAST(i.id AS CHAR)
+               FROM oms_order_item i
+               JOIN pms_product p ON i.product_id=p.id
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE p.brand_id=%s
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
+               LIMIT 2000""",
+            (brand_id, store_id, legacy),
+        )
+        order_items = [str(r[0]) for r in cursor.fetchall()]
+        return {"product_ids": product_ids, "order_items": order_items}
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import { Field, inputClass } from "../../ui/Field";
 import { useEffect, useRef, useState } from "react";
 import { money, type Api } from "../../lib/types";
 import { Art } from "../../ui/Art";
@@ -112,6 +113,11 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     [revision, refresh] = useState(0),
     [selected, setSelected] = useState<string[]>([]);
   const [quoteConflict, setQuoteConflict] = useState<{ lines: Line[]; checking: boolean }>();
+  const [fulfillmentMode, setFulfillmentMode] = useState<"pickup" | "shipping">("pickup");
+  const [shipName, setShipName] = useState("");
+  const [shipPhone, setShipPhone] = useState("");
+  const [shipAddress, setShipAddress] = useState("");
+  const [shipNote, setShipNote] = useState("");
   const initialized = useRef(false),
     slot = "pickup-checkout:" + owner;
   const [pending, setPending] = useState<Intent | null>(() => {
@@ -178,7 +184,18 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
       active = false;
     };
   }, [revision, direct, sku, directQuantity]);
-  function finish(receipt: { order_sn: string }) {
+  async function finish(receipt: { order_sn: string; order_ref?: string }) {
+    if (receipt.order_ref && (fulfillmentMode === "shipping" || shipNote.trim())) {
+      try {
+        await api("shopping/orders/" + receipt.order_ref + "/fulfillment", {
+          mode: fulfillmentMode,
+          receiver_name: shipName.trim(),
+          receiver_phone: shipPhone.trim(),
+          receiver_address: shipAddress.trim(),
+          note: shipNote.trim(),
+        });
+      } catch {}
+    }
     sessionStorage.removeItem(slot);
     location.assign("/orders?number=" + encodeURIComponent(receipt.order_sn));
   }
@@ -213,6 +230,10 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   }
   async function submit() {
     if (busy || quoteConflict?.checking || (!bag && !pending) || (!count && !pending)) return;
+    if (fulfillmentMode === "shipping" && (!shipName.trim() || !shipPhone.trim() || !shipAddress.trim())) {
+      setError("选择防震专递配送时，请填写收件人、联系电话和详细收货地址。");
+      return;
+    }
     setBusy(true);
     setError("");
     setQuoteConflict(undefined);
@@ -243,7 +264,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
               version: request.version,
               ...(request.skus ? { skus: request.skus } : {}),
             };
-      finish(
+      await finish(
         await api(
           "shopping/" + (kind === "buy" ? "buy-now" : "checkout"),
           body,
@@ -433,15 +454,54 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
             </section>
           ))}
           {review && (
-            <section className={cx(cardClass, "checkout-delivery p-5")}>
-              <h2 className="text-base">交付方式</h2>
-              <div className="mt-3 flex items-center justify-between rounded-md bg-canvas px-4 py-3 text-sm">
-                <b className="font-medium">到店自提</b>
-                <span className="text-ink-muted">免运费</span>
+            <section className={cx(cardClass, "checkout-delivery space-y-3 p-5")}>
+              <h2 className="text-base font-semibold">选择交付与调校方式</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setFulfillmentMode("pickup")}
+                  className={cx(
+                    "rounded-lg border p-3.5 text-left transition-colors",
+                    fulfillmentMode === "pickup" ? "border-ink bg-canvas ring-1 ring-ink" : "border-hairline hover:border-ink-subtle",
+                  )}
+                >
+                  <div className="flex items-center justify-between text-sm font-semibold">
+                    <span>到店试音自提</span>
+                    <span className="text-xs font-normal text-ink-muted">免运费</span>
+                  </div>
+                  <p className="mt-1 text-xs text-ink-muted">认证乐器行技师完成调校备货后，到店试音验货确认提货。</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFulfillmentMode("shipping")}
+                  className={cx(
+                    "rounded-lg border p-3.5 text-left transition-colors",
+                    fulfillmentMode === "shipping" ? "border-ink bg-canvas ring-1 ring-ink" : "border-hairline hover:border-ink-subtle",
+                  )}
+                >
+                  <div className="flex items-center justify-between text-sm font-semibold">
+                    <span>防震专递配送</span>
+                    <span className="text-xs font-normal text-ink-muted">原箱加固</span>
+                  </div>
+                  <p className="mt-1 text-xs text-ink-muted">出货前技师完成调校并采用防震护角打包，登记快递运单发货。</p>
+                </button>
               </div>
-              <p className="mt-2 text-xs text-ink-muted">
-                体验订单采用模拟结算。各店备货完成后，可在订单详情确认提货。
-              </p>
+              {fulfillmentMode === "shipping" && (
+                <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                  <Field label="收件人姓名">
+                    <input className={inputClass} value={shipName} onChange={(e) => setShipName(e.target.value)} placeholder="请填写收件人" required />
+                  </Field>
+                  <Field label="联系电话">
+                    <input className={inputClass} value={shipPhone} onChange={(e) => setShipPhone(e.target.value)} placeholder="手机号码" required />
+                  </Field>
+                  <Field label="详细收货地址" className="sm:col-span-2">
+                    <input className={inputClass} value={shipAddress} onChange={(e) => setShipAddress(e.target.value)} placeholder="省 / 市 / 区 / 街道门牌号" required />
+                  </Field>
+                </div>
+              )}
+              <Field label="给乐器行技师的调校备注（可选）">
+                <input className={inputClass} maxLength={32} value={shipNote} onChange={(e) => setShipNote(e.target.value)} placeholder="例如：偏好低弦距 / 发前松半音 / 周末到店试音" />
+              </Field>
             </section>
           )}
         </div>

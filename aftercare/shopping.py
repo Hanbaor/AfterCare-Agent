@@ -143,7 +143,9 @@ def pickup(order: int, s=Depends(shopper)):
         raise HTTPException(404, "没有找到本人的订单")
     preparation = pickup_summary(s.member, [str(order)]).get(str(order))
     if preparation and not preparation["pickup_ready"]:
-        raise HTTPException(409, "这笔订单还有店铺在备货，请等齐后再确认提货")
+        raise HTTPException(409, "这笔订单还有乐器行在调校备货或发货，请等齐后再确认")
+    if preparation and preparation.get("fulfillment_mode") == "shipping":
+        return {"status": merchant_backend("buyer", "confirm_receipt", {"member": s.member, "id": order})["receipt_status"]}
     return merchant(f"pickup/{order}", member=s.member, body={})
 
 
@@ -267,3 +269,28 @@ def cart_event(event: int, s=Depends(shopper)):
     from .cart_commands import by_event
 
     return by_event(s, event)
+
+
+class FulfillmentUpdate(StrictModel):
+    mode: Literal["pickup", "shipping"]
+    receiver_name: str = Field(default="", max_length=64)
+    receiver_phone: str = Field(default="", max_length=32)
+    receiver_address: str = Field(default="", max_length=240)
+    note: str = Field(default="", max_length=300)
+
+
+@router.post("/orders/{ref}/fulfillment")
+def update_order_fulfillment(ref: int, body: FulfillmentUpdate, s=Depends(shopper)):
+    if not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本人的订单")
+    if body.mode == "shipping" and (
+        not body.receiver_name.strip()
+        or not body.receiver_phone.strip()
+        or not body.receiver_address.strip()
+    ):
+        raise HTTPException(422, "选择防震专递配送时请完整填写收件人、联系电话和收货地址")
+    return merchant_backend(
+        "buyer",
+        "set_fulfillment",
+        {"member": s.member, "id": ref, **body.model_dump()},
+    )

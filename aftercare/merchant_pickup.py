@@ -1,4 +1,4 @@
-"""Owner-scoped order details and merchant pickup readiness in the mall."""
+"""Owner-scoped order details, dual fulfillment (shipping & pickup), and merchant preparation."""
 
 from pymysql.cursors import DictCursor
 
@@ -26,20 +26,26 @@ def order_summary(member, orders):
     with connect() as mall, mall.cursor(DictCursor) as cursor:
         cursor.execute(
             """SELECT CAST(o.id AS CHAR) AS order_ref,
+                      o.delivery_company,
                       COUNT(DISTINCT mp.store_id) AS store_count,
                       COUNT(DISTINCT CASE WHEN ready.order_id IS NOT NULL THEN mp.store_id END) AS ready_count
                FROM oms_order o JOIN oms_order_item i ON i.order_id=o.id
                LEFT JOIN ai_merchant_product mp ON mp.product_id=i.product_id
                LEFT JOIN ai_merchant_pickup ready ON ready.order_id=o.id AND ready.store_id=mp.store_id
                WHERE o.member_id=%s AND o.delete_status=0 AND o.id IN %s
-                 AND o.status=2 AND o.order_sn LIKE 'SW%%' AND o.delivery_company='到店自提'
-               GROUP BY o.id""",
+                 AND o.status=2 AND o.order_sn LIKE 'SW%%'
+               GROUP BY o.id, o.delivery_company""",
             (member, tuple(orders)),
         )
-        return {row["order_ref"]: {
-            "store_count": row["store_count"], "ready_count": row["ready_count"],
-            "pickup_ready": row["store_count"] == row["ready_count"],
-        } for row in cursor.fetchall()}
+        return {
+            row["order_ref"]: {
+                "store_count": row["store_count"],
+                "ready_count": row["ready_count"],
+                "pickup_ready": row["store_count"] == row["ready_count"],
+                "fulfillment_mode": "pickup" if row["delivery_company"] == "到店自提" else "shipping",
+            }
+            for row in cursor.fetchall()
+        }
 
 
 def order_detail(ref, *, member=None, seller=None):
@@ -51,7 +57,8 @@ def order_detail(ref, *, member=None, seller=None):
             args.append(member)
         cursor.execute(
             """SELECT CAST(id AS CHAR) AS order_ref, order_sn, status AS raw_status, create_time,
-                      receive_time, delivery_company,
+                      receive_time, delivery_company, delivery_sn,
+                      receiver_name, receiver_phone, receiver_detail_address, receiver_province AS buyer_order_note,
                       CAST(ROUND(pay_amount*100) AS SIGNED) AS paid_cents
                FROM oms_order WHERE id=%s AND delete_status=0""" + member_clause,
             args,
@@ -80,39 +87,91 @@ def read_lines(cursor, order, seller):
     if seller is not None and not lines:
         return {"status": 404, "detail": "没有找到本店的订单明细"}
 
-    pickup = order["order_sn"].startswith("SW") and order["delivery_company"] == "到店自提"
+    managed = order["order_sn"].startswith("SW")
+    pickup = managed and order["delivery_company"] == "到店自提"
+    shipping = managed and order["delivery_company"] != "到店自提"
     sections = {}
     for line in lines:
         store = line.pop("store_id")
         note, ready = line.pop("buyer_note"), line.pop("ready_at")
         section = sections.setdefault(store, {
             "store_id": store,
-            "ready": pickup and (store is None or ready is not None or order["raw_status"] == 3),
-            "ready_at": utc_text(ready), "buyer_note": note,
+            "ready": managed and (store is None or ready is not None or order["raw_status"] == 3),
+            "ready_at": utc_text(ready),
+            "buyer_note": note,
             "items": [],
         })
         section["items"].append(line)
     result = {
-        **order, "create_time": utc_text(order["create_time"]),
-        "receive_time": utc_text(order["receive_time"]), "pickup": pickup,
-        "pickup_ready": pickup and all(item["ready"] for item in sections.values()),
+        **order,
+        "create_time": utc_text(order["create_time"]),
+        "receive_time": utc_text(order["receive_time"]),
+        "pickup": pickup,
+        "shipping": shipping,
+        "fulfillment_mode": "shipping" if shipping else "pickup",
+        "pickup_ready": managed and all(item["ready"] for item in sections.values()),
         "sections": list(sections.values()),
     }
     if seller is not None:
-        # The recorded order total may include products sold by a different store.
-        result.pop("paid_cents")
+        result.pop("paid_cents", None)
         result["can_prepare"] = (
-            pickup and order["raw_status"] == 2
+            managed
+            and order["raw_status"] == 2
             and any(section["store_id"] == seller[1] and not section["ready"] for section in sections.values())
         )
     return result
+
+
+def set_order_fulfillment(member, ref, payload):
+    mode = payload["mode"]
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT id, status, order_sn FROM oms_order
+               WHERE id=%s AND member_id=%s AND delete_status=0 FOR UPDATE""",
+            (ref, member),
+        )
+        order = cursor.fetchone()
+        if not order:
+            return {"status": 404, "detail": "没有找到本人的订单"}
+        if order["status"] != 2 or not order["order_sn"].startswith("SW"):
+            return {"status": 409, "detail": "当前订单状态不可修改交付方式"}
+        cursor.execute("SELECT 1 FROM ai_merchant_pickup WHERE order_id=%s LIMIT 1", (ref,))
+        if cursor.fetchone():
+            return {"status": 409, "detail": "已有乐器行登记备货或发货，无法再修改交付方式"}
+        if mode == "shipping":
+            cursor.execute(
+                """UPDATE oms_order
+                   SET delivery_company='防震专递（待发货）',
+                       receiver_name=%s,
+                       receiver_phone=%s,
+                       receiver_detail_address=%s,
+                       receiver_province=%s
+                   WHERE id=%s""",
+                (
+                    payload["receiver_name"].strip(),
+                    payload["receiver_phone"].strip(),
+                    payload["receiver_address"].strip(),
+                    (payload.get("note") or "").strip()[:32],
+                    ref,
+                ),
+            )
+        else:
+            cursor.execute(
+                """UPDATE oms_order
+                   SET delivery_company='到店自提',
+                       receiver_province=%s
+                   WHERE id=%s""",
+                ((payload.get("note") or "").strip()[:32], ref),
+            )
+        mall.commit()
+        return {"ok": True, "order_ref": str(ref), "fulfillment_mode": mode}
 
 
 def prepare_order(seller, ref, actor, payload):
     brand, store, _ = seller
     with connect() as mall, mall.cursor(DictCursor) as cursor:
         cursor.execute(
-            """SELECT o.status, o.order_sn, o.delivery_company FROM oms_order o
+            """SELECT o.status, o.order_sn, o.delivery_company, o.delivery_sn FROM oms_order o
                WHERE o.id=%s AND o.delete_status=0 AND EXISTS (
                    SELECT 1 FROM oms_order_item i
                    JOIN ai_merchant_product mp ON mp.product_id=i.product_id
@@ -123,22 +182,38 @@ def prepare_order(seller, ref, actor, payload):
         )
         order = cursor.fetchone()
         if not order:
-            return {"status": 404, "detail": "没有找到本店可备货的订单"}
+            return {"status": 404, "detail": "没有找到本店可备货或发货的订单"}
         cursor.execute(
             "SELECT operation_id,buyer_note,ready_at FROM ai_merchant_pickup WHERE order_id=%s AND store_id=%s",
             (ref, store),
         )
         previous = cursor.fetchone()
+        carrier = (payload.get("carrier") or "").strip()[:64]
+        tracking_no = (payload.get("tracking_no") or "").strip()[:64]
+        note_text = (payload.get("buyer_note") or "").strip()
+        if carrier and tracking_no and tracking_no not in note_text:
+            note_text = f"【{carrier} · 单号 {tracking_no}】" + (f" {note_text}" if note_text else "")
+        note_text = note_text[:300]
+
         if previous:
-            if (previous["operation_id"], previous["buyer_note"]) != (payload["operation_id"], payload["buyer_note"]):
-                return {"status": 409, "detail": "这笔订单已有备货记录，请刷新核对"}
+            if (previous["operation_id"], previous["buyer_note"]) != (payload["operation_id"], note_text):
+                return {"status": 409, "detail": "这笔订单已有备货或发货记录，请刷新核对"}
             return {"order_ref": str(ref), "ready_at": utc_text(previous["ready_at"])}
-        if order["status"] != 2 or not order["order_sn"].startswith("SW") or order["delivery_company"] != "到店自提":
-            return {"status": 409, "detail": "当前订单无法标记备货"}
+
+        if order["status"] != 2 or not order["order_sn"].startswith("SW"):
+            return {"status": 409, "detail": "当前订单无法标记备货或发货"}
+
+        is_shipping = order["delivery_company"] != "到店自提"
+        if is_shipping and carrier and tracking_no:
+            cursor.execute(
+                "UPDATE oms_order SET delivery_company=%s, delivery_sn=%s WHERE id=%s",
+                (carrier, tracking_no, ref),
+            )
+
         cursor.execute(
             """INSERT INTO ai_merchant_pickup(order_id,store_id,operation_id,actor,buyer_note,ready_at)
                VALUES(%s,%s,%s,%s,%s,UTC_TIMESTAMP(6))""",
-            (ref, store, payload["operation_id"], actor, payload["buyer_note"]),
+            (ref, store, payload["operation_id"], actor, note_text),
         )
         cursor.execute(
             "SELECT ready_at FROM ai_merchant_pickup WHERE order_id=%s AND store_id=%s",
@@ -147,3 +222,24 @@ def prepare_order(seller, ref, actor, payload):
         ready_at = cursor.fetchone()["ready_at"]
         mall.commit()
         return {"order_ref": str(ref), "ready_at": utc_text(ready_at)}
+
+
+def confirm_receipt(member, ref):
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT status, delivery_company FROM oms_order
+               WHERE id=%s AND member_id=%s AND order_sn LIKE 'SW%%' AND delete_status=0 FOR UPDATE""",
+            (ref, member),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return {"status": 404, "detail": "没有找到本人的订单"}
+        if row["status"] == 2:
+            cursor.execute(
+                "UPDATE oms_order SET status=3, confirm_status=1, receive_time=UTC_TIMESTAMP() WHERE id=%s",
+                (ref,),
+            )
+            mall.commit()
+        elif row["status"] != 3:
+            return {"status": 409, "detail": "当前订单状态不可确认收货"}
+        return {"receipt_status": "已签收" if row["delivery_company"] != "到店自提" else "已提货"}
