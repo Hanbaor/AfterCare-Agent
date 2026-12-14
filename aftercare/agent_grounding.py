@@ -47,6 +47,49 @@ def grounded_reply(text, evidence, item_question=""):
     ):
         if evidence.get(name):
             return assistance_reply(name, evidence[name])
+    route = data("plan_pickup_route")
+    if route:
+        if not route.get("ok"):
+            return (route.get("error") or "暂未能规划到该门店的路线。") + (
+                f"\n门店高德导航：{route['amap_nav_url']}" if route.get("amap_nav_url") else ""
+            )
+        mode_cn = {"transit": "公交/地铁", "driving": "驾车", "walking": "步行"}.get(route.get("mode", ""), "出行")
+        cost_part = f"，票价约 {route['cost_yuan']} 元" if route.get("cost_yuan") is not None else ""
+        return (
+            f"已为你通过高德地图规划【{mode_cn}】自提路线：\n"
+            f"- 起点：{route.get('origin')}\n"
+            f"- 门店：{route.get('store_name')}（{route.get('destination')}）\n"
+            f"- 营业时间：{route.get('store_hours')}\n"
+            f"- 距离与耗时：约 {route.get('distance_km')} 公里，预计 {route.get('duration_min')} 分钟{cost_part}\n"
+            f"- 推荐路线：{route.get('summary')}\n"
+            f"- 一键高德导航：{route.get('amap_nav_url')}"
+        )
+    eta = data("check_delivery_eta_and_weather")
+    if eta:
+        if not eta.get("ok"):
+            return eta.get("error") or "暂未能解析该收货地址，请补充省市区信息。"
+        w = eta.get("weather") or {}
+        w_line = ""
+        if w:
+            hum = f"，空气湿度 {w['humidity_pct']}%" if w.get("humidity_pct") is not None else ""
+            w_line = f"\n- 目的地实时天气：{w.get('city', '')} {w.get('weather', '')} {w.get('temperature_c', '')}°C{hum}"
+            if w.get("care_tip"):
+                w_line += f"\n- 乐器养护建议：{w['care_tip']}"
+        return (
+            f"高德配送时效与环境测算：\n"
+            f"- 发货门店：{eta.get('origin_store')}（{eta.get('origin_city')}）\n"
+            f"- 收货地点：{eta.get('destination')}\n"
+            f"- 运输距离：约 {eta.get('distance_km')} 公里（{eta.get('eta_text')}）"
+            + w_line
+        )
+    stores_res = data("list_pickup_stores")
+    if stores_res and stores_res.get("stores"):
+        lines = [
+            f"- {s['name']}（{s['city']}）：{s['address']} · 营业 {s['hours']} · 导航：{s['amap_nav_url']}"
+            for s in stores_res["stores"]
+        ]
+        return "CC Shop 合作乐器行线下自提门店：\n" + "\n".join(lines)
+
     if data("search_products"):
         return product_reply(evidence["search_products"], {})
     if data("browse_shopping_ideas"):

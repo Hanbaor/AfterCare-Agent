@@ -490,7 +490,7 @@ def list_pickup_stores(keyword: Annotated[str, Field(max_length=60)] = "") -> Re
         info = store_location_info(owner)
         if not q or q in info["name"] or q in info["city"] or q in info["address"]:
             stores.append(info)
-    return Result(ok=True, data={"stores": stores, "count": len(stores)})
+    return {"stores": stores, "count": len(stores)}
 
 
 @tool(read=True)
@@ -503,8 +503,7 @@ def plan_pickup_route(
     from .amap import plan_route, store_location_info
 
     loc = store_location_info(name=store_name)
-    res = plan_route(origin_address, loc, mode=mode)
-    return Result(ok=bool(res.get("ok")), data=res)
+    return plan_route(origin_address, loc, mode=mode)
 
 
 @tool(read=True)
@@ -516,8 +515,7 @@ def check_delivery_eta_and_weather(
     from .amap import estimate_delivery_eta, store_location_info
 
     loc = store_location_info(name=store_name) if store_name.strip() else None
-    res = estimate_delivery_eta(destination_address, loc)
-    return Result(ok=bool(res.get("ok")), data=res)
+    return estimate_delivery_eta(destination_address, loc)
 
 
 async def app(scope, receive, send):
