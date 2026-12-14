@@ -28,6 +28,9 @@ RELIABLE_READ_TOOLS = {
     "get_after_sales_application",
     "list_after_sales",
     "search_after_sales_policy",
+    "list_pickup_stores",
+    "plan_pickup_route",
+    "check_delivery_eta_and_weather",
 }
 
 

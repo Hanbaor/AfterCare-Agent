@@ -477,6 +477,49 @@ def get_service_request(ticket_ref: UUID) -> Result:
 transport = server.streamable_http_app(stateless_http=True, json_response=True)
 
 
+
+
+@tool(read=True)
+def list_pickup_stores(keyword: Annotated[str, Field(max_length=60)] = "") -> Result:
+    """查询 CC Shop 各认证乐器行线下自提门店地址、城市、营业时间与高德导航链接。"""
+    from .amap import STORE_LOCATIONS, store_location_info
+
+    q = keyword.strip()
+    stores = []
+    for owner in STORE_LOCATIONS:
+        info = store_location_info(owner)
+        if not q or q in info["name"] or q in info["city"] or q in info["address"]:
+            stores.append(info)
+    return Result(ok=True, data={"stores": stores, "count": len(stores)})
+
+
+@tool(read=True)
+def plan_pickup_route(
+    origin_address: Annotated[str, Field(min_length=2, max_length=120)],
+    store_name: Annotated[str, Field(min_length=1, max_length=80)] = "木鸣吉他与贝斯工坊",
+    mode: Literal["driving", "transit", "walking"] = "transit",
+) -> Result:
+    """调用高德地图规划从买家出发地到指定 CC Shop 乐器行自提门店的驾车/公交地铁/步行路线、距离、预计耗时与高德一键导航链接。"""
+    from .amap import plan_route, store_location_info
+
+    loc = store_location_info(name=store_name)
+    res = plan_route(origin_address, loc, mode=mode)
+    return Result(ok=bool(res.get("ok")), data=res)
+
+
+@tool(read=True)
+def check_delivery_eta_and_weather(
+    destination_address: Annotated[str, Field(min_length=2, max_length=160)],
+    store_name: Annotated[str, Field(max_length=80)] = "",
+) -> Result:
+    """调用高德地图测算从发货乐器行到收货地址的运输距离、预计送达天数，并查询目的地实时天气与空气湿度（用于实木乐器防潮养护建议）。"""
+    from .amap import estimate_delivery_eta, store_location_info
+
+    loc = store_location_info(name=store_name) if store_name.strip() else None
+    res = estimate_delivery_eta(destination_address, loc)
+    return Result(ok=bool(res.get("ok")), data=res)
+
+
 async def app(scope, receive, send):
     if scope["type"] != "http":
         async with lifespan(server):

@@ -77,6 +77,10 @@ LOGGED_TOOL_ARGS = {
     "status",
     "kind",
     "cursor",
+    "origin_address",
+    "store_name",
+    "mode",
+    "destination_address",
 }
 
 

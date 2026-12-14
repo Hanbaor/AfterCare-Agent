@@ -375,6 +375,96 @@ def add_merchant_tracking_event(ref: int, body: TrackingEventCreate, s=Depends(m
     return _build_tracking_payload(order_data)
 
 
+
+
+@router.get("/stores")
+def list_pickup_stores():
+    """Return all approved specialty shops with real pickup address, coordinates, hours, and Amap navigation link."""
+    from .amap import store_location_info
+
+    with db() as conn:
+        rows = conn.execute(
+            """SELECT s.id, s.owner, s.name, s.note
+               FROM merchant_store s JOIN account a ON a.name=s.owner
+               WHERE s.shop='mall' AND s.status='APPROVED' AND a.active
+               ORDER BY s.created ASC"""
+        ).fetchall()
+    items = []
+    for r in rows:
+        loc = store_location_info(r["owner"], r["name"])
+        items.append(
+            {
+                "store_id": str(r["id"]),
+                "owner": r["owner"],
+                "name": r["name"],
+                "city": loc["city"],
+                "address": loc["address"],
+                "location": loc["location"],
+                "hours": loc["hours"],
+                "phone": loc["phone"],
+                "amap_nav_url": loc["amap_nav_url"],
+            }
+        )
+    return {"items": items}
+
+
+@router.get("/amap/suggest")
+def amap_address_suggest(
+    q: str = Query(default="", max_length=80),
+    city: str = Query(default="", max_length=32),
+):
+    from .amap import suggest_addresses
+
+    return {"items": suggest_addresses(q, city)}
+
+
+@router.get("/amap/route")
+def amap_store_route(
+    origin: str = Query(min_length=2, max_length=120),
+    store_id: UUID | None = None,
+    owner: str = Query(default="", max_length=64),
+    mode: str = Query(default="driving", pattern="^(driving|transit|walking)$"),
+):
+    from .amap import plan_route, store_location_info
+
+    store_owner = owner.strip()
+    store_name = ""
+    if store_id:
+        with db() as conn:
+            row = conn.execute(
+                "SELECT owner, name FROM merchant_store WHERE id=%s AND status='APPROVED'",
+                (store_id,),
+            ).fetchone()
+        if row:
+            store_owner = row["owner"]
+            store_name = row["name"]
+    loc = store_location_info(store_owner, store_name)
+    return plan_route(origin, loc, mode=mode)
+
+
+@router.get("/amap/eta")
+def amap_delivery_eta(
+    address: str = Query(min_length=2, max_length=160),
+    store_id: UUID | None = None,
+    owner: str = Query(default="", max_length=64),
+):
+    from .amap import estimate_delivery_eta, store_location_info
+
+    store_owner = owner.strip()
+    store_name = ""
+    if store_id:
+        with db() as conn:
+            row = conn.execute(
+                "SELECT owner, name FROM merchant_store WHERE id=%s AND status='APPROVED'",
+                (store_id,),
+            ).fetchone()
+        if row:
+            store_owner = row["owner"]
+            store_name = row["name"]
+    loc = store_location_info(store_owner, store_name)
+    return estimate_delivery_eta(address, loc)
+
+
 def seed_shipping_data():
     """Idempotently seed default addresses for demo1..demo6 and realistic tracking timelines for shipped/completed SW* orders."""
     ensure_shipping_tables()

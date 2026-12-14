@@ -315,6 +315,14 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
   const [search, setSearch] = useState(query);
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [storeLoc, setStoreLoc] = useState<{ address: string; hours: string; phone: string; amap_nav_url: string } | null>(null);
+  useEffect(() => {
+    if (!routeStoreId) return;
+    fetch("/api/shipping/stores").then((r) => (r.ok ? r.json() : { items: [] })).then((d) => {
+      const found = (d.items || []).find((s: { store_id: string }) => s.store_id === routeStoreId);
+      if (found) setStoreLoc(found);
+    }).catch(() => {});
+  }, []);
 
   const { data: shopsData } = useCatalog<{ items: ShopSummary[] }>("/shops");
   const allShops = shopsData?.items || [];
@@ -396,6 +404,14 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
           </div>
           {result?.seller?.note && (
             <p className="mt-2 max-w-2xl text-sm text-ink-muted">{result.seller.note}</p>
+          )}
+          {storeLoc && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-ink-2">
+              <span>线下自提：{storeLoc.address}（{storeLoc.hours}）</span>
+              <a href={storeLoc.amap_nav_url} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
+                高德地图导航 ↗
+              </a>
+            </div>
           )}
         </section>
       ) : (

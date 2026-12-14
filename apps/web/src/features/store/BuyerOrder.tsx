@@ -12,6 +12,7 @@ import { ShippingTimeline, type TrackingInfo } from "./ShippingTimeline";
 export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact; refId: string }) {
   const [order, setOrder] = useState<OrderInfo>();
   const [tracking, setTracking] = useState<TrackingInfo>();
+  const [storeLocs, setStoreLocs] = useState<{ store_id: string; name: string; address: string; hours: string; amap_nav_url: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -24,6 +25,8 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
       setOrder(nextOrder);
       if (nextOrder?.fulfillment_mode === "shipping") {
         api("shipping/orders/" + refId + "/tracking").then(setTracking).catch(() => {});
+      } else {
+        api("shipping/stores").then((r) => setStoreLocs(r.items || [])).catch(() => {});
       }
     } catch (err) {
       setError((err as Error).message);
@@ -73,7 +76,21 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
               : (order.raw_status === 3 ? "已提货" : section.ready ? "已调校备货" : "调校备货中")}
           </StatusTag>}
         </div>
-        {(section.buyer_note || section.ready_at) && <p className="order-ready-note">
+        {order.pickup && (() => {
+          const st = storeLocs.find((s) => s.store_id === section.store_id || s.name === section.store_name);
+          return st ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline-soft bg-canvas px-3 py-2 text-xs">
+              <div className="min-w-0">
+                <span className="font-medium text-ink">自提地址：{st.address}</span>
+                <span className="ml-2 text-ink-muted">({st.hours})</span>
+              </div>
+              <a href={st.amap_nav_url} target="_blank" rel="noreferrer" className="shrink-0 font-medium text-ink hover:underline">
+                高德导航 ↗
+              </a>
+            </div>
+          ) : null;
+        })()}
+                {(section.buyer_note || section.ready_at) && <p className="order-ready-note">
           {[section.ready_at ? dateText(section.ready_at) : "", section.buyer_note].filter(Boolean).join(" · ")}
         </p>}
         <ul className="order-detail-items">

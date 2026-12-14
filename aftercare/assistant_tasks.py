@@ -324,7 +324,7 @@ async def handle(job, st, s, selected, read_tool):
     elif "购物车" in text:
         name, args, topic = "get_cart", {}, "cart"
     elif re.search(r"物流|发货|配送|自提|订单状态|订单.*到哪", text) and not re.search(
-        r"催单|催发货|催配送|投诉|(?:退货|退款|售后|申请).{0,12}(?:期限|时效|时间内|资格|窗口)",
+        r"催单|催发货|催配送|投诉|路线|导航|高德|怎么走|地铁|公交|驾车|开车|步行|门店|地址|在哪|营业时间|距离|天气|湿度|(?:退货|退款|售后|申请).{0,12}(?:期限|时效|时间内|资格|窗口)",
         text,
     ):
         order = re.search(r"订单\s*([A-Za-z0-9-]{5,64})", text)

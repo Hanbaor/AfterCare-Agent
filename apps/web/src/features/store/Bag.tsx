@@ -1,3 +1,4 @@
+import { AddressSuggestInput } from "./AddressSuggestInput";
 import { Field, inputClass } from "../../ui/Field";
 import { useEffect, useRef, useState } from "react";
 import { money, type Api } from "../../lib/types";
@@ -144,6 +145,12 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   const [shipPhone, setShipPhone] = useState("");
   const [shipAddress, setShipAddress] = useState("");
   const [shipNote, setShipNote] = useState("");
+  type StoreLoc = { store_id: string; name: string; city: string; address: string; hours: string; phone: string; amap_nav_url: string };
+  type EtaInfo = { ok: boolean; distance_km?: number; eta_text?: string; origin_city?: string; destination_city?: string; weather?: { weather?: string; temperature_c?: string; humidity_pct?: number | null; care_tip?: string } | null };
+  type RouteInfo = { ok: boolean; mode?: string; distance_km?: number; duration_min?: number; summary?: string; amap_nav_url?: string };
+  const [storeLocs, setStoreLocs] = useState<StoreLoc[]>([]);
+  const [etaInfo, setEtaInfo] = useState<EtaInfo | null>(null);
+  const [pickupRoute, setPickupRoute] = useState<RouteInfo | null>(null);
   const initialized = useRef(false),
     slot = "pickup-checkout:" + owner;
   const [pending, setPending] = useState<Intent | null>(() => {
@@ -187,6 +194,36 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
       .then((res: { options: ShipOption[] }) => setShipOptions(res.options || []))
       .catch(() => {});
   }, [total]);
+
+  useEffect(() => {
+    api("shipping/stores")
+      .then((res: { items: StoreLoc[] }) => setStoreLocs(res.items || []))
+      .catch(() => {});
+  }, []);
+
+  const primaryStoreId = selectedLines.find((l) => l.seller?.id)?.seller?.id || "";
+
+  useEffect(() => {
+    if (!review || fulfillmentMode !== "shipping" || shipAddress.trim().length < 4) {
+      setEtaInfo(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const qs = new URLSearchParams({ address: shipAddress.trim(), ...(primaryStoreId ? { store_id: primaryStoreId } : {}) });
+      api("shipping/amap/eta?" + qs).then(setEtaInfo).catch(() => setEtaInfo(null));
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [review, fulfillmentMode, shipAddress, primaryStoreId]);
+
+  useEffect(() => {
+    const originAddr = shipAddress.trim() || addresses[0]?.full_address || "";
+    if (!review || fulfillmentMode !== "pickup" || originAddr.length < 4) {
+      setPickupRoute(null);
+      return;
+    }
+    const qs = new URLSearchParams({ origin: originAddr, mode: "driving", ...(primaryStoreId ? { store_id: primaryStoreId } : {}) });
+    api("shipping/amap/route?" + qs).then(setPickupRoute).catch(() => setPickupRoute(null));
+  }, [review, fulfillmentMode, shipAddress, addresses.length, primaryStoreId]);
 
   const activeShipOption = shipOptions.find((o) => o.id === shippingMethod);
   const freightCents = activeShipOption
@@ -636,8 +673,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                         <Field label="手机号">
                           <input className={inputClass} value={shipPhone} onChange={(e) => setShipPhone(e.target.value)} placeholder="联系电话" required />
                         </Field>
-                        <Field label="收货地址" className="sm:col-span-2">
-                          <input className={inputClass} value={shipAddress} onChange={(e) => setShipAddress(e.target.value)} placeholder="省 / 市 / 区 / 街道门牌号" required />
+                        <Field label="收货地址（支持高德联想）" className="sm:col-span-2">
+                          <AddressSuggestInput value={shipAddress} onChange={setShipAddress} required />
                         </Field>
                       </div>
                       <div className="flex justify-end">
@@ -650,7 +687,58 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                 </div>
               )}
 
-              <Field label="订单备注（可选）">
+              {fulfillmentMode === "shipping" && etaInfo?.ok && (
+                <div className="rounded-lg border border-hairline-soft bg-canvas px-3.5 py-2.5 text-xs text-ink-2 space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      高德测距：{etaInfo.origin_city} → {etaInfo.destination_city || "收货地"} 约 <b className="tabular text-ink">{etaInfo.distance_km} km</b>
+                    </span>
+                    <span className="font-medium text-ink">{etaInfo.eta_text}</span>
+                  </div>
+                  {etaInfo.weather?.humidity_pct != null && (
+                    <p className="text-ink-muted">
+                      目的地实时天气：{etaInfo.weather.weather} {etaInfo.weather.temperature_c}°C · 湿度 {etaInfo.weather.humidity_pct}%
+                      {etaInfo.weather.humidity_pct < 38 ? "（偏干，单板乐器建议配备恒湿包）" : ""}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {fulfillmentMode === "pickup" && (() => {
+                const matched = basketGroups(visible)
+                  .map(([, g]) => storeLocs.find((s) => s.store_id === g.id || s.name === g.name))
+                  .filter((x): x is StoreLoc => Boolean(x));
+                const list = matched.length ? matched : storeLocs.slice(0, 1);
+                return list.length > 0 ? (
+                  <div className="space-y-2 border-t border-hairline-soft pt-3">
+                    <span className="text-sm font-medium text-ink">自提门店与导航</span>
+                    {list.map((st) => (
+                      <div key={st.store_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-canvas px-3.5 py-2.5 text-xs">
+                        <div className="min-w-0 space-y-0.5">
+                          <b className="block text-sm font-semibold text-ink">{st.name}</b>
+                          <p className="text-ink-2">{st.address}</p>
+                          <p className="text-ink-muted">营业时间：{st.hours} · {st.phone}</p>
+                          {pickupRoute?.ok && st.store_id === list[0].store_id && (
+                            <p className="text-ink">
+                              距常用地址驾车约 {pickupRoute.distance_km} km（预计 {pickupRoute.duration_min} 分钟）
+                            </p>
+                          )}
+                        </div>
+                        <a
+                          href={(pickupRoute?.ok && st.store_id === list[0].store_id && pickupRoute.amap_nav_url) || st.amap_nav_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={buttonClass("secondary", "sm", "shrink-0")}
+                        >
+                          高德导航 ↗
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                ) : null;
+              })()}
+
+                            <Field label="订单备注（可选）">
                 <input className={inputClass} maxLength={32} value={shipNote} onChange={(e) => setShipNote(e.target.value)} placeholder="如：收货时间、低弦距偏好、周末到店自提" />
               </Field>
             </section>

@@ -22,6 +22,7 @@ ROLE_KEYS = {
         "BRIDGE_SECRET",
         "REFERENCE_SECRET",
         "PUBLIC_ORIGIN",
+        "AMAP_API_KEY",
     },
     "web": {
         "LOCAL_SHOP_DEMO",
@@ -32,6 +33,7 @@ ROLE_KEYS = {
         "PUBLIC_ORIGIN",
         "LLM_BASE_URL",
         "LLM_MODEL",
+        "AMAP_API_KEY",
     },
     "reference": {"REFERENCE_SECRET", "REFERENCE_RETURNS_ENABLED"},
 }

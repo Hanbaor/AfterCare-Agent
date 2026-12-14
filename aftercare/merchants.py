@@ -326,7 +326,7 @@ def return_store(s, item, connection):
 
 
 def require_tool(s, tool_name, arguments=None, connection=None):
-    if tool_name == "get_shop_capabilities":
+    if tool_name in {"get_shop_capabilities", "list_pickup_stores", "plan_pickup_route", "check_delivery_eta_and_weather"}:
         return
     if connection is None:
         with db() as check:

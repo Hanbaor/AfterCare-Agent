@@ -5,6 +5,7 @@ import { cardClass } from "../../ui/Card";
 import { cx } from "../../ui/cx";
 import { Field, inputClass } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
+import { AddressSuggestInput } from "./AddressSuggestInput";
 
 type Address = {
   id: string;
@@ -32,6 +33,7 @@ export function Account({
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [addrDetail, setAddrDetail] = useState("");
 
   async function loadAddresses() {
     if (!me || me.role !== "customer") return;
@@ -55,9 +57,10 @@ export function Account({
         label: String(fd.get("label") || "常用").trim(),
         receiver_name: String(fd.get("receiver_name") || "").trim(),
         receiver_phone: String(fd.get("receiver_phone") || "").trim(),
-        detail: String(fd.get("detail") || "").trim(),
+        detail: addrDetail.trim() || String(fd.get("detail") || "").trim(),
         is_default: true,
       });
+      setAddrDetail("");
       setAdding(false);
       await loadAddresses();
     } catch (err) {
@@ -153,8 +156,8 @@ export function Account({
                   <input className={inputClass} name="receiver_phone" required maxLength={30} placeholder="手机号" />
                 </Field>
               </div>
-              <Field label="详细地址">
-                <input className={inputClass} name="detail" required maxLength={160} placeholder="省 / 市 / 区 / 街道门牌号" />
+              <Field label="详细地址（高德地址联想）">
+                <AddressSuggestInput name="detail" value={addrDetail} onChange={setAddrDetail} required />
               </Field>
               <Button size="sm" type="submit" disabled={busy}>
                 {busy ? "保存中…" : "保存地址"}
