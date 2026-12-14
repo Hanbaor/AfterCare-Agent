@@ -46,7 +46,7 @@ def options(shop):
                 "code": "products",
                 "label": "商品选购与库存",
                 "mode": "self_service",
-                "example": "推荐50元以内的鼠标",
+                "example": "推荐 5000 元以内的电吉他或录音接口",
             },
             {
                 "code": "compare",
