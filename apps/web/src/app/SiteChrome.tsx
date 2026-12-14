@@ -65,7 +65,7 @@ export function SiteHeader({
               {inMerchantCenter ? "CC Shop 商家中心" : "CC Shop"}
             </span>
             <span className="cc-brand-sub">
-              {inMerchantCenter ? "MERCHANT ATELIER" : "MUSICAL INSTRUMENTS"}
+              {inMerchantCenter ? "商家管理后台" : "器乐与音频商城"}
             </span>
           </span>
         </a>

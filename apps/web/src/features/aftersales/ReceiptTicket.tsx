@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { dateText, type Row } from "../../lib/types";
 import { Icon } from "../../ui/Icon";
-import CountUp from "../../ui/reactbits/CountUp";
 
 /** Bars derived from the real application number, so each receipt is visibly its own. */
 function Barcode({ value }: { value: string }) {
@@ -26,10 +25,10 @@ export function ReceiptTicket({ a, status }: { a: Row; status?: string }) {
     window.setTimeout(() => setCopied(false), 1800);
   }
   return (
-    <aside className="animate-rise drop-shadow-[0_14px_28px_rgba(17,17,17,0.08)] lg:sticky lg:top-24" aria-label="申请回执">
+    <aside className="lg:sticky lg:top-24" aria-label="申请回执">
       <div className="rounded-t-xl bg-ink p-5 text-white">
         <div className="flex items-start justify-between gap-2">
-          <span className="grid size-11 animate-pop place-items-center rounded-full bg-agent">
+          <span className="grid size-11 place-items-center rounded-full bg-agent">
             <Icon name="check" strokeWidth={2.4} />
           </span>
           <button
@@ -44,7 +43,7 @@ export function ReceiptTicket({ a, status }: { a: Row; status?: string }) {
         </div>
         <p className="mt-3 text-sm text-inverse-muted">商城已登记</p>
         <p className="tabular mt-0.5 text-title font-semibold">
-          <CountUp to={yuan} from={0} duration={0.9} prefix="¥" decimals={2} trigger="load" separator="," />
+          ¥{yuan.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </p>
       </div>
       <div className="relative rounded-b-xl border border-t-0 border-hairline-soft bg-surface p-5">

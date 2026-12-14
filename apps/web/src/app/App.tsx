@@ -24,7 +24,6 @@ const Console = lazy(() => import("../features/console/Console").then(({ Console
 const MerchantCenter = lazy(() => import("../features/merchant/MerchantCenter").then(({ MerchantCenter }) => ({ default: MerchantCenter })));
 const Desk = lazy(() => import("../features/desk/Desk").then(({ Desk }) => ({ default: Desk })));
 const Support = lazy(() => import("../features/support/Support").then(({ Support }) => ({ default: Support })));
-const Aurora = lazy(() => import("../ui/reactbits/Aurora"));
 
 const confirmId = location.pathname.match(/^\/confirm\/([\w-]+)$/)?.[1];
 
@@ -314,18 +313,15 @@ export function App() {
   ) : path === "/merchant" || me?.role === "merchant" ? (
     <MerchantCenter me={me} api={api} login={openLogin} logout={logout} />
   ) : !me && protectedPage ? (
-    <main className="login page-container grid grid-cols-1 items-center gap-8 py-10 pb-24 md:min-h-[calc(100dvh-4rem)] md:grid-cols-2 md:gap-16">
-      <aside className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-black p-8 text-white md:min-h-[32rem] md:p-12">
-        <div className="absolute inset-0 -z-10 opacity-90" aria-hidden="true">
-          <Suspense fallback={null}>
-            <Aurora colorStops={["#ff5600", "#ffb066", "#5a1800"]} amplitude={1.2} blend={0.7} speed={0.5} />
-          </Suspense>
+    <main className="login page-container flex flex-col items-center justify-center py-12 pb-24">
+      <div className={cx(cardClass, "w-full max-w-md")}>
+        <div className="mb-5 border-b border-hairline-soft pb-4">
+          <p className="text-xs text-ink-muted">CC Shop 账号登录</p>
+          <h1 className="mt-1 text-xl font-bold text-ink">{gateTitle}</h1>
+          <p className="mt-1 text-sm text-ink-muted">请使用购买时的账号登录以继续操作。</p>
         </div>
-        <small className="text-sm text-inverse-muted">CC Shop 会员</small>
-        <h1 className="mt-1 text-title md:text-display">{gateTitle}</h1>
-        <p className="mt-3 text-inverse-muted md:text-lead">请使用购买时的账号登录。</p>
-      </aside>
-      <div className={cx(cardClass, "w-full max-w-md md:justify-self-end")}>{loginForm}</div>
+        {loginForm}
+      </div>
     </main>
   ) : path === "/policy" ? (
     <PolicyExplorer defaultShop={me?.shop ?? defaultShop} />

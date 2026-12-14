@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Api, Row } from "../../lib/types";
 import { Icon } from "../../ui/Icon";
-import CountUp from "../../ui/reactbits/CountUp";
-import SpotlightCard from "../../ui/reactbits/SpotlightCard";
 
-const tile =
-  "rounded-xl border border-white/10 bg-inverse p-5 text-white shadow-card";
+const tile = "rounded-lg border border-hairline bg-surface p-4 text-ink";
 
 function Stat({
   icon,
@@ -21,20 +18,16 @@ function Stat({
   accent?: boolean;
 }) {
   return (
-    <SpotlightCard theme="dark" spotlightColor="rgba(255, 86, 0, 0.25)" className={tile}>
-      <div className="flex items-center justify-between text-xs text-inverse-muted">
+    <div className={tile}>
+      <div className="flex items-center justify-between text-xs text-ink-muted">
         {label}
-        <Icon name={icon} className={accent ? "size-4 text-agent" : "size-4"} />
+        <Icon name={icon} className={accent ? "size-4 text-accent" : "size-4 text-ink-subtle"} />
       </div>
-      <p className="tabular mt-4 text-title font-semibold">
-        {value === undefined ? (
-          "—"
-        ) : (
-          <CountUp to={value} duration={0.9} separator="," trigger="load" />
-        )}
+      <p className="tabular mt-3 text-2xl font-bold text-ink">
+        {value === undefined ? "—" : value.toLocaleString("zh-CN")}
       </p>
-      {sub && <p className="tabular mt-1.5 text-xs text-inverse-muted">{sub}</p>}
-    </SpotlightCard>
+      {sub && <p className="tabular mt-1 text-xs text-ink-muted">{sub}</p>}
+    </div>
   );
 }
 
@@ -101,44 +94,38 @@ export function Overview({ api }: { api: Api }) {
             : undefined
         }
       />
-      <SpotlightCard theme="dark" spotlightColor="rgba(255, 86, 0, 0.25)" className={tile}>
-        <div className="flex items-center justify-between text-xs text-inverse-muted">
+      <div className={tile}>
+        <div className="flex items-center justify-between text-xs text-ink-muted">
           {v2 ? `${v2.model} · v2 冻结集` : "Agent 冻结集成绩"}
-          <Icon name="chart" className="size-4 text-agent" />
+          <Icon name="chart" className="size-4 text-ink-subtle" />
         </div>
         {v2 ? (
           <>
-            <p className="tabular mt-4 text-title font-semibold">
+            <p className="tabular mt-3 text-2xl font-bold text-ink">
               {v2.full.correct}
-              <span className="text-card font-normal text-inverse-muted">
-                {" "}
-                / {v2.full.planned}
-              </span>
-              <span className="ml-2 align-middle text-xs font-normal text-inverse-muted">
+              <span className="text-base font-normal text-ink-muted"> / {v2.full.planned}</span>
+              <span className="ml-2 align-middle text-xs font-normal text-ink-muted">
                 基线 {v2.baseline.correct}
               </span>
             </p>
-            <p className="tabular mt-1.5 text-xs text-inverse-muted">
+            <p className="tabular mt-1 text-xs text-ink-muted">
               正确率 62.5% · 业务断言 {v2.full.contract_passed}/{v2.full.planned}
             </p>
           </>
         ) : legacyScore ? (
-          <p className="tabular mt-4 text-title font-semibold">
+          <p className="tabular mt-3 text-2xl font-bold text-ink">
             {legacyScore.full.correct}
-            <span className="text-card font-normal text-inverse-muted">
-              {" "}
-              / {legacyScore.full.planned}
-            </span>
+            <span className="text-base font-normal text-ink-muted"> / {legacyScore.full.planned}</span>
             {legacyScore.base && (
-              <span className="ml-2 align-middle text-xs font-normal text-inverse-muted">
+              <span className="ml-2 align-middle text-xs font-normal text-ink-muted">
                 基线 {legacyScore.base.correct}
               </span>
             )}
           </p>
         ) : (
-          <p className="mt-4 text-title font-semibold">—</p>
+          <p className="mt-3 text-2xl font-bold text-ink">—</p>
         )}
-      </SpotlightCard>
+      </div>
     </section>
   );
 }

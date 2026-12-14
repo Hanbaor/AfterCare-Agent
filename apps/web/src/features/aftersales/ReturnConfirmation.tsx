@@ -6,7 +6,6 @@ import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { ErrorState, LoadingState } from "../../ui/States";
 import { Stepper } from "../../ui/Stepper";
-import StarBorder from "../../ui/reactbits/StarBorder";
 import { ReceiptTicket } from "./ReceiptTicket";
 import { RETURN_STEPS } from "./ReturnRequest";
 import { ItemSummary, MemberFrame, phase, PolicySources, StatusBanner } from "./shared";
@@ -219,18 +218,14 @@ export function ReturnConfirmation({
                 >
                   撤销草稿
                 </Button>
-                <StarBorder
-                  as="button"
-                  type="button"
-                  color="#ff5600"
-                  backgroundColor="#111111"
-                  textColor="#ffffff"
+                <Button
+                  size="lg"
                   className="care-primary font-medium"
                   disabled={busy}
                   onClick={() => decide(true)}
                 >
                   {busy ? "正在保存确认…" : "确认并提交申请"}
-                </StarBorder>
+                </Button>
               </div>
             )}
             {!waiting && (

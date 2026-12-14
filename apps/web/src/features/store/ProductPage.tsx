@@ -3,7 +3,6 @@ import type { Basket } from "./Bag";
 import { QuantityStepper } from "./QuantityStepper";
 import { money, type Api, type Contact, type Enquiry, type Me } from "../../lib/types";
 import { Art, captions, range } from "../../ui/Art";
-import ClickSpark from "../../ui/reactbits/ClickSpark";
 import { toast } from "../../ui/Toast";
 import { rememberProduct, RecentlyViewed } from "./RecentlyViewed";
 import { Button, textLink } from "../../ui/Button";
@@ -299,16 +298,14 @@ export function ProductPage({
               <Icon name="help" />
               客服
             </button>
-            <ClickSpark sparkColor="#a84424" sparkSize={9} sparkRadius={22} sparkCount={9} className="flex flex-1">
-              <Button
-                variant="secondary"
-                className={cta}
-                disabled={pending || !buyable}
-                onClick={() => add("add")}
-              >
-                加入购物车
-              </Button>
-            </ClickSpark>
+            <Button
+              variant="secondary"
+              className={cta}
+              disabled={pending || !buyable}
+              onClick={() => add("add")}
+            >
+              加入购物车
+            </Button>
             <Button className={cta} disabled={pending || !buyable} onClick={() => add("buy")}>
               立即购买 →
             </Button>

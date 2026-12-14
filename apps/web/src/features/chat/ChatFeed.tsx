@@ -7,7 +7,6 @@ import { cx } from "../../ui/cx";
 import { AgentMark, Icon } from "../../ui/Icon";
 import { StatusTag } from "../../ui/StatusTag";
 import { PolicyScope } from "../aftersales/PolicyScope";
-import StarBorder from "../../ui/reactbits/StarBorder";
 import { AgentTrace } from "./AgentProcess";
 import type { AgentRun } from "./agentSteps";
 import {
@@ -294,16 +293,12 @@ export function ChatFeed({
                 查看确认页 →
               </a>
             ) : (
-              <StarBorder
-                as="a"
-                color="#ff5600"
-                backgroundColor="#111111"
-                textColor="#ffffff"
-                className="text-sm font-medium"
+              <a
+                className={buttonClass("primary", "sm")}
                 href={"/confirm/" + d.action_ref + "?chat=" + encodeURIComponent(chat)}
               >
                 打开确认页 →
-              </StarBorder>
+              </a>
             )}
           </div>
         </div>
