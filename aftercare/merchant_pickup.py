@@ -59,7 +59,7 @@ def order_detail(ref, *, member=None, seller=None):
             """SELECT CAST(id AS CHAR) AS order_ref, order_sn, status AS raw_status, create_time,
                       receive_time, delivery_company, delivery_sn,
                       receiver_name, receiver_phone, receiver_detail_address, receiver_province AS buyer_order_note,
-                      CAST(ROUND(pay_amount*100) AS SIGNED) AS paid_cents
+                      CAST(ROUND(COALESCE(freight_amount,0)*100) AS SIGNED) AS freight_cents, CAST(ROUND(pay_amount*100) AS SIGNED) AS paid_cents
                FROM oms_order WHERE id=%s AND delete_status=0""" + member_clause,
             args,
         )
@@ -139,15 +139,29 @@ def set_order_fulfillment(member, ref, payload):
         if cursor.fetchone():
             return {"status": 409, "detail": "已有乐器行登记备货或发货，无法再修改交付方式"}
         if mode == "shipping":
+            from decimal import Decimal
+            from .shipping import calculate_freight_cents, record_shipment_event
+
+            cursor.execute("SELECT CAST(ROUND(total_amount*100) AS SIGNED) AS sub FROM oms_order WHERE id=%s", (ref,))
+            sub_row = cursor.fetchone()
+            sub_cents = int((sub_row or {}).get("sub") or 0)
+            method = payload.get("shipping_method") or "standard_express"
+            freight_cents = calculate_freight_cents(method, sub_cents)
+            carrier_pending = "大件木架专运（待发货）" if method == "pro_wooden_crate" else "顺丰防震专递（待发货）"
             cursor.execute(
                 """UPDATE oms_order
-                   SET delivery_company='防震专递（待发货）',
+                   SET delivery_company=%s,
+                       freight_amount=%s,
+                       pay_amount=total_amount+%s,
                        receiver_name=%s,
                        receiver_phone=%s,
                        receiver_detail_address=%s,
                        receiver_province=%s
                    WHERE id=%s""",
                 (
+                    carrier_pending,
+                    Decimal(freight_cents) / 100,
+                    Decimal(freight_cents) / 100,
                     payload["receiver_name"].strip(),
                     payload["receiver_phone"].strip(),
                     payload["receiver_address"].strip(),
@@ -155,6 +169,18 @@ def set_order_fulfillment(member, ref, payload):
                     ref,
                 ),
             )
+            mall.commit()
+            try:
+                record_shipment_event(
+                    int(ref),
+                    "ORDER_PLACED",
+                    f"订单已确认，配送方式：{carrier_pending.replace('（待发货）', '')}",
+                    carrier=carrier_pending,
+                    location="CC Shop",
+                )
+            except Exception:
+                pass
+            return {"ok": True, "order_ref": str(ref), "fulfillment_mode": mode, "freight_cents": freight_cents}
         else:
             cursor.execute(
                 """UPDATE oms_order
@@ -221,6 +247,21 @@ def prepare_order(seller, ref, actor, payload):
         )
         ready_at = cursor.fetchone()["ready_at"]
         mall.commit()
+        if is_shipping:
+            try:
+                from .shipping import record_shipment_event
+                desc = note_text or f"合作乐器行已完成质检打包并交寄 {carrier or '防震专递'}"
+                record_shipment_event(
+                    int(ref),
+                    "PICKED_UP" if tracking_no else "PACKED",
+                    desc,
+                    store_id=store,
+                    carrier=carrier or (order["delivery_company"] or ""),
+                    tracking_no=tracking_no or (order["delivery_sn"] or ""),
+                    location="合作乐器行发货仓",
+                )
+            except Exception:
+                pass
         return {"order_ref": str(ref), "ready_at": utc_text(ready_at)}
 
 
@@ -240,6 +281,18 @@ def confirm_receipt(member, ref):
                 (ref,),
             )
             mall.commit()
+            if row["delivery_company"] != "到店自提":
+                try:
+                    from .shipping import record_shipment_event
+                    record_shipment_event(
+                        int(ref),
+                        "DELIVERED",
+                        "买家已确认收货，开启 7 天试音售后保障",
+                        carrier=row["delivery_company"] or "",
+                        location="收货地址",
+                    )
+                except Exception:
+                    pass
         elif row["status"] != 3:
             return {"status": 409, "detail": "当前订单状态不可确认收货"}
         return {"receipt_status": "已签收" if row["delivery_company"] != "到店自提" else "已提货"}

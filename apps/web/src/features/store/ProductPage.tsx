@@ -358,14 +358,16 @@ export function ProductPage({
                 </dl>
               </Disclosure>
             )}
-            <Disclosure className="shop-info" summary="交付与调校备货说明" open>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                下单后由对应乐器行技师完成出货前琴颈/弦距/通电质检并登记备货；支持各店备齐后到店试音自提，跨店订单可在订单详情按店铺实时查看备货进度。
-              </p>
+            <Disclosure className="shop-info" summary="配送与运费说明" open>
+              <ul className="space-y-1 text-sm text-ink-muted">
+                <li>· 顺丰防震专递：满 ¥299 免运费（未满 ¥15），预计 2–3 天送达</li>
+                <li>· 大件木架专运：满 ¥5,000 免运费（未满 ¥38），含防震护角与恒湿保护</li>
+                <li>· 到店自提：免运费，合作乐器行备货完成后到店试音取货</li>
+              </ul>
             </Disclosure>
-            <Disclosure className="shop-info" summary="7 天试音与售后保障">
-              <p className="text-sm leading-relaxed text-ink-muted">
-                确认收货或提货后 7 天内，保持乐器外观无明显磕碰划痕、原装琴箱及附件齐全即可在线发起退货审核；已拆封上弦的琴弦、护理油等消耗品非质量问题不支持无理由退换。
+            <Disclosure className="shop-info" summary="售后保障">
+              <p className="text-sm text-ink-muted">
+                签收或提货后 7 天内外观及原箱附件完好支持在线退货；已拆封使用的琴弦、护理油等耗材非质量问题不支持无理由退换。
               </p>
             </Disclosure>
           </div>

@@ -349,7 +349,7 @@ export function App() {
       </Message>
     )
   ) : path === "/account" ? (
-    <Account me={me} openLogin={openLogin} contact={() => contact()} logout={logout} />
+    <Account api={api} me={me} openLogin={openLogin} contact={() => contact()} logout={logout} />
   ) : path === "/support" ? (
     <Support key={identityKey} api={api} />
   ) : path === "/returns" ? (

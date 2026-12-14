@@ -6,6 +6,7 @@ import { ErrorState, LoadingState } from "../../ui/States";
 import { StatusTag, toneForStatus } from "../../ui/StatusTag";
 import { Pagination } from "../../ui/Tabs";
 import { orderState, pickupState, type OrderInfo } from "../store/orderInfo";
+import { ShippingTimeline, type TrackingInfo } from "../store/ShippingTimeline";
 import { MerchantProductImages } from "./MerchantProductImages";
 
 type InventoryItem = {
@@ -29,6 +30,8 @@ type Order = {
   create_time: string;
   quantity: number;
   preparing: number;
+  delivery_company?: string;
+  delivery_sn?: string;
 };
 
 function InventoryRow({ item, save, addVariant, editImages, editProduct }: {
@@ -307,12 +310,16 @@ export function MerchantOrders({ api }: { api: Api }) {
     <Button variant="secondary" size="sm" onClick={load}>刷新订单</Button>
     {error ? <ErrorState message={error} retry={load} /> : !rows ? <LoadingState>正在查询订单</LoadingState> :
       rows.length ? <div className="merchant-table-wrap"><table className="merchant-table">
-        <thead><tr><th>订单编号</th><th>状态</th><th>本店商品数量</th><th>下单时间</th><th>操作</th></tr></thead>
+        <thead><tr><th>订单编号</th><th>配送方式 / 运单</th><th>状态</th><th>数量</th><th>下单时间</th><th>操作</th></tr></thead>
         <tbody>{rows.map((order) => {
           const status = order.status === 2 && order.order_sn.startsWith("SW")
             ? pickupState(order.status, !order.preparing) : orderState[order.status] || "待核对";
           return <tr key={order.order_ref}>
             <th scope="row">{order.order_sn}</th>
+            <td className="text-xs">
+              <div>{order.delivery_company || "到店自提"}</div>
+              {order.delivery_sn && <div className="tabular text-ink-muted">{order.delivery_sn}</div>}
+            </td>
             <td><StatusTag tone={toneForStatus(status)}>{status}</StatusTag></td>
             <td>{order.quantity}</td>
             <td>{dateText(order.create_time)}</td>
@@ -328,6 +335,8 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
   api: Api; refId: string; onClose: () => void; updated: () => void;
 }) {
   const [order, setOrder] = useState<OrderInfo>();
+  const [tracking, setTracking] = useState<TrackingInfo>();
+  const [trackingBusy, setTrackingBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -335,8 +344,33 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
   const path = "merchant/orders/" + refId;
 
   async function load() {
-    setOrder(await api(path));
+    const data = await api(path);
+    setOrder(data);
     setError("");
+    if (data?.fulfillment_mode === "shipping") {
+      api("shipping/orders/" + refId + "/tracking").then(setTracking).catch(() => {});
+    }
+  }
+
+  async function pushTracking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fd = new FormData(event.currentTarget);
+    setTrackingBusy(true);
+    setError("");
+    try {
+      const next = await api("shipping/merchant/orders/" + refId + "/tracking", {
+        stage: String(fd.get("stage") || "IN_TRANSIT"),
+        location: String(fd.get("location") || "").trim(),
+        description: String(fd.get("description") || "").trim(),
+      });
+      setTracking(next);
+      setNotice("物流节点已更新，买家端实时可见。");
+      event.currentTarget.reset();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setTrackingBusy(false);
+    }
   }
 
   useEffect(() => { void load().catch((err) => setError(err.message)); }, [refId]);
@@ -396,6 +430,26 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
           <p className="text-ink-muted">收货地址：{order.receiver_detail_address || "—"}</p>
           {order.buyer_order_note && <p className="text-ink-muted">买家调校备注：{order.buyer_order_note}</p>}
           {order.delivery_sn && <p className="font-medium text-ink">已登记运单：{order.delivery_company} · {order.delivery_sn}</p>}
+        </div>
+      )}
+      {order.fulfillment_mode === "shipping" && tracking && (
+        <div className="mt-3 rounded-lg border border-hairline bg-surface p-3.5 space-y-3">
+          <h3 className="text-sm font-semibold text-ink">物流轨迹</h3>
+          <ShippingTimeline tracking={tracking} />
+          {order.raw_status === 2 && order.delivery_sn && (
+            <form onSubmit={(e) => void pushTracking(e)} className="grid gap-2 border-t border-hairline-soft pt-3 sm:grid-cols-[130px_140px_1fr_auto]">
+              <select className={selectClass} name="stage" defaultValue="IN_TRANSIT">
+                <option value="IN_TRANSIT">干线运输中</option>
+                <option value="OUT_FOR_DELIVERY">同城派送中</option>
+                <option value="PACKED">质检复核</option>
+              </select>
+              <input className={inputClass} name="location" maxLength={60} placeholder="城市 / 网点" />
+              <input className={inputClass} name="description" required maxLength={200} placeholder="物流动态描述，如：已到达北京朝阳分拨中心" />
+              <Button size="sm" type="submit" disabled={trackingBusy}>
+                {trackingBusy ? "提交中…" : "更新轨迹"}
+              </Button>
+            </form>
+          )}
         </div>
       )}
       {order.can_prepare && <form className="mt-3 space-y-2.5" onSubmit={(event) => void prepare(event)}>

@@ -188,7 +188,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 24px 28px;
+  padding: 18px 24px;
 }
 .cc-banner-meta {
   font-size: 12.5px;
@@ -250,8 +250,8 @@
   border-color: #9ca3af;
 }
 .cc-banner-photo {
-  min-height: 200px;
-  max-height: 240px;
+  min-height: 150px;
+  max-height: 175px;
   background: var(--cc-stone-2);
 }
 .cc-banner-photo img {

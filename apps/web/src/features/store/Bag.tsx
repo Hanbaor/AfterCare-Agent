@@ -113,7 +113,33 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     [revision, refresh] = useState(0),
     [selected, setSelected] = useState<string[]>([]);
   const [quoteConflict, setQuoteConflict] = useState<{ lines: Line[]; checking: boolean }>();
-  const [fulfillmentMode, setFulfillmentMode] = useState<"pickup" | "shipping">("pickup");
+  type SavedAddress = {
+    id: string;
+    label: string;
+    receiver_name: string;
+    receiver_phone: string;
+    province: string;
+    city: string;
+    district: string;
+    detail: string;
+    full_address: string;
+    is_default: boolean;
+  };
+  type ShipOption = {
+    id: "standard_express" | "pro_wooden_crate" | "pickup";
+    mode: "shipping" | "pickup";
+    name: string;
+    fee_cents: number;
+    eta: string;
+    note: string;
+  };
+  const [shippingMethod, setShippingMethod] = useState<"standard_express" | "pro_wooden_crate" | "pickup">("standard_express");
+  const fulfillmentMode: "pickup" | "shipping" = shippingMethod === "pickup" ? "pickup" : "shipping";
+  const [shipOptions, setShipOptions] = useState<ShipOption[]>([]);
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddrId, setSelectedAddrId] = useState<string>("");
+  const [addingAddr, setAddingAddr] = useState(false);
+  const [savingAddr, setSavingAddr] = useState(false);
   const [shipName, setShipName] = useState("");
   const [shipPhone, setShipPhone] = useState("");
   const [shipAddress, setShipAddress] = useState("");
@@ -138,6 +164,78 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     return current && current.price_cents !== old.price_cents
       ? [{ old, current }] : [];
   });
+  useEffect(() => {
+    api("shipping/addresses")
+      .then((res: { items: SavedAddress[] }) => {
+        const list = res.items || [];
+        setAddresses(list);
+        const def = list.find((a) => a.is_default) || list[0];
+        if (def) {
+          setSelectedAddrId(def.id);
+          setShipName(def.receiver_name);
+          setShipPhone(def.receiver_phone);
+          setShipAddress(def.full_address);
+        } else {
+          setAddingAddr(true);
+        }
+      })
+      .catch(() => setAddingAddr(true));
+  }, []);
+
+  useEffect(() => {
+    api("shipping/quote?subtotal_cents=" + Math.max(0, total))
+      .then((res: { options: ShipOption[] }) => setShipOptions(res.options || []))
+      .catch(() => {});
+  }, [total]);
+
+  const activeShipOption = shipOptions.find((o) => o.id === shippingMethod);
+  const freightCents = activeShipOption
+    ? activeShipOption.fee_cents
+    : shippingMethod === "pickup"
+      ? 0
+      : shippingMethod === "pro_wooden_crate"
+        ? (total >= 500000 ? 0 : 3800)
+        : (total >= 29900 ? 0 : 1500);
+  const shipMethodLabel = activeShipOption
+    ? activeShipOption.name
+    : shippingMethod === "pickup"
+      ? "到店自提"
+      : shippingMethod === "pro_wooden_crate"
+        ? "大件乐器木架专运"
+        : "顺丰标准防震专递";
+
+  function pickAddress(addr: SavedAddress) {
+    setSelectedAddrId(addr.id);
+    setShipName(addr.receiver_name);
+    setShipPhone(addr.receiver_phone);
+    setShipAddress(addr.full_address);
+    setAddingAddr(false);
+  }
+
+  async function saveNewAddress() {
+    if (!shipName.trim() || !shipPhone.trim() || !shipAddress.trim()) {
+      setError("请完整填写收件人、电话和详细地址。");
+      return;
+    }
+    setSavingAddr(true);
+    setError("");
+    try {
+      const created: SavedAddress = await api("shipping/addresses", {
+        label: "常用",
+        receiver_name: shipName.trim(),
+        receiver_phone: shipPhone.trim(),
+        detail: shipAddress.trim(),
+        is_default: true,
+      });
+      setAddresses((prev) => [created, ...prev.map((a) => ({ ...a, is_default: false }))]);
+      pickAddress(created);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSavingAddr(false);
+    }
+  }
+
   useEffect(() => {
     let active = true;
     setError("");
@@ -185,10 +283,11 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     };
   }, [revision, direct, sku, directQuantity]);
   async function finish(receipt: { order_sn: string; order_ref?: string }) {
-    if (receipt.order_ref && (fulfillmentMode === "shipping" || shipNote.trim())) {
+    if (receipt.order_ref) {
       try {
         await api("shopping/orders/" + receipt.order_ref + "/fulfillment", {
           mode: fulfillmentMode,
+          shipping_method: shippingMethod,
           receiver_name: shipName.trim(),
           receiver_phone: shipPhone.trim(),
           receiver_address: shipAddress.trim(),
@@ -454,53 +553,105 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
             </section>
           ))}
           {review && (
-            <section className={cx(cardClass, "checkout-delivery space-y-3 p-5")}>
-              <h2 className="text-base font-semibold">选择交付与调校方式</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setFulfillmentMode("pickup")}
-                  className={cx(
-                    "rounded-lg border p-3.5 text-left transition-colors",
-                    fulfillmentMode === "pickup" ? "border-ink bg-canvas ring-1 ring-ink" : "border-hairline hover:border-ink-subtle",
-                  )}
-                >
-                  <div className="flex items-center justify-between text-sm font-semibold">
-                    <span>到店试音自提</span>
-                    <span className="text-xs font-normal text-ink-muted">免运费</span>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-muted">认证乐器行技师完成调校备货后，到店试音验货确认提货。</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFulfillmentMode("shipping")}
-                  className={cx(
-                    "rounded-lg border p-3.5 text-left transition-colors",
-                    fulfillmentMode === "shipping" ? "border-ink bg-canvas ring-1 ring-ink" : "border-hairline hover:border-ink-subtle",
-                  )}
-                >
-                  <div className="flex items-center justify-between text-sm font-semibold">
-                    <span>防震专递配送</span>
-                    <span className="text-xs font-normal text-ink-muted">原箱加固</span>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-muted">出货前技师完成调校并采用防震护角打包，登记快递运单发货。</p>
-                </button>
+            <section className={cx(cardClass, "checkout-delivery space-y-4 p-5")}>
+              <h2 className="text-base font-semibold">配送方式与收货地址</h2>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {(shipOptions.length
+                  ? shipOptions
+                  : [
+                      { id: "standard_express", mode: "shipping", name: "顺丰标准防震专递", fee_cents: total >= 29900 ? 0 : 1500, eta: "预计 2–3 天", note: "满 ¥299 免运费" },
+                      { id: "pro_wooden_crate", mode: "shipping", name: "大件乐器木架专运", fee_cents: total >= 500000 ? 0 : 3800, eta: "预计 2–4 天", note: "满 ¥5,000 免运费" },
+                      { id: "pickup", mode: "pickup", name: "合作乐器行到店自提", fee_cents: 0, eta: "备货后可取", note: "免运费" },
+                    ] as ShipOption[]
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setShippingMethod(opt.id)}
+                    className={cx(
+                      "rounded-lg border p-3 text-left transition-colors",
+                      shippingMethod === opt.id ? "border-ink bg-canvas ring-1 ring-ink" : "border-hairline hover:border-ink-subtle",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+                      <span className="truncate">{opt.name}</span>
+                      <span className="tabular shrink-0 text-xs font-medium text-ink">
+                        {opt.fee_cents === 0 ? "免运费" : money(opt.fee_cents)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-muted">{opt.eta} · {opt.note}</p>
+                  </button>
+                ))}
               </div>
+
               {fulfillmentMode === "shipping" && (
-                <div className="grid gap-3 pt-1 sm:grid-cols-2">
-                  <Field label="收件人姓名">
-                    <input className={inputClass} value={shipName} onChange={(e) => setShipName(e.target.value)} placeholder="请填写收件人" required />
-                  </Field>
-                  <Field label="联系电话">
-                    <input className={inputClass} value={shipPhone} onChange={(e) => setShipPhone(e.target.value)} placeholder="手机号码" required />
-                  </Field>
-                  <Field label="详细收货地址" className="sm:col-span-2">
-                    <input className={inputClass} value={shipAddress} onChange={(e) => setShipAddress(e.target.value)} placeholder="省 / 市 / 区 / 街道门牌号" required />
-                  </Field>
+                <div className="space-y-3 border-t border-hairline-soft pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-ink">收货地址</span>
+                    <button
+                      type="button"
+                      className="text-xs text-ink-muted hover:text-ink hover:underline"
+                      onClick={() => {
+                        setAddingAddr((v) => !v);
+                        if (!addingAddr) {
+                          setSelectedAddrId("");
+                          setShipName("");
+                          setShipPhone("");
+                          setShipAddress("");
+                        }
+                      }}
+                    >
+                      {addingAddr ? "使用已保存地址" : "+ 新增收货地址"}
+                    </button>
+                  </div>
+
+                  {!addingAddr && addresses.length > 0 && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {addresses.map((addr) => (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => pickAddress(addr)}
+                          className={cx(
+                            "rounded-lg border p-3 text-left text-xs transition-colors",
+                            selectedAddrId === addr.id ? "border-ink bg-canvas ring-1 ring-ink" : "border-hairline hover:border-ink-subtle",
+                          )}
+                        >
+                          <div className="flex items-center justify-between font-medium text-ink">
+                            <span>{addr.receiver_name} · {addr.receiver_phone}</span>
+                            <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-muted">{addr.label}</span>
+                          </div>
+                          <p className="mt-1 text-ink-muted">{addr.full_address}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {(addingAddr || addresses.length === 0) && (
+                    <div className="space-y-3 rounded-lg border border-hairline bg-canvas p-3.5">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field label="收件人">
+                          <input className={inputClass} value={shipName} onChange={(e) => setShipName(e.target.value)} placeholder="姓名" required />
+                        </Field>
+                        <Field label="手机号">
+                          <input className={inputClass} value={shipPhone} onChange={(e) => setShipPhone(e.target.value)} placeholder="联系电话" required />
+                        </Field>
+                        <Field label="收货地址" className="sm:col-span-2">
+                          <input className={inputClass} value={shipAddress} onChange={(e) => setShipAddress(e.target.value)} placeholder="省 / 市 / 区 / 街道门牌号" required />
+                        </Field>
+                      </div>
+                      <div className="flex justify-end">
+                        <Button type="button" size="sm" variant="secondary" disabled={savingAddr} onClick={() => void saveNewAddress()}>
+                          {savingAddr ? "保存中…" : "保存到地址簿"}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-              <Field label="给乐器行技师的调校备注（可选）">
-                <input className={inputClass} maxLength={32} value={shipNote} onChange={(e) => setShipNote(e.target.value)} placeholder="例如：偏好低弦距 / 发前松半音 / 周末到店试音" />
+
+              <Field label="订单备注（可选）">
+                <input className={inputClass} maxLength={32} value={shipNote} onChange={(e) => setShipNote(e.target.value)} placeholder="如：收货时间、低弦距偏好、周末到店自提" />
               </Field>
             </section>
           )}
@@ -521,16 +672,16 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
             <b className="tabular font-medium">{count} 件</b>
           </div>
           <div className={summaryRow}>
-            <span className="text-ink-muted">交付方式</span>
-            <b className="font-medium">到店自提</b>
+            <span className="text-ink-muted">配送方式</span>
+            <b className="font-medium">{shipMethodLabel}</b>
           </div>
           <div className={summaryRow}>
             <span className="text-ink-muted">运费</span>
-            <b className="tabular font-medium">¥0.00</b>
+            <b className="tabular font-medium">{freightCents === 0 ? "免运费" : money(freightCents)}</b>
           </div>
           <div className="bag-total flex items-baseline justify-between gap-3 lg:border-t lg:border-hairline-soft lg:pt-3">
             <span className="text-sm">合计</span>
-            <b className="tabular text-card font-semibold">{bag || pending ? money(total) : "—"}</b>
+            <b className="tabular text-card font-semibold">{bag || pending ? money(total + (reviewing ? freightCents : 0)) : "—"}</b>
           </div>
           <p className="text-xs text-ink-muted max-lg:hidden">
             {direct

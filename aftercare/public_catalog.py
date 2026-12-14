@@ -702,6 +702,8 @@ def seed_marketplace_activity(store_ids=None):
                     (tid, mkey, author, role, body, m_created),
                 )
 
+    from .shipping import seed_shipping_data
+    seed_shipping_data()
     return {
         "orders": len(seeded_orders),
         "returns": len(seeded_returns),

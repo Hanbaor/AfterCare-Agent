@@ -15,6 +15,7 @@ from . import actions, auth, observability, policy, service_cases, ticket_inbox
 from .shopping import router as shopping_router
 from .attachments import router as attachments_router
 from .product_images import router as product_images_router
+from .shipping import router as shipping_router
 from .storefront import router as catalog_router
 from .client import call
 from .merchants import merchant_backend, router as merchant_router
@@ -30,6 +31,7 @@ app.include_router(shopping_router)
 app.include_router(attachments_router)
 app.include_router(merchant_router)
 app.include_router(product_images_router)
+app.include_router(shipping_router)
 
 
 @app.exception_handler(BusinessError)

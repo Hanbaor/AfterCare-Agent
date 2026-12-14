@@ -89,11 +89,8 @@ function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
           )}
         </div>
         <div className="cc-card-body">
-          <span className="cc-card-brand">
-            {p.brand ? `${p.brand} · ${p.category}` : p.category}
-          </span>
+          {p.brand && <span className="cc-card-brand">{p.brand}</span>}
           <h3 className="cc-card-title">{p.name}</h3>
-          {p.summary && <p className="cc-card-spec">{p.summary}</p>}
           <strong className="cc-card-price">{money(p.price_cents)}</strong>
         </div>
       </a>
@@ -136,24 +133,21 @@ function MallHome({ contact }: { contact: Contact }) {
 
   return (
     <main className="cc-home">
-      {/* 1. Compact, practical top promo banner (products visible immediately below) */}
+      {/* 1. Compact storefront banner (zero filler copy, products right below) */}
       <section className="cc-banner-section">
         <div className="page-container">
           <div className="cc-banner-card">
             <div className="cc-banner-copy">
+              <h1>CC Shop 器乐与音频商城</h1>
               <p className="cc-banner-meta">
-                在售 {totalCount} 款乐器与音频设备 · {shops.length || 6} 家认证合作乐器行
-              </p>
-              <h1>CC Shop 器乐与专业音频商城</h1>
-              <p className="cc-banner-desc">
-                涵盖民谣/电吉他、电钢合成器、管弦电鼓及录音室监听设备。每台乐器出货前均由合作乐器行技师完成弦距与电路质检，支持防震专递或到店自提。
+                {totalCount} 款在售 · {shops.length || 6} 家合作乐器行 · 满 ¥299 顺丰专递 / 到店自提
               </p>
               <div className="cc-banner-actions">
                 <a className="cc-btn-solid" href="/categories">
-                  浏览全部商品
+                  全部商品
                 </a>
-                <a className="cc-btn-outline" href="/merchant">
-                  商家中心 / 入驻
+                <a className="cc-btn-outline" href="/orders">
+                  物流与订单
                 </a>
               </div>
             </div>
@@ -165,13 +159,6 @@ function MallHome({ contact }: { contact: Contact }) {
                 decoding="async"
               />
             </div>
-          </div>
-
-          <div className="cc-service-strip" aria-label="商城服务保障">
-            <span>✓ 出货前技师弦距与通电质检</span>
-            <span>✓ 支持防震专递配送与到店自提</span>
-            <span>✓ 7 天试音无忧退换</span>
-            <span>✓ 认证乐器行直供与在线售后协同</span>
           </div>
         </div>
       </section>
@@ -200,7 +187,6 @@ function MallHome({ contact }: { contact: Contact }) {
                       </span>
                     )}
                   </div>
-                  <p>{cat.sub}</p>
                 </div>
               </a>
             ))}
@@ -270,11 +256,10 @@ function MallHome({ contact }: { contact: Contact }) {
                 <div className="cc-shop-body">
                   <div className="flex items-center justify-between gap-2">
                     <h3>{shop.name}</h3>
-                    {shop.agent_enabled && <span className="cc-agent-pill">支持售后协同</span>}
+                    <span className="tabular text-xs text-ink-muted">{shop.product_count} 款</span>
                   </div>
-                  <p>{shop.note}</p>
                   <div className="cc-shop-foot">
-                    <span>在售 {shop.product_count} 款</span>
+                    <span>{shop.agent_enabled ? "认证直营" : "合作店铺"}</span>
                     <span className="cc-shop-enter">进入店铺 ›</span>
                   </div>
                 </div>
@@ -283,14 +268,9 @@ function MallHome({ contact }: { contact: Contact }) {
           </div>
 
           <div className="cc-shop-join-bar">
-            <div>
-              <h3>乐器行合作入驻</h3>
-              <p>
-                入驻后拥有独立店铺页与库存管理后台，支持防震发货、到店自提备货、直连工单及可选的店铺级售后辅助工具。
-              </p>
-            </div>
-            <a href="/merchant" className="cc-btn-solid shrink-0">
-              前往商家中心
+            <h3>乐器行合作入驻</h3>
+            <a href="/merchant" className="cc-btn-outline shrink-0">
+              前往商家中心 ›
             </a>
           </div>
         </div>

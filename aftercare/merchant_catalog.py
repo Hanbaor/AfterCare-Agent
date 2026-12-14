@@ -102,6 +102,8 @@ def run(owner, operation, payload):
         if operation == "orders":
             cursor.execute(
                 """SELECT CAST(o.id AS CHAR) AS order_ref,o.order_sn,o.status,o.create_time,
+                          COALESCE(o.delivery_company,'') AS delivery_company,
+                          COALESCE(o.delivery_sn,'') AS delivery_sn,
                           SUM(i.product_quantity) AS quantity,
                           MAX(mp.store_id IS NOT NULL AND ready.order_id IS NULL) AS preparing
                    FROM oms_order o JOIN oms_order_item i ON o.id=i.order_id
@@ -110,7 +112,7 @@ def run(owner, operation, payload):
                        LEFT JOIN ai_merchant_pickup ready ON ready.order_id=i.order_id AND ready.store_id=mp.store_id
                    WHERE o.delete_status=0 AND p.brand_id=%s
                      AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
-                   GROUP BY o.id,o.order_sn,o.status,o.create_time
+                   GROUP BY o.id,o.order_sn,o.status,o.create_time,o.delivery_company,o.delivery_sn
                    ORDER BY o.create_time DESC,o.id DESC LIMIT 51 OFFSET %s""",
                 (BRAND, *ownership, 50 * (payload["page"] - 1)),
             )

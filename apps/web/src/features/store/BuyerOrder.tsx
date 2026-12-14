@@ -7,9 +7,11 @@ import { ErrorState, LoadingState } from "../../ui/States";
 import { StatusTag } from "../../ui/StatusTag";
 import { MemberFrame, StatusBanner } from "../aftersales/shared";
 import { orderState, pickupState, type OrderInfo } from "./orderInfo";
+import { ShippingTimeline, type TrackingInfo } from "./ShippingTimeline";
 
 export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact; refId: string }) {
   const [order, setOrder] = useState<OrderInfo>();
+  const [tracking, setTracking] = useState<TrackingInfo>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -18,7 +20,11 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
     setError("");
     try {
       if (confirm) await api("shopping/pickup/" + refId, {});
-      setOrder(await api("shopping/orders/" + refId));
+      const nextOrder = await api("shopping/orders/" + refId);
+      setOrder(nextOrder);
+      if (nextOrder?.fulfillment_mode === "shipping") {
+        api("shipping/orders/" + refId + "/tracking").then(setTracking).catch(() => {});
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -52,6 +58,12 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
           </p>
         )}
       </StatusBanner>
+      {isShipping && tracking && (
+        <Card>
+          <h2 className="mb-3 text-base font-semibold">物流轨迹</h2>
+          <ShippingTimeline tracking={tracking} />
+        </Card>
+      )}
       {order.sections.map((section) => <Card key={section.store_id ?? "platform"} className="order-shop-card">
         <div className="order-shop-title">
           <h2>{section.store_id ? <a className={textLink} href={"/shops/" + section.store_id}>{section.store_name}</a> : section.store_name}</h2>
@@ -99,7 +111,8 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
           ...(isShipping && order.receiver_name ? [["收件信息", `${order.receiver_name} ${order.receiver_phone || ""} · ${order.receiver_detail_address || ""}`] as [string, string]] : []),
           ...(order.buyer_order_note ? [["调校备注", order.buyer_order_note] as [string, string]] : []),
           ...(order.receive_time ? [["确认收货时间", dateText(order.receive_time)] as [string, string]] : []),
-          ["订单金额", money(order.paid_cents ?? null), "tabular font-semibold"],
+          ["运费", tracking?.freight_cents ? money(tracking.freight_cents) : "免运费", "tabular"],
+          ["实付金额", money(order.paid_cents ?? null), "tabular font-semibold"],
         ]} />
       </Card>
       <div className="flex justify-end pb-4">

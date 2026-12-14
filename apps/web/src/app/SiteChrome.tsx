@@ -38,7 +38,7 @@ export function SiteHeader({
     <header className="cc-header">
       <div className="cc-util-bar">
         <div className="cc-util-inner page-container">
-          <span>发货前技师调校质检 · 7 天试音退换保障 · 认证乐器行直供</span>
+          <span>满 ¥299 顺丰包邮 · 支持到店自提</span>
           <nav className="cc-util-links" aria-label="快捷服务">
             <a href="/merchant">乐器行入驻 / 商家中心</a>
             {me?.role === "operator" && <a href="/console">平台控制台</a>}
@@ -220,61 +220,48 @@ export function FloatingHelp({
 
 export function SiteFooter() {
   return (
-    <footer className="shop-footer overflow-hidden bg-inverse pb-20 text-white md:pb-0">
-      <div className="page-container grid grid-cols-2 gap-8 pt-14 pb-8 md:grid-cols-[2.2fr_1fr_1fr_1fr]">
-        <div className="col-span-2 md:col-span-1">
-          <div className="flex items-center gap-2.5">
-            <BrandMark className="size-9 rounded-lg bg-white! text-ink!" />
-            <div>
-              <span className="block text-base font-bold tracking-tight text-white">
-                CC Shop
-              </span>
-              <span className="block text-[10px] tracking-[0.12em] text-inverse-muted">
-                MUSICAL INSTRUMENTS
-              </span>
-            </div>
-          </div>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-inverse-muted">
-            专注原声吉他、模拟合成器、电钢琴、管弦打击乐与专业录音监听设备。每一件出库乐器均由认证技师调校质检，售后全程透明可追溯。
-          </p>
+    <footer className="border-t border-hairline bg-canvas pb-20 text-ink md:pb-0">
+      <div className="page-container grid grid-cols-2 gap-6 py-8 md:grid-cols-4">
+        <div>
+          <span className="text-sm font-bold text-ink">CC Shop</span>
+          <p className="mt-2 text-xs text-ink-muted">器乐与专业音频商城</p>
         </div>
         {[
           [
-            "器乐品类",
+            "商品分类",
             [
-              ["全部乐器", "/categories"],
+              ["全部商品", "/categories"],
               ["吉他与贝斯", "/categories?category=" + encodeURIComponent("吉他与贝斯")],
               ["键盘与合成器", "/categories?category=" + encodeURIComponent("键盘与合成器")],
               ["管弦与打击乐", "/categories?category=" + encodeURIComponent("管弦与打击乐")],
               ["音频与效果器", "/categories?category=" + encodeURIComponent("音频与效果器")],
-              ["琴弦与配件", "/categories?category=" + encodeURIComponent("琴弦与配件")],
             ],
           ],
           [
-            "售后与保障",
+            "订单与配送",
             [
               ["我的订单", "/orders"],
-              ["退款 / 售后办理", "/returns"],
-              ["器乐售后政策", "/policy"],
-              ["人工技师工单", "/support"],
+              ["收货地址簿", "/account"],
+              ["退货与售后", "/returns"],
+              ["售后政策", "/policy"],
             ],
           ],
           [
-            "合作与账户",
+            "合作与支持",
             [
-              ["乐器行商家入驻", "/merchant"],
-              ["我的购物袋", "/bag"],
-              ["会员账户", "/account"],
+              ["商家中心 / 入驻", "/merchant"],
+              ["购物车", "/bag"],
+              ["服务工单", "/support"],
             ],
           ],
         ].map(([title, links]) => (
-          <nav key={title as string} aria-label={title as string} className="text-sm">
-            <b className="font-semibold text-white">{title as string}</b>
+          <nav key={title as string} aria-label={title as string} className="text-xs">
+            <b className="font-semibold text-ink">{title as string}</b>
             {(links as string[][]).map(([label, href]) => (
               <a
                 key={href}
                 href={href}
-                className="mt-2.5 block text-inverse-muted transition-colors hover:text-white"
+                className="mt-2 block text-ink-muted hover:text-ink"
               >
                 {label}
               </a>
@@ -282,9 +269,9 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="page-container flex flex-wrap items-center justify-between gap-2 border-t border-white/10 py-5 text-xs text-inverse-muted">
-        <span>© 2026 CC Shop · 器乐与音频选物平台</span>
-        <span>aftercare.ccatelier.top · 认证乐器行直供与智能售后</span>
+      <div className="page-container flex flex-wrap items-center justify-between gap-2 border-t border-hairline-soft py-4 text-xs text-ink-subtle">
+        <span>© 2026 CC Shop</span>
+        <span>aftercare.ccatelier.top</span>
       </div>
     </footer>
   );
