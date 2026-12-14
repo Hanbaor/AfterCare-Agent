@@ -83,7 +83,7 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
               {line.product_id
                 ? <a className={textLink} href={"/products/" + line.product_id}>{line.title}</a>
                 : <strong>{line.title}</strong>}
-              <small>{line.variant_label} · 共 {line.quantity} 件</small>
+              <small>{line.variant_label} · <span className="whitespace-nowrap">共 {line.quantity} 件</span></small>
             </div>
             <b className="tabular">{money(line.amount_cents)}</b>
             <div className="order-item-actions flex flex-wrap justify-end gap-2">

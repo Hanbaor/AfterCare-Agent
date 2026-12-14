@@ -232,8 +232,15 @@ def orders(
     for row in result["items"]:
         row["create_time"] = utc_text(row.get("create_time"))
         status = row["raw_status"]
+        prep = preparation.get(row["order_ref"], {})
+        is_ship = prep.get("fulfillment_mode") == "shipping"
+        row["fulfillment_mode"] = "shipping" if is_ship else "pickup"
         row["status"] = (
-            ("备货中" if not preparation.get(row["order_ref"], {}).get("pickup_ready", True) else "待自提")
+            (
+                ("已发货 · 待签收" if prep.get("pickup_ready", True) else "待发货")
+                if is_ship
+                else ("待自提" if prep.get("pickup_ready", True) else "备货中")
+            )
             if status == 2 and row["order_sn"].startswith("SW")
             else (
                 states[status]
@@ -273,6 +280,7 @@ def cart_event(event: int, s=Depends(shopper)):
 
 class FulfillmentUpdate(StrictModel):
     mode: Literal["pickup", "shipping"]
+    shipping_method: Literal["pickup", "standard_express", "pro_wooden_crate"] = "standard_express"
     receiver_name: str = Field(default="", max_length=64)
     receiver_phone: str = Field(default="", max_length=32)
     receiver_address: str = Field(default="", max_length=240)

@@ -113,6 +113,8 @@
 }
 .cc-icon-link {
   display: inline-flex;
+  white-space: nowrap;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
   height: 36px;
@@ -1315,5 +1317,131 @@
   }
   .cc-banner-photo {
     max-height: 180px;
+  }
+}
+
+
+/* ==================== MOBILE RESPONSIVENESS POLISH ==================== */
+html, body {
+  overflow-x: clip;
+}
+.cc-mobile-filter-btn,
+.cc-mobile-filter-done {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .cc-filter-sidebar {
+    display: none;
+    max-height: none;
+    overflow: visible;
+    border: 1px solid var(--cc-line);
+    border-radius: 8px;
+    padding: 14px;
+    background: var(--cc-paper);
+  }
+  .cc-filter-sidebar.cc-filter-open {
+    display: flex;
+  }
+  .cc-mobile-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding-inline: 12px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    background: var(--cc-paper);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cc-ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cc-mobile-filter-done {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .cc-hide-mobile {
+    display: none !important;
+  }
+  .cc-header-actions {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .cc-brand-name {
+    font-size: 1.05rem;
+  }
+  .cc-brand-sub {
+    font-size: 10px;
+  }
+  .cc-banner-section {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .cc-banner-copy {
+    padding: 16px;
+  }
+  .cc-banner-photo {
+    max-height: 145px;
+    min-height: 120px;
+  }
+  /* Horizontal scroll strip for 5 categories on mobile (no 5th-tile orphan!) */
+  .cc-cat-grid {
+    display: flex !important;
+    overflow-x: auto;
+    gap: 10px;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cc-cat-tile {
+    flex: 0 0 152px;
+    scroll-snap-align: start;
+  }
+  .cc-cat-meta {
+    padding: 8px 10px;
+  }
+  .cc-cat-meta h3 {
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .cc-card-body {
+    padding: 10px 10px 8px;
+  }
+  .cc-card-title {
+    font-size: 13px;
+  }
+  .cc-card-price {
+    font-size: 14.5px;
+  }
+  .cc-card-foot {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+  .cc-shop-body {
+    padding: 10px;
+  }
+  .cc-shop-card h3 {
+    font-size: 13px;
+  }
+  .cc-catalog-toolbar {
+    gap: 10px;
+  }
+  .cc-toolbar-right {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+  .cc-compact-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+  }
+  .cc-compact-select {
+    width: 112px;
+    flex-shrink: 0;
   }
 }

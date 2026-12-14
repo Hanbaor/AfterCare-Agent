@@ -117,7 +117,8 @@ export function Art({
         if (src && failed !== src) setFailed(src);
       }}
       className={cx(
-        "product-art aspect-square w-full bg-[#f5f3ee] object-cover",
+        "product-art aspect-square shrink-0 bg-[#f5f5f5] object-cover",
+        !/\b(size-|w-)/.test(className ?? "") && "w-full",
         rounded,
         className,
       )}

@@ -212,7 +212,7 @@ function OrderList({ api, contact, shop }: OrdersProps) {
                 >
                   联系订单客服
                 </Button>
-                {o.order_sn.startsWith("SW") && o.status === "待自提" && (
+                {o.order_sn.startsWith("SW") && (o.status === "待自提" || o.status === "已发货 · 待签收") && (
                   <Button
                     size="sm"
                     disabled={!!working}
@@ -228,7 +228,7 @@ function OrderList({ api, contact, shop }: OrdersProps) {
                       }
                     }}
                   >
-                    {working === o.order_ref ? "正在确认…" : "确认提货"}
+                    {working === o.order_ref ? "正在确认…" : o.status === "已发货 · 待签收" ? "确认收货" : "确认提货"}
                   </Button>
                 )}
               </div>

@@ -83,7 +83,7 @@ export function SearchBox() {
         type="search"
         name="q"
         autoComplete="off"
-        placeholder="搜索吉他、电钢琴、合成器、声卡、监听耳机…"
+        placeholder="搜索品牌、型号、乐器…"
         value={text}
         onFocus={() => setOpen(true)}
         onChange={(event) => {
@@ -109,7 +109,7 @@ export function SearchBox() {
         {busy ? <Spinner className="size-3.5" /> : <Icon name="search" className="size-4" />}
       </button>
       {show && (
-        <div className="absolute inset-x-0 top-11 z-50 min-w-72 animate-drop overflow-hidden rounded-xl border border-hairline-soft bg-surface shadow-overlay max-md:-right-16">
+        <div className="absolute inset-x-0 top-11 z-50 min-w-72 animate-drop overflow-hidden rounded-xl border border-hairline-soft bg-surface shadow-overlay max-md:inset-x-0">
           {!hits.length && !busy && (
             <p className="px-4 py-5 text-center text-sm text-ink-muted">没有找到「{text.trim()}」</p>
           )}

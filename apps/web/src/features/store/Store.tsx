@@ -182,7 +182,7 @@ function MallHome({ contact }: { contact: Contact }) {
                   <div className="flex items-baseline justify-between gap-2">
                     <h3>{cat.name}</h3>
                     {catCounts[cat.name] != null && (
-                      <span className="tabular text-xs text-ink-muted">
+                      <span className="tabular shrink-0 whitespace-nowrap text-xs text-ink-muted">
                         {catCounts[cat.name]} 款
                       </span>
                     )}
@@ -256,7 +256,7 @@ function MallHome({ contact }: { contact: Contact }) {
                 <div className="cc-shop-body">
                   <div className="flex items-center justify-between gap-2">
                     <h3>{shop.name}</h3>
-                    <span className="tabular text-xs text-ink-muted">{shop.product_count} 款</span>
+                    <span className="tabular shrink-0 whitespace-nowrap text-xs text-ink-muted">{shop.product_count} 款</span>
                   </div>
                   <div className="cc-shop-foot">
                     <span>{shop.agent_enabled ? "认证直营" : "合作店铺"}</span>
@@ -314,6 +314,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(query);
   const [showAllBrands, setShowAllBrands] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const { data: shopsData } = useCatalog<{ items: ShopSummary[] }>("/shops");
   const allShops = shopsData?.items || [];
@@ -414,7 +415,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
       )}
 
       <div className="cc-catalog-layout">
-        <aside className="cc-filter-sidebar" aria-label="商品筛选条件">
+        <aside className={"cc-filter-sidebar" + (mobileFiltersOpen ? " cc-filter-open" : "")} aria-label="商品筛选条件">
           <div className="cc-filter-group">
             <h3>商品分类</h3>
             <div className="cc-filter-list">
@@ -551,13 +552,16 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
               />
               仅看现货
             </label>
-            {hasFilters && (
-              <div className="mt-4">
+            <div className="mt-4 flex flex-col gap-2">
+              {hasFilters && (
                 <Button variant="secondary" size="sm" className="w-full" onClick={resetFilters}>
                   重置筛选
                 </Button>
-              </div>
-            )}
+              )}
+              <Button size="sm" className="cc-mobile-filter-done w-full" onClick={() => setMobileFiltersOpen(false)}>
+                查看 {result?.total ?? ""} 款商品
+              </Button>
+            </div>
           </div>
         </aside>
 
@@ -605,6 +609,15 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
               )}
             </div>
             <div className="cc-toolbar-right">
+              <button
+                type="button"
+                className="cc-mobile-filter-btn"
+                aria-expanded={mobileFiltersOpen}
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+              >
+                {mobileFiltersOpen ? "收起筛选" : "筛选"}
+                {hasFilters ? " · 已选" : ""}
+              </button>
               <input
                 type="search"
                 aria-label="在结果中搜索"

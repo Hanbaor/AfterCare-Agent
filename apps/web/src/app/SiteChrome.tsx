@@ -74,7 +74,7 @@ export function SiteHeader({
 
         <div className="cc-header-actions">
           {!inMerchantCenter && buyer && (
-            <a href="/orders" className="cc-icon-link hidden md:inline-flex">
+            <a href="/orders" className="cc-icon-link cc-hide-mobile">
               <Icon name="orders" className="size-4" />
               <span>订单</span>
             </a>
@@ -89,7 +89,7 @@ export function SiteHeader({
                       ? "/console"
                       : "/account"
                 }
-                className="cc-icon-link hidden max-w-32 sm:inline-flex"
+                className="cc-icon-link cc-hide-mobile max-w-32"
               >
                 <Icon name="user" className="size-4 shrink-0" />
                 <span className="truncate">
@@ -208,12 +208,13 @@ export function FloatingHelp({
     <button
       onClick={onClick}
       className={cx(
-        "floating-help fixed right-4 bottom-20 z-30 h-11 items-center gap-2 rounded-full bg-ink pr-4 pl-2 text-xs font-semibold text-white shadow-overlay ring-1 ring-white/15 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover md:right-6 md:bottom-6",
+        "floating-help fixed right-3 bottom-20 z-30 h-11 w-11 items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold text-white shadow-overlay ring-1 ring-white/15 md:right-6 md:bottom-6 md:w-auto md:pr-4 md:pl-2",
         hiddenOnSmall ? "hidden lg:flex" : "flex",
       )}
+      aria-label="乐器客服"
     >
       <AgentMark />
-      乐器客服
+      <span className="hidden md:inline">乐器客服</span>
     </button>
   );
 }
