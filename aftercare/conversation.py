@@ -3,6 +3,19 @@
 import re
 
 FAMILIES = (
+    "电吉他",
+    "民谣吉他",
+    "古典吉他",
+    "电贝斯",
+    "数码钢琴",
+    "舞台电钢",
+    "编曲键盘",
+    "MIDI键盘",
+    "电子鼓",
+    "监听耳机",
+    "录音接口",
+    "电容麦",
+    "动圈麦",
     "吉他",
     "贝斯",
     "电钢琴",
@@ -179,8 +192,11 @@ def shopping_request(text, previous=None):
             candidate = candidate[:-1]
 
         candidate = re.sub(
-            r"^(?:一?个|一?款|一?件|一副|一把|一些|点儿?|些)", "", candidate
+            r"^(?:一?个|一?款|一?件|一副|一把|一台|一套|一根|一些|点儿?|些|的)+", "", candidate
         )
+        candidate = re.sub(
+            r"(?:现货|有货|在售|入门级?|新手|进阶|专业级?|高性价比|性价比|便宜点?|好用的?|经典的?|的)", "", candidate
+        ).strip()
         candidate = re.sub(
             r"(?:送人|送朋友|给朋友|给爸妈|给家人|自己用).*$", "", candidate
         ).strip()
