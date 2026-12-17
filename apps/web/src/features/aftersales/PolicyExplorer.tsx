@@ -53,9 +53,9 @@ const PRESETS = [
 
 const CATEGORY_LABELS: Record<string, string> = {
   "*": "全品类通用",
-  digital: "数码配件",
-  daily: "日常随行",
-  home: "居家用品",
+  digital: "音频与效果器",
+  daily: "吉他、贝斯与配件",
+  home: "键盘、管弦与打击乐",
 };
 
 function ScoreBar({
@@ -179,13 +179,13 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
               全品类范围
             </option>
             <option value="digital" className="text-ink">
-              数码配件
+              音频与效果器
             </option>
             <option value="daily" className="text-ink">
-              日常随行
+              吉他、贝斯与配件
             </option>
             <option value="home" className="text-ink">
-              居家用品
+              键盘、管弦与打击乐
             </option>
           </select>
           <Button
@@ -220,6 +220,7 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
               </button>
             ))}
           </div>
+          {defaultShop === "reference" && (
           <div className={cx(pillGroup, "bg-white/10")} role="group" aria-label="选择商店规则">
             {[
               ["mall", "CC Shop"],
@@ -241,6 +242,7 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
               </button>
             ))}
           </div>
+          )}
         </div>
       </section>
 

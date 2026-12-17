@@ -2,7 +2,7 @@ import { Icon, AgentMark } from "../../ui/Icon";
 import type { Enquiry } from "../../lib/types";
 
 const tile =
-  "flex flex-col items-start gap-2 rounded-xl border border-hairline-soft bg-surface p-3.5 text-sm font-medium shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-hairline hover:shadow-card-hover disabled:opacity-40";
+  "flex flex-col items-start gap-2 rounded-xl border border-hairline-soft bg-surface p-3.5 text-sm font-medium shadow-card transition-all duration-150 hover:border-hairline hover:shadow-card-hover disabled:opacity-40";
 
 export function ChatWelcome({
   ctx,
@@ -18,7 +18,7 @@ export function ChatWelcome({
   onSend: (text: string) => void;
 }) {
   return (
-    <div className="welcome-care mx-auto max-w-lg animate-rise py-4">
+    <div className="welcome-care mx-auto max-w-lg py-4">
       <AgentMark className="size-10 [&_svg]:size-5" />
       <h3 className="mt-3 text-headline">
         {ctx?.item ? "这件商品怎么了？" : "你好，有什么可以帮你？"}
@@ -34,7 +34,7 @@ export function ChatWelcome({
         <button
           className={tile}
           disabled={busy}
-          onClick={() => onPrefill("我想买点东西，有什么推荐？")}
+          onClick={() => onPrefill("帮我推荐 6000 元以内现货吉他或录音接口")}
         >
           <Icon name="cart" />
           商品选购
@@ -74,7 +74,7 @@ export function ChatWelcome({
         <b className="block border-b border-hairline-soft bg-canvas/50 px-4 py-3 text-sm font-medium">
           猜你想问
         </b>
-        {["退货需要满足什么条件？", "商品有质量问题怎么办？", "可以换货或维修吗？"].map((text) => (
+        {["退货需要满足什么条件？", "从上海静安寺去木鸣吉他工坊自提怎么走？", "配送运费怎么算？支持到店自提吗？"].map((text) => (
           <button
             key={text}
             onClick={() => onPrefill(text)}

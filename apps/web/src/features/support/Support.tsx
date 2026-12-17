@@ -312,7 +312,7 @@ export function Support({
           </div>
           <header className="support-hero mb-6">
             <span className="support-eyebrow text-sm font-medium text-ink-muted">
-              拾物 · 客户服务
+              CC Shop · 客户服务
             </span>
             <h1 className="mt-1 text-headline md:text-title">我的客服</h1>
             <p className="mt-1.5 text-sm text-ink-muted">

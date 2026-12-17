@@ -348,6 +348,76 @@ export function ChatFeed({
           </Disclosure>
         </div>
       );
+    if (e.body.name === "plan_pickup_route" && d?.ok) {
+      const navUrl = typeof d.amap_nav_url === "string" && d.amap_nav_url.startsWith("https://uri.amap.com/") ? d.amap_nav_url : "";
+      const modeCn = d.mode === "transit" ? "公交/地铁" : d.mode === "walking" ? "步行" : "驾车";
+      return (
+        <div key={e.id} className={evidenceBox}>
+          <div className="rounded-lg border border-hairline bg-surface p-3.5 text-sm space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="font-semibold text-ink">{d.store_name || "自提门店"} · {modeCn}路线</strong>
+              <span className="tabular text-xs font-medium text-ink">
+                约 {d.distance_km} km · {d.duration_min} 分钟
+                {d.cost_yuan != null ? ` · ¥${d.cost_yuan}` : ""}
+              </span>
+            </div>
+            <p className="text-xs text-ink-2">{d.summary}</p>
+            <p className="text-xs text-ink-muted">门店地址：{d.destination}（营业 {d.store_hours}）</p>
+            {navUrl && (
+              <div className="pt-1">
+                <a href={navUrl} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
+                  打开高德地图导航 ↗
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+    if (e.body.name === "list_pickup_stores" && Array.isArray(d?.stores) && d.stores.length > 0) {
+      return (
+        <div key={e.id} className={evidenceBox}>
+          <div className="space-y-2 rounded-lg border border-hairline bg-surface p-3.5 text-xs">
+            <b className="block text-sm font-semibold text-ink">CC Shop 线下自提门店（{d.stores.length} 家）</b>
+            {d.stores.map((st: Row) => {
+              const navUrl = typeof st.amap_nav_url === "string" && st.amap_nav_url.startsWith("https://uri.amap.com/") ? st.amap_nav_url : "";
+              return (
+                <div key={st.owner || st.name} className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline-soft pt-2 first:border-t-0 first:pt-0">
+                  <div className="min-w-0">
+                    <b className="text-ink">{st.name}</b>
+                    <span className="ml-1.5 text-ink-muted">{st.address}（{st.hours}）</span>
+                  </div>
+                  {navUrl && (
+                    <a href={navUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm", "shrink-0")}>
+                      高德导航 ↗
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+    if (e.body.name === "check_delivery_eta_and_weather" && d?.ok) {
+      const w = d.weather || {};
+      return (
+        <div key={e.id} className={evidenceBox}>
+          <div className="rounded-lg border border-hairline bg-surface p-3.5 text-xs space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <strong className="font-semibold text-ink">{d.origin_city} → {d.destination_city || "收货地"}</strong>
+              <span className="tabular font-medium text-ink">约 {d.distance_km} km · {d.eta_text}</span>
+            </div>
+            {w.weather && (
+              <p className="text-ink-2">
+                实时天气：{w.city || ""} {w.weather} {w.temperature_c}°C{w.humidity_pct != null ? ` · 湿度 ${w.humidity_pct}%` : ""}
+              </p>
+            )}
+            {w.care_tip && <p className="text-ink-muted">{w.care_tip}</p>}
+          </div>
+        </div>
+      );
+    }
     return null;
   };
 

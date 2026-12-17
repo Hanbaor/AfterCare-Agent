@@ -73,7 +73,7 @@ export function Modal({
         {drawer ? <AgentMark className="size-9" /> : <BrandMark />}
         <div className="min-w-0 flex-1">
           <b className="block truncate text-base font-semibold">
-            {drawer && name === "在线客服" ? "拾物在线客服" : name}
+            {drawer && name === "在线客服" ? "CC Shop 乐器客服" : name}
           </b>
           <small className="block truncate text-xs text-ink-muted">
             {drawer ? "智能客服 · 商品咨询、订单与售后" : "CC Shop 会员"}

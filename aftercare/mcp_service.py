@@ -485,12 +485,14 @@ def list_pickup_stores(keyword: Annotated[str, Field(max_length=60)] = "") -> Re
     from .amap import STORE_LOCATIONS, store_location_info
 
     q = keyword.strip()
-    stores = []
-    for owner in STORE_LOCATIONS:
-        info = store_location_info(owner)
-        if not q or q in info["name"] or q in info["city"] or q in info["address"]:
-            stores.append(info)
-    return {"stores": stores, "count": len(stores)}
+    all_stores = [store_location_info(owner) for owner in STORE_LOCATIONS]
+    stores = [
+        info for info in all_stores
+        if not q or q in info["name"] or q in info["city"] or q in info["address"]
+    ]
+    if not stores:
+        stores = all_stores
+    return {"stores": stores, "count": len(stores), "note": "CC Shop 全部 6 家认证合作乐器行均支持到店试音自提"}
 
 
 @tool(read=True)

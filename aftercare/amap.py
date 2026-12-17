@@ -75,6 +75,17 @@ STORE_LOCATIONS: dict[str, dict[str, Any]] = {
 DEFAULT_STORE_LOC = STORE_LOCATIONS["cc_guitar_atelier"]
 
 
+PLACEHOLDER_ADDRS = {
+    "用户", "买家", "顾客", "收货地", "收货地址", "目的地", "起点", "出发地",
+    "本地", "全国", "未知", "默认", "地址", "城市", "user", "destination", "origin",
+}
+
+
+def _is_placeholder_addr(text: str) -> bool:
+    t = (text or "").strip().lower()
+    return len(t) < 2 or t in PLACEHOLDER_ADDRS or t.endswith("用户") or t in {"我的位置", "当前位置"}
+
+
 def amap_key() -> str:
     return (os.getenv("AMAP_API_KEY") or "").strip()
 
@@ -269,6 +280,8 @@ def plan_route(
     mode: str = "driving",
 ) -> dict[str, Any]:
     origin_text = (origin_text or "").strip()
+    if _is_placeholder_addr(origin_text):
+        return {"ok": False, "error": "请先提供具体的出发城市或地标地址（如上海静安寺），我再为你规划高德路线。", "store": dest_info, "amap_nav_url": build_nav_url(dest_info["location"], dest_info["name"], mode=mode)}
     dest_loc = dest_info["location"]
     dest_name = dest_info["name"]
     dest_city = dest_info.get("city") or "上海市"
@@ -388,6 +401,8 @@ def plan_route(
 
 def estimate_delivery_eta(destination_address: str, store_info: dict[str, Any] | None = None) -> dict[str, Any]:
     store = store_info or DEFAULT_STORE_LOC
+    if _is_placeholder_addr(destination_address):
+        return {"ok": False, "error": "请先提供具体的收货城市或地址（如北京市朝阳区），我再为你测算高德距离、时效与当地湿度。"}
     geo = geocode_address(destination_address)
     if not geo or not geo.get("location"):
         return {

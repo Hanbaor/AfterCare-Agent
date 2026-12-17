@@ -204,7 +204,7 @@ async def decide(ctx, st):
             st.get("topic") == "shopping" or shopping_request(st["goal"]) is not None
         )
         and re.search(
-            r"推荐|DPI|传感器|回报率|RGB|游戏鼠标|轻量|[¥￥]|Hz|FPS",
+            r"推荐|全单|单板|重锤|合成器|声卡|监听|效果器|[¥￥]",
             msg.get("content") or "",
             re.IGNORECASE,
         )

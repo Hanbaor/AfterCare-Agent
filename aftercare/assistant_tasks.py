@@ -142,7 +142,7 @@ async def handoff(job, st, s, selected, read_tool):
             fresh["list_after_sales"] = await read_tool(
                 "list_after_sales", return_scope
             )
-    elif "购物车" in text:
+    elif "购物车" in text and not re.search(r"运费|包邮|怎么|为什么|政策|规则|合并|能.*吗", text):
         fresh["get_cart"] = await read_tool("get_cart", {})
     elif wants_tracking(text):
         fresh["list_after_sales"] = await read_tool("list_after_sales", {})
@@ -285,7 +285,10 @@ async def handle(job, st, s, selected, read_tool):
     elif (
         re.search(r"对比|比较|区别|差异", text)
         and (items or ids)
-        and not re.search(r"订单.*(?:对比|比较|区别)", text)
+        and not re.search(
+            r"订单|政策|条款|商家|店铺|运费|配送|顺丰|木架|自提|快递|退货|售后|方式|路线|地铁|驾车",
+            text,
+        )
     ):
         if len(ids) < 2:
             return {
@@ -321,10 +324,10 @@ async def handle(job, st, s, selected, read_tool):
             },
             "shopping",
         )
-    elif "购物车" in text:
+    elif "购物车" in text and not re.search(r"运费|包邮|怎么|为什么|政策|规则|合并|能.*吗", text):
         name, args, topic = "get_cart", {}, "cart"
     elif re.search(r"物流|发货|配送|自提|订单状态|订单.*到哪", text) and not re.search(
-        r"催单|催发货|催配送|投诉|路线|导航|高德|怎么走|地铁|公交|驾车|开车|步行|门店|地址|在哪|营业时间|距离|天气|湿度|(?:退货|退款|售后|申请).{0,12}(?:期限|时效|时间内|资格|窗口)",
+        r"催单|催发货|催配送|投诉|运费|包邮|怎么发|多久发|几天到|调校|调琴|支持.{0,4}(?:自提|配送)|可以(?:自提|配送)|政策|规则|区别|路线|导航|高德|怎么走|地铁|公交|驾车|开车|步行|门店|地址|在哪|营业时间|距离|天气|湿度|(?:退货|退款|售后|申请).{0,12}(?:期限|时效|时间内|资格|窗口)",
         text,
     ):
         order = re.search(r"订单\s*([A-Za-z0-9-]{5,64})", text)
@@ -338,7 +341,7 @@ async def handle(job, st, s, selected, read_tool):
             with db() as c:
                 emit(c, s, "service_entry", {"kind": "order_status"}, job["chat"])
             return {
-                "reply": "请先点“选择订单”，选中需要查询的商品。我会核对该订单的状态；没有快递接口时不会编造轨迹。",
+                "reply": "请先点「选择订单」，选中需要核对的商品，我来帮你查看最新发货、自提备货或物流状态。",
                 "observed": {"search_orders": result},
                 "evidence": {**st.get("evidence", {}), "search_orders": result},
                 "item_handled": True,

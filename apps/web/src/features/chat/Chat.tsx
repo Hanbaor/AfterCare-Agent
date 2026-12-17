@@ -539,7 +539,7 @@ export function Chat({
         <div className="chat-controls flex shrink-0 items-center gap-1 border-b border-hairline-soft bg-surface px-3 py-1.5 md:px-4">
           <span className="presence mr-auto flex items-center gap-1.5 text-xs text-ink-muted">
             <i className="size-1.5 rounded-full bg-success" />
-            拾物智能客服
+            CC Shop 智能客服
           </span>
           <button
             className={toolbarButton}

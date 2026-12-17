@@ -46,6 +46,8 @@ def grounded_reply(text, evidence, item_question=""):
         "append_service_message",
     ):
         if evidence.get(name):
+            if name == "get_cart" and re.search(r"运费|包邮|配送|顺丰|木架|自提", text):
+                continue
             return assistance_reply(name, evidence[name])
     route = data("plan_pickup_route")
     if route:
@@ -62,7 +64,7 @@ def grounded_reply(text, evidence, item_question=""):
             f"- 营业时间：{route.get('store_hours')}\n"
             f"- 距离与耗时：约 {route.get('distance_km')} 公里，预计 {route.get('duration_min')} 分钟{cost_part}\n"
             f"- 推荐路线：{route.get('summary')}\n"
-            f"- 一键高德导航：{route.get('amap_nav_url')}"
+            "- 请直接点击下方卡片中的「打开高德地图导航 ↗」开启导航。"
         )
     eta = data("check_delivery_eta_and_weather")
     if eta:
@@ -85,7 +87,7 @@ def grounded_reply(text, evidence, item_question=""):
     stores_res = data("list_pickup_stores")
     if stores_res and stores_res.get("stores"):
         lines = [
-            f"- {s['name']}（{s['city']}）：{s['address']} · 营业 {s['hours']} · 导航：{s['amap_nav_url']}"
+            f"- {s['name']}（{s['city']}）：{s['address']} · 营业 {s['hours']}"
             for s in stores_res["stores"]
         ]
         return "CC Shop 合作乐器行线下自提门店：\n" + "\n".join(lines)
