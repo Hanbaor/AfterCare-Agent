@@ -15,6 +15,8 @@ from . import actions, auth, observability, policy, service_cases, ticket_inbox
 from .shopping import router as shopping_router
 from .attachments import router as attachments_router
 from .product_images import router as product_images_router
+from .rate_limit import enforce_rate_limit
+from .reviews import router as reviews_router
 from .shipping import router as shipping_router
 from .storefront import router as catalog_router
 from .client import call
@@ -32,6 +34,7 @@ app.include_router(attachments_router)
 app.include_router(merchant_router)
 app.include_router(product_images_router)
 app.include_router(shipping_router)
+app.include_router(reviews_router)
 
 
 @app.exception_handler(BusinessError)
@@ -75,6 +78,7 @@ def default_shop():
 
 @app.post("/api/login")
 def login(data: Login, request: Request, response: Response):
+    enforce_rate_limit(request, "auth_login", 20, detail="登录尝试过于频繁，请 1 分钟后再试", exempt_direct_local=True)
     auth.set_session_cookie(
         response,
         auth.login(
@@ -675,6 +679,9 @@ def update_ticket(ref: UUID, d: TicketUpdate, u=Depends(operator)):
 dist = ROOT / "apps/web/dist"
 app.mount(
     "/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets"
+)
+app.mount(
+    "/samples", StaticFiles(directory=dist / "samples", check_dir=False), name="samples"
 )
 
 

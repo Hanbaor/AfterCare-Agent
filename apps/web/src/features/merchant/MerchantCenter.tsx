@@ -7,6 +7,7 @@ import { MerchantInventory, MerchantOrders } from "./MerchantOperations";
 import { MerchantCopilot } from "./MerchantCopilot";
 import { MerchantReturns } from "./MerchantReturns";
 import { MerchantTickets } from "./MerchantTickets";
+import { AddressSuggestInput } from "../store/AddressSuggestInput";
 
 const features = [
   ["catalog_read", "查询商品", "读取本店乐器、规格、参数和库存"],
@@ -64,6 +65,11 @@ type Shop = {
   agent_enabled: boolean;
   permissions: string[];
   version: number;
+  pickup_address?: string;
+  pickup_city?: string;
+  pickup_location?: string;
+  pickup_hours?: string;
+  pickup_phone?: string;
 };
 
 type OverviewStats = {
@@ -304,20 +310,7 @@ function Workspace({ api }: { api: Api }) {
         ) : tab === "returns" ? (
           <MerchantReturns api={api} />
         ) : tab === "profile" ? (
-          <form
-            className="merchant-panel"
-            key={shop.version}
-            onSubmit={(event) => {
-              event.preventDefault();
-              const values = Object.fromEntries(new FormData(event.currentTarget));
-              void save("merchant/profile", { ...values, version: shop.version }, "店铺资料已更新");
-            }}
-          >
-            <h1>店铺资料</h1>
-            <Field label="店铺名称"><input className={inputClass} name="name" required minLength={2} maxLength={64} defaultValue={shop.name} /></Field>
-            <Field label="联系邮箱"><input className={inputClass} name="contact_email" required type="email" defaultValue={shop.contact_email} /></Field>
-            <Button type="submit" disabled={busy}>保存店铺资料</Button>
-          </form>
+          <MerchantProfileForm shop={shop} busy={busy} save={save} />
         ) : tab === "actions" ? (
           <>
             <section className="merchant-panel">
@@ -485,5 +478,78 @@ export function MerchantCenter({ me, api, login, logout }: { me: Me | null; api:
         <Registration login={login} />
       )}
     </main>
+  );
+}
+
+function MerchantProfileForm({
+  shop,
+  busy,
+  save,
+}: {
+  shop: Shop;
+  busy: boolean;
+  save: (path: string, body: object, message: string) => Promise<void>;
+}) {
+  const [pickupAddr, setPickupAddr] = useState(shop.pickup_address || "");
+  useEffect(() => {
+    setPickupAddr(shop.pickup_address || "");
+  }, [shop.version, shop.pickup_address]);
+
+  return (
+    <form
+      className="merchant-panel space-y-4"
+      key={shop.version}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const fd = new FormData(event.currentTarget);
+        void save(
+          "merchant/profile",
+          {
+            name: String(fd.get("name") || "").trim(),
+            contact_email: String(fd.get("contact_email") || "").trim(),
+            pickup_address: pickupAddr.trim(),
+            pickup_hours: String(fd.get("pickup_hours") || "").trim(),
+            pickup_phone: String(fd.get("pickup_phone") || "").trim(),
+            version: shop.version,
+          },
+          "店铺资料与线下自提地址已保存",
+        );
+      }}
+    >
+      <h1>店铺资料与线下自提门店</h1>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="店铺名称">
+          <input className={inputClass} name="name" required minLength={2} maxLength={64} defaultValue={shop.name} />
+        </Field>
+        <Field label="联系邮箱">
+          <input className={inputClass} name="contact_email" required type="email" defaultValue={shop.contact_email} />
+        </Field>
+      </div>
+      <div className="space-y-3 border-t border-hairline-soft pt-4">
+        <h2 className="text-sm font-semibold text-ink">线下自提门店设置（自动对接高德导航与 AI 路线规划）</h2>
+        <Field label="自提门店地址（支持高德联想）">
+          <AddressSuggestInput
+            name="pickup_address"
+            value={pickupAddr}
+            onChange={setPickupAddr}
+            placeholder="输入门店街道/写字楼地址，保存时自动解析高德坐标"
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="自提营业时间">
+            <input className={inputClass} name="pickup_hours" maxLength={64} defaultValue={shop.pickup_hours || ""} placeholder="例如：10:00–21:00（每日）" />
+          </Field>
+          <Field label="门店联系电话">
+            <input className={inputClass} name="pickup_phone" maxLength={32} defaultValue={shop.pickup_phone || ""} placeholder="例如：021-6433-8201" />
+          </Field>
+        </div>
+        <p className="text-xs text-ink-muted">
+          {shop.pickup_location
+            ? `已解析高德坐标：${shop.pickup_location}（${shop.pickup_city || "已定位"}），店铺页、结算自提与 AI 客服均已启用高德导航。`
+            : "保存门店地址后，系统将自动调用高德地理编码解析坐标，为买家开启一键导航与路线规划。"}
+        </p>
+      </div>
+      <Button type="submit" disabled={busy}>保存店铺资料</Button>
+    </form>
   );
 }

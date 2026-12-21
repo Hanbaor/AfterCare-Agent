@@ -36,6 +36,8 @@ def run(owner, operation, payload):
         return set_order_fulfillment(payload["member"], payload["id"], payload)
     if operation == "confirm_receipt":
         return confirm_receipt(payload["member"], payload["id"])
+    if operation == "buyer_purchased_product":
+        return buyer_purchased_product(payload["member"], payload["product_id"])
     with db() as connection:
         store = connection.execute(
             """SELECT s.id,s.shop,s.manages_legacy_catalog FROM merchant_store s JOIN account a ON a.name=s.owner
@@ -697,3 +699,18 @@ def store_ticket_scope(ownership):
 
 if __name__ == "__main__":
     sys.stdout.write(json.dumps(run(sys.argv[1], sys.argv[2], json.load(sys.stdin)), default=str))
+
+
+def buyer_purchased_product(member, product_id):
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT i.product_attr, i.product_sku_code
+               FROM oms_order o JOIN oms_order_item i ON o.id=i.order_id
+               WHERE o.member_id=%s AND o.delete_status=0 AND o.status IN (2, 3) AND i.product_id=%s
+               ORDER BY o.id DESC LIMIT 1""",
+            (member, product_id),
+        )
+        row = cursor.fetchone()
+    if not row:
+        return {"purchased": False, "variant_label": ""}
+    return {"purchased": True, "variant_label": variant_label(row["product_attr"], row["product_sku_code"])}

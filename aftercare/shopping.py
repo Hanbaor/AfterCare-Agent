@@ -182,6 +182,8 @@ def register_buyer(name, password, request, response):
 
 @router.post("/register", status_code=201)
 def register(data: BuyerRegistration, request: Request, response: Response):
+    from .rate_limit import enforce_rate_limit
+    enforce_rate_limit(request, "auth_register", 8, detail="注册请求过于频繁，请稍后再试", exempt_direct_local=True)
     from .doctor import active
 
     if active() != "mall":

@@ -1,5 +1,6 @@
 """Amap (Gaode) Web Service & MCP helper for CC Shop store pickup navigation, address autocomplete, ETA, and humidity weather."""
 
+import logging
 import math
 import os
 import threading
@@ -9,6 +10,7 @@ from typing import Any
 
 import httpx
 
+logger = logging.getLogger(__name__)
 AMAP_BASE = "https://restapi.amap.com"
 _CACHE_LOCK = threading.Lock()
 _CACHE: dict[tuple[Any, ...], tuple[float, Any]] = {}
@@ -161,7 +163,28 @@ def build_nav_url(
     return "https://uri.amap.com/navigation?" + urllib.parse.urlencode(params)
 
 
-def store_location_info(owner: str | None = None, name: str | None = None) -> dict[str, Any]:
+def store_location_info(
+    owner: str | None = None,
+    name: str | None = None,
+    *,
+    db_row: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Resolve store pickup metadata, preferring persisted merchant_store pickup_* columns when set."""
+    if db_row and (db_row.get("pickup_address") or db_row.get("pickup_location")):
+        loc_coord = str(db_row.get("pickup_location") or "").strip()
+        store_name = str(db_row.get("name") or name or "合作乐器行")
+        return {
+            "owner": str(db_row.get("owner") or owner or ""),
+            "name": store_name,
+            "city": str(db_row.get("pickup_city") or ""),
+            "adcode": "",
+            "address": str(db_row.get("pickup_address") or ""),
+            "location": loc_coord,
+            "hours": str(db_row.get("pickup_hours") or "10:00–21:00"),
+            "phone": str(db_row.get("pickup_phone") or ""),
+            "location_verified": bool(loc_coord),
+            "amap_nav_url": build_nav_url(loc_coord, store_name) if loc_coord else "",
+        }
     loc = None
     if owner and owner in STORE_LOCATIONS:
         loc = STORE_LOCATIONS[owner]
@@ -172,28 +195,51 @@ def store_location_info(owner: str | None = None, name: str | None = None) -> di
                 loc = info
                 break
     if loc is None:
-        clean_owner = (owner or "").strip()
-        clean_name = (name or "").strip()
-        if clean_owner or clean_name:
-            return {
-                "owner": clean_owner,
-                "name": clean_name or clean_owner,
-                "city": "",
-                "adcode": "",
-                "address": "请联系该入驻乐器行确认线下自提地址",
-                "location": "",
-                "hours": "以门店确认时间为准",
-                "phone": "",
-                "amap_nav_url": "",
-                "location_verified": False,
-            }
-        loc = DEFAULT_STORE_LOC
+        return {
+            "owner": owner or "",
+            "name": name or "合作乐器行",
+            "city": "",
+            "adcode": "",
+            "address": "",
+            "location": "",
+            "hours": "",
+            "phone": "",
+            "location_verified": False,
+            "amap_nav_url": "",
+        }
     return {
         **loc,
-        "amap_nav_url": build_nav_url(loc["location"], loc["name"]),
         "location_verified": True,
+        "amap_nav_url": build_nav_url(loc["location"], loc["name"]),
     }
 
+
+def all_db_store_locations() -> list[dict[str, Any]]:
+    """Load pickup locations from approved merchant_store rows, falling back to STORE_LOCATIONS."""
+    try:
+        from .db import db
+        with db() as conn:
+            rows = conn.execute(
+                """SELECT s.owner, s.name,
+                          COALESCE(s.pickup_address,'') AS pickup_address,
+                          COALESCE(s.pickup_city,'') AS pickup_city,
+                          COALESCE(s.pickup_location,'') AS pickup_location,
+                          COALESCE(s.pickup_hours,'') AS pickup_hours,
+                          COALESCE(s.pickup_phone,'') AS pickup_phone
+                   FROM merchant_store s JOIN account a ON a.name=s.owner
+                   WHERE s.shop='mall' AND s.status='APPROVED' AND a.active
+                   ORDER BY s.created ASC"""
+            ).fetchall()
+        out = []
+        for r in rows:
+            info = store_location_info(r["owner"], r["name"], db_row=r)
+            if info.get("location_verified") or info.get("address"):
+                out.append(info)
+        if out:
+            return out
+    except (OSError, RuntimeError, ValueError) as exc:
+        logger.warning('failed to read db store locations: %s', exc)
+    return [store_location_info(owner) for owner in STORE_LOCATIONS]
 
 def _amap_get(path: str, params: dict[str, Any], *, ttl_seconds: float = 0.0) -> dict[str, Any]:
     key = amap_key()

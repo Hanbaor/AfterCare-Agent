@@ -1,9 +1,7 @@
 """CC Shop Shipping & Logistics: saved buyer addresses, freight calculation, and shipment tracking timelines."""
 
-from collections import deque
-from datetime import datetime, timedelta, timezone
 import threading
-import time
+from datetime import UTC, datetime, timedelta
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -29,42 +27,26 @@ CRATE_FEE_CENTS = 3800
 
 _SHIPPING_TABLES_LOCK = threading.Lock()
 _SHIPPING_TABLES_READY = False
-_AMAP_RATE_LOCK = threading.Lock()
-_AMAP_RATE_BUCKETS: dict[tuple[str, str], deque[float]] = {}
-
-
 def _client_ip(request: Request) -> str:
-    for header in ("cf-connecting-ip", "x-forwarded-for"):
-        raw = request.headers.get(header)
-        if raw:
-            first = raw.split(",")[0].strip()
-            if first:
-                return first[:64]
-    return (request.client.host if request.client else "unknown")[:64]
+    from .rate_limit import client_ip
+    return client_ip(request)
 
 
 def _enforce_amap_rate_limit(request: Request, bucket: str, limit: int, window_seconds: float = 60.0) -> None:
-    ip = _client_ip(request)
-    now = time.monotonic()
-    cutoff = now - window_seconds
-    key = (bucket, ip)
-    with _AMAP_RATE_LOCK:
-        if len(_AMAP_RATE_BUCKETS) > 4096:
-            stale = [k for k, q in _AMAP_RATE_BUCKETS.items() if not q or q[-1] <= cutoff]
-            for k in stale:
-                _AMAP_RATE_BUCKETS.pop(k, None)
-        q = _AMAP_RATE_BUCKETS.setdefault(key, deque())
-        while q and q[0] <= cutoff:
-            q.popleft()
-        if len(q) >= limit:
-            raise HTTPException(429, "高德地图查询过于频繁，请稍后再试")
-        q.append(now)
+    from .rate_limit import enforce_rate_limit
+    enforce_rate_limit(
+        request,
+        "amap_" + bucket,
+        limit,
+        window_seconds=window_seconds,
+        detail="高德地图查询过于频繁，请稍后再试",
+    )
 
 
 def reset_amap_rate_limits() -> None:
     """Clear in-memory rate limit buckets (primarily for tests)."""
-    with _AMAP_RATE_LOCK:
-        _AMAP_RATE_BUCKETS.clear()
+    from .rate_limit import reset_rate_limits
+    reset_rate_limits("amap_")
 
 
 def ensure_shipping_tables():
@@ -433,14 +415,19 @@ def list_pickup_stores():
 
     with db() as conn:
         rows = conn.execute(
-            """SELECT s.id, s.owner, s.name, s.note
+            """SELECT s.id, s.owner, s.name, s.note,
+                      COALESCE(s.pickup_address,'') AS pickup_address,
+                      COALESCE(s.pickup_city,'') AS pickup_city,
+                      COALESCE(s.pickup_location,'') AS pickup_location,
+                      COALESCE(s.pickup_hours,'') AS pickup_hours,
+                      COALESCE(s.pickup_phone,'') AS pickup_phone
                FROM merchant_store s JOIN account a ON a.name=s.owner
                WHERE s.shop='mall' AND s.status='APPROVED' AND a.active
                ORDER BY s.created ASC"""
         ).fetchall()
     items = []
     for r in rows:
-        loc = store_location_info(r["owner"], r["name"])
+        loc = store_location_info(r["owner"], r["name"], db_row=r)
         items.append(
             {
                 "store_id": str(r["id"]),
@@ -485,13 +472,13 @@ def amap_store_route(
     if store_id:
         with db() as conn:
             row = conn.execute(
-                "SELECT owner, name FROM merchant_store WHERE id=%s AND status='APPROVED'",
+                "SELECT owner, name, COALESCE(pickup_address,'') AS pickup_address, COALESCE(pickup_city,'') AS pickup_city, COALESCE(pickup_location,'') AS pickup_location, COALESCE(pickup_hours,'') AS pickup_hours, COALESCE(pickup_phone,'') AS pickup_phone FROM merchant_store WHERE id=%s AND status='APPROVED'",
                 (store_id,),
             ).fetchone()
         if row:
             store_owner = row["owner"]
             store_name = row["name"]
-    loc = store_location_info(store_owner, store_name)
+    loc = store_location_info(store_owner, store_name, db_row=row if store_id else None)
     return plan_route(origin, loc, mode=mode)
 
 
@@ -510,13 +497,13 @@ def amap_delivery_eta(
     if store_id:
         with db() as conn:
             row = conn.execute(
-                "SELECT owner, name FROM merchant_store WHERE id=%s AND status='APPROVED'",
+                "SELECT owner, name, COALESCE(pickup_address,'') AS pickup_address, COALESCE(pickup_city,'') AS pickup_city, COALESCE(pickup_location,'') AS pickup_location, COALESCE(pickup_hours,'') AS pickup_hours, COALESCE(pickup_phone,'') AS pickup_phone FROM merchant_store WHERE id=%s AND status='APPROVED'",
                 (store_id,),
             ).fetchone()
         if row:
             store_owner = row["owner"]
             store_name = row["name"]
-    loc = store_location_info(store_owner, store_name)
+    loc = store_location_info(store_owner, store_name, db_row=row if store_id else None)
     return estimate_delivery_eta(address, loc)
 
 
@@ -532,7 +519,7 @@ def seed_shipping_data():
         ("demo5", "排练房", "顾北", "13500135505", "四川省", "成都市", "锦江区", "东大街下东大街段216号排练房"),
         ("demo6", "家里", "许清", "13800138606", "广东省", "广州市", "天河区", "珠江新城冼村路11号2608"),
     ]
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with db() as conn:
         for owner, label, r_name, r_phone, prov, city, dist, detail in demo_addresses:
             exists_acc = conn.execute("SELECT 1 FROM account WHERE name=%s", (owner,)).fetchone()

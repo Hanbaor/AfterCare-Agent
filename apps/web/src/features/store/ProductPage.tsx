@@ -88,6 +88,202 @@ function ProductGallery({ product }: { product: Product }) {
   );
 }
 
+
+function resolveToneSample(name: string, category: string): { label: string; src: string } | null {
+  if (/琴包|吉他架|支架|背带|调湿|护理油|松香|耳罩|防喷罩|变调夹|调音器|调音表|音频线|连接线/.test(name)) {
+    return null;
+  }
+  if (/电吉他|Stratocaster|Telecaster|Les Paul|SG|PRS|Ibanez|效果器|混响|过载|BigSky|Strymon|Boss|Line 6|贝斯|Bass/i.test(name)) {
+    return { label: "电声清音参考试听", src: "/samples/electric_guitar.wav" };
+  }
+  if (/民谣|古典|尤克里里|Martin|Taylor|Cordoba|Alhambra|吉他|琴弦/i.test(name)) {
+    return { label: "原声指弹参考试听", src: "/samples/acoustic_guitar.wav" };
+  }
+  if (/电钢琴|钢琴|舞台电钢|Nord|CP88|FP-|P-225/i.test(name)) {
+    return { label: "电钢琴和弦参考试听", src: "/samples/digital_piano.wav" };
+  }
+  if (/合成器|Minilogue|Moog|Sequential|Prophet|MiniFreak|MIDI|键盘/i.test(name) || category === "键盘与合成器") {
+    return { label: "模拟合成器音色参考试听", src: "/samples/analog_synth.wav" };
+  }
+  if (/提琴|Eastman|V5SC|弦乐/i.test(name)) {
+    return { label: "提琴弓弦参考试听", src: "/samples/violin_bow.wav" };
+  }
+  if (/鼓|镲|Roland TD|DTX|Pearl|Zildjian|Meinl/i.test(name) || category === "管弦与打击乐") {
+    return { label: "录音室鼓组参考试听", src: "/samples/drum_groove.wav" };
+  }
+  return null;
+}
+
+type ReviewItem = {
+  id: string;
+  author: string;
+  is_mine: boolean;
+  rating: number;
+  variant_label: string;
+  comment: string;
+  verified_purchase: boolean;
+  created_at: string | null;
+};
+
+type ReviewBundle = {
+  average_rating: number | null;
+  review_count: number;
+  can_review: boolean;
+  my_review: ReviewItem | null;
+  items: ReviewItem[];
+};
+
+function ProductReviews({ productId, variantLabel }: { productId: number; variantLabel?: string }) {
+  const [data, setData] = useState<ReviewBundle | null>(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+
+  async function load() {
+    try {
+      const res = await fetch(`/api/catalog/${productId}/reviews`, { credentials: "same-origin" });
+      if (!res.ok) return;
+      const body: ReviewBundle = await res.json();
+      setData(body);
+      if (body.my_review) {
+        setRating(body.my_review.rating);
+        setComment(body.my_review.comment);
+      }
+    } catch {}
+  }
+
+  useEffect(() => {
+    void load();
+  }, [productId]);
+
+  async function submitReview(e: React.FormEvent) {
+    e.preventDefault();
+    if (!comment.trim()) return;
+    setBusy(true);
+    setFeedback("");
+    try {
+      const meRes = await fetch("/api/me", { credentials: "same-origin" });
+      const me = meRes.ok ? await meRes.json() : null;
+      const res = await fetch(`/api/catalog/${productId}/reviews`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          ...(me?.csrf ? { "X-CSRF": me.csrf } : {}),
+        },
+        body: JSON.stringify({
+          rating,
+          comment: comment.trim(),
+          variant_label: variantLabel || "",
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || "提交评价失败");
+      }
+      setFeedback("评价已发布，感谢你的真实反馈。");
+      await load();
+    } catch (err) {
+      setFeedback((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mt-10 border-t border-hairline pt-8" aria-label="乐手评价">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-3">
+          <h2 className="text-lg font-bold text-ink">乐手评价</h2>
+          {data && data.review_count > 0 ? (
+            <span className="tabular text-sm text-ink-2">
+              <b className="text-ink">★ {data.average_rating?.toFixed(1)}</b> · {data.review_count} 条评价
+            </span>
+          ) : (
+            <span className="text-sm text-ink-muted">暂无评价</span>
+          )}
+        </div>
+        {data && !data.can_review && (
+          <span className="text-xs text-ink-muted">登录买家账号后可发表评价</span>
+        )}
+      </div>
+
+      {data?.can_review && (
+        <form onSubmit={(e) => void submitReview(e)} className="mt-4 space-y-3 rounded-lg border border-hairline bg-surface p-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="font-medium text-ink">{data.my_review ? "更新我的评价" : "写一条乐器评价"}</span>
+            <div className="flex items-center gap-1" role="radiogroup" aria-label="评分">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRating(star)}
+                  aria-label={`${star} 星`}
+                  className={cx(
+                    "px-1 text-base leading-none",
+                    star <= rating ? "text-[#d97706]" : "text-ink-subtle",
+                  )}
+                >
+                  ★
+                </button>
+              ))}
+              <span className="ml-1 text-xs text-ink-muted">{rating}.0 分</span>
+            </div>
+          </div>
+          <textarea
+            className="w-full rounded-md border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
+            rows={2}
+            minLength={2}
+            maxLength={500}
+            required
+            placeholder="分享手感、音色、出厂调校或防震包装体验…"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-ink-muted">{feedback}</span>
+            <Button size="sm" type="submit" disabled={busy}>
+              {busy ? "提交中…" : data.my_review ? "保存修改" : "发布评价"}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {data && data.items.length > 0 && (
+        <ul className="mt-4 divide-y divide-hairline-soft rounded-lg border border-hairline bg-surface">
+          {data.items.map((item) => (
+            <li key={item.id} className="space-y-1.5 p-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-[#d97706]" aria-label={`${item.rating} 星`}>
+                    {"★".repeat(item.rating)}{"☆".repeat(5 - item.rating)}
+                  </span>
+                  <strong className="font-medium text-ink">{item.author}</strong>
+                  {item.verified_purchase && (
+                    <span className="rounded bg-success-soft px-1.5 py-0.5 text-[11px] font-medium text-success">
+                      已购验证
+                    </span>
+                  )}
+                  {item.variant_label && (
+                    <span className="text-xs text-ink-muted">{item.variant_label}</span>
+                  )}
+                </div>
+                {item.created_at && (
+                  <time className="tabular text-xs text-ink-subtle">
+                    {new Date(item.created_at).toLocaleDateString("zh-CN")}
+                  </time>
+                )}
+              </div>
+              <p className="leading-relaxed text-ink-2">{item.comment}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function ProductPage({
   id,
   contact,
@@ -238,6 +434,15 @@ export function ProductPage({
           <p className="pdp-caption mt-2 text-sm leading-relaxed text-ink-muted">
             {p.description || captions[idx] || p.summary || p.category}
           </p>
+          {(() => {
+            const tone = resolveToneSample(p.name, p.category);
+            return tone ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-canvas px-3 py-2">
+                <span className="text-xs font-medium text-ink-2">{tone.label}</span>
+                <audio controls preload="none" src={tone.src} className="h-8 max-w-full" />
+              </div>
+            ) : null;
+          })()}
           <div className="mt-4 flex items-baseline gap-3">
             <h2 className="tabular text-headline font-semibold" aria-live="polite">
               {money(v ? v.price_cents : p.price_cents)}
@@ -373,6 +578,7 @@ export function ProductPage({
           </div>
         </div>
       </section>
+      <ProductReviews productId={p.id} variantLabel={v?.label} />
       <RecentlyViewed exclude={p.id} />
     </main>
   );

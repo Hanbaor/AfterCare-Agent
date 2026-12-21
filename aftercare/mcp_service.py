@@ -482,10 +482,10 @@ transport = server.streamable_http_app(stateless_http=True, json_response=True)
 @tool(read=True)
 def list_pickup_stores(keyword: Annotated[str, Field(max_length=60)] = "") -> Result:
     """查询 CC Shop 各认证乐器行线下自提门店地址、城市、营业时间与高德导航链接。"""
-    from .amap import STORE_LOCATIONS, store_location_info
+    from .amap import all_db_store_locations
 
     q = keyword.strip()
-    all_stores = [store_location_info(owner) for owner in STORE_LOCATIONS]
+    all_stores = all_db_store_locations()
     stores = [
         info for info in all_stores
         if not q or q in info["name"] or q in info["city"] or q in info["address"]
@@ -502,9 +502,10 @@ def plan_pickup_route(
     mode: Literal["driving", "transit", "walking"] = "transit",
 ) -> Result:
     """调用高德地图规划从买家出发地到指定 CC Shop 乐器行自提门店的驾车/公交地铁/步行路线、距离、预计耗时与高德一键导航链接。"""
-    from .amap import plan_route, store_location_info
+    from .amap import all_db_store_locations, plan_route, store_location_info
 
-    loc = store_location_info(name=store_name)
+    all_s = all_db_store_locations()
+    loc = next((s for s in all_s if store_name in s['name'] or s['name'] in store_name), None) or store_location_info(name=store_name)
     return plan_route(origin_address, loc, mode=mode)
 
 

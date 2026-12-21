@@ -1,13 +1,13 @@
 """Merchant onboarding and live, store-specific Agent authorization."""
 
 import json
-import httpx
 import os
 import subprocess
 import sys
 from typing import Annotated, Literal
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from psycopg.types.json import Jsonb
@@ -70,6 +70,9 @@ class Profile(StrictModel):
     name: StoreName
     contact_email: Contact
     version: int = Field(ge=1)
+    pickup_address: str = Field(default="", max_length=160)
+    pickup_hours: str = Field(default="", max_length=64)
+    pickup_phone: str = Field(default="", max_length=32)
 
 
 class Review(StrictModel):
@@ -121,6 +124,8 @@ def record(connection, store, actor, kind, details):
 
 @router.post("/register", status_code=201)
 def register(data: Register, request: Request, response: Response):
+    from .rate_limit import enforce_rate_limit
+    enforce_rate_limit(request, "merchant_register", 8, detail="入驻申请过于频繁，请稍后再试", exempt_direct_local=True)
     password_hash = auth.hasher.hash(data.password)
     with db() as connection:
         auth.register_account(connection, data.username, password_hash, "merchant")
@@ -142,16 +147,35 @@ def my_store(user: MerchantUser):
 
 @router.post("/profile")
 def profile(data: Profile, user: MerchantUser):
+    from .amap import geocode_address
+
+    addr = data.pickup_address.strip()
+    hours = data.pickup_hours.strip()
+    phone = data.pickup_phone.strip()
     with db() as connection:
         store = store_for(connection, user["owner"], lock=True)
         if store["version"] != data.version:
             raise HTTPException(409, "资料已更新，请刷新后重试")
+        prev_addr = (store.get("pickup_address") or "").strip()
+        city = store.get("pickup_city") or ""
+        loc = store.get("pickup_location") or ""
+        if not addr:
+            city, loc = "", ""
+        elif addr != prev_addr or not loc:
+            geo = geocode_address(addr)
+            if geo and geo.get("location"):
+                loc = geo["location"]
+                city = geo.get("city") or geo.get("province") or city
         row = connection.execute(
-            "UPDATE merchant_store SET name=%s,contact_email=%s,version=version+1 "
-            "WHERE id=%s RETURNING *",
-            (data.name, data.contact_email, store["id"]),
+            """UPDATE merchant_store
+               SET name=%s, contact_email=%s,
+                   pickup_address=%s, pickup_city=%s, pickup_location=%s,
+                   pickup_hours=%s, pickup_phone=%s,
+                   version=version+1
+               WHERE id=%s RETURNING *""",
+            (data.name, data.contact_email, addr, city, loc, hours, phone, store["id"]),
         ).fetchone()
-        record(connection, row, user["owner"], "PROFILE_UPDATED", {})
+        record(connection, row, user["owner"], "PROFILE_UPDATED", {"has_pickup_location": bool(loc)})
     return row
 
 

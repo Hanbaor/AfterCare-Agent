@@ -702,7 +702,9 @@ def seed_marketplace_activity(store_ids=None):
                 )
 
     from .shipping import seed_shipping_data
+    from .reviews import backfill_store_pickups_and_seed_reviews
     seed_shipping_data()
+    backfill_store_pickups_and_seed_reviews()
     return {
         "orders": len(seeded_orders),
         "returns": len(seeded_returns),

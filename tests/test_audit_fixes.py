@@ -251,3 +251,94 @@ def test_merchant_copilot_enforces_model_budget_and_cooldown(monkeypatch):
     assert model == "Qwen/Qwen3.5-4B"
     assert any("INSERT INTO usage_attempt" in sql for sql in events)
     assert any("outcome='RECEIVED'" in sql for sql in events)
+
+
+def test_client_ip_ignores_spoofed_cf_header(monkeypatch):
+    from starlette.requests import Request
+
+    from aftercare import rate_limit
+
+    monkeypatch.delenv("TRUST_CF_HEADER", raising=False)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/login",
+        "headers": [
+            (b"cf-connecting-ip", b"1.2.3.4"),
+            (b"x-forwarded-for", b"9.9.9.9, 203.0.113.42"),
+        ],
+        "client": ("127.0.0.1", 54321),
+    }
+    req = Request(scope)
+    assert rate_limit.client_ip(req) == "203.0.113.42"
+
+    monkeypatch.setenv("TRUST_CF_HEADER", "1")
+    assert rate_limit.client_ip(req) == "1.2.3.4"
+
+
+def test_login_rate_limit_blocks_external_burst_but_exempts_direct_local():
+    import pytest
+    from fastapi import HTTPException
+    from starlette.requests import Request
+
+    from aftercare import rate_limit
+
+    rate_limit.reset_rate_limits("test_auth_")
+    direct_local = Request({
+        "type": "http",
+        "method": "POST",
+        "path": "/api/login",
+        "headers": [],
+        "client": ("127.0.0.1", 12345),
+    })
+    for _ in range(5):
+        rate_limit.enforce_rate_limit(direct_local, "test_auth_login", 2, exempt_direct_local=True)
+
+    proxied_ext = Request({
+        "type": "http",
+        "method": "POST",
+        "path": "/api/login",
+        "headers": [(b"x-forwarded-for", b"198.51.100.7")],
+        "client": ("127.0.0.1", 12345),
+    })
+    rate_limit.enforce_rate_limit(proxied_ext, "test_auth_login", 2, exempt_direct_local=True)
+    rate_limit.enforce_rate_limit(proxied_ext, "test_auth_login", 2, exempt_direct_local=True)
+    with pytest.raises(HTTPException) as exc:
+        rate_limit.enforce_rate_limit(proxied_ext, "test_auth_login", 2, exempt_direct_local=True)
+    assert exc.value.status_code == 429
+
+
+def test_store_location_info_prefers_db_pickup_profile():
+    from aftercare.amap import store_location_info
+
+    custom = store_location_info(
+        owner="new_shop_owner",
+        name="星海琴行",
+        db_row={
+            "owner": "new_shop_owner",
+            "name": "星海琴行",
+            "pickup_address": "南京市鼓楼区中山路188号",
+            "pickup_city": "南京市",
+            "pickup_location": "118.7841,32.0584",
+            "pickup_hours": "09:30–20:30",
+            "pickup_phone": "025-8888-1234",
+        },
+    )
+    assert custom["location_verified"] is True
+    assert custom["city"] == "南京市"
+    assert "uri.amap.com/navigation" in custom["amap_nav_url"]
+    assert "118.7841" in custom["amap_nav_url"]
+
+
+def test_review_create_validation():
+    import pytest
+    from pydantic import ValidationError
+
+    from aftercare.reviews import ReviewCreate
+
+    ok = ReviewCreate(rating=5, comment="手感非常顺滑，弦距很低。")
+    assert ok.rating == 5
+    with pytest.raises(ValidationError):
+        ReviewCreate(rating=6, comment="超范围评分")
+    with pytest.raises(ValidationError):
+        ReviewCreate(rating=5, comment="好")
