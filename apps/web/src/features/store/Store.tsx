@@ -408,9 +408,11 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
           {storeLoc && (
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-ink-2">
               <span>线下自提：{storeLoc.address}（{storeLoc.hours}）</span>
-              <a href={storeLoc.amap_nav_url} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
-                高德地图导航 ↗
-              </a>
+              {storeLoc.amap_nav_url && (
+                <a href={storeLoc.amap_nav_url} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
+                  高德地图导航 ↗
+                </a>
+              )}
             </div>
           )}
         </section>

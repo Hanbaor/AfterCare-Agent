@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from .db import db
 from .merchants import merchant_backend
 from .product_images import ProductId, cover_images, image_response, public_gallery
-from .public_catalog import CATEGORIES, DISPLAY_CATEGORIES, PRODUCTS
+from .public_catalog import DISPLAY_CATEGORIES, PRODUCTS
 
 router = APIRouter(prefix="/api/catalog")
 BRAND = 83099

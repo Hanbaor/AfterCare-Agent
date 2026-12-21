@@ -42,7 +42,13 @@ jobs:
               buyer = pg.execute(
                   "SELECT member FROM binding WHERE shop='mall' AND starts_with(owner,'buyer_')"
               ).fetchone()
-              assert buyer and pg.execute("SELECT count(*) n FROM merchant_store WHERE status='APPROVED'").fetchone()["n"] == 2
+              qa_stores = pg.execute(
+                  "SELECT count(*) n FROM merchant_store WHERE status='APPROVED' AND starts_with(owner,'agentqa_')"
+              ).fetchone()["n"]
+              total_stores = pg.execute(
+                  "SELECT count(*) n FROM merchant_store WHERE status='APPROVED'"
+              ).fetchone()["n"]
+              assert buyer and qa_stores == 2 and total_stores >= 2
           with connect() as mysql, mysql.cursor() as cursor:
               cursor.execute("SELECT count(*) FROM oms_order WHERE member_id=%s", (buyer["member"],))
               assert cursor.fetchone()[0] == 3
@@ -81,6 +87,7 @@ jobs:
           tests/test_agent_modules.py
           tests/test_observability_unit.py
           tests/test_observability_and_lab.py
+          tests/test_audit_fixes.py
           scripts/check-docs-links.py
       - name: Run offline unit tests
         run: >
@@ -90,6 +97,7 @@ jobs:
           tests/test_observability_unit.py
           tests/test_item_request_optional.py
           tests/test_model_context.py
+          tests/test_audit_fixes.py
 
   web-build:
     name: Web TypeScript & Production Build

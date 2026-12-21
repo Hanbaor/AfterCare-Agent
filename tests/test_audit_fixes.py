@@ -1,0 +1,253 @@
+"""Offline unit tests verifying audit fixes across shipping, Amap, fulfillment, and merchant copilot."""
+
+from __future__ import annotations
+
+import asyncio
+from contextlib import contextmanager
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+
+from aftercare import amap, merchant_agent, merchant_pickup, shipping
+from aftercare.agent_llm import ModelRateLimited
+
+
+def test_pickup_fulfillment_resets_freight_and_pay_amount(monkeypatch):
+    executed: list[tuple[str, tuple]] = []
+    committed = []
+
+    class FakeCursor:
+        def __init__(self):
+            self.step = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params=()):
+            executed.append((sql, params))
+
+        def fetchone(self):
+            self.step += 1
+            if self.step == 1:
+                return {"id": 99, "status": 2, "order_sn": "SW202612210001"}
+            return None
+
+    class FakeConn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def cursor(self, *_args, **_kwargs):
+            return FakeCursor()
+
+        def commit(self):
+            committed.append(True)
+
+    monkeypatch.setattr(merchant_pickup, "connect", lambda: FakeConn())
+    result = merchant_pickup.set_order_fulfillment(
+        member=101,
+        ref=99,
+        payload={"mode": "pickup", "note": "周末自提"},
+    )
+    assert result == {
+        "ok": True,
+        "order_ref": "99",
+        "fulfillment_mode": "pickup",
+        "freight_cents": 0,
+    }
+    assert committed == [True]
+    update_sql = next(sql for sql, _ in executed if "UPDATE oms_order" in sql)
+    assert "freight_amount=0" in update_sql
+    assert "pay_amount=total_amount" in update_sql
+
+
+def test_store_location_does_not_spoof_other_store_for_new_merchant():
+    loc = amap.store_location_info(owner="new_guitar_shop", name="新入驻琴行")
+    assert loc["name"] == "新入驻琴行"
+    assert loc["owner"] == "new_guitar_shop"
+    assert loc["location_verified"] is False
+    assert loc["amap_nav_url"] == ""
+    assert "木鸣" not in loc["name"]
+
+    route = amap.plan_route("上海静安寺", loc)
+    assert route["ok"] is False
+    assert route["amap_nav_url"] == ""
+
+    known = amap.store_location_info(owner="cc_guitar_atelier")
+    assert known["location_verified"] is True
+    assert known["amap_nav_url"].startswith("https://uri.amap.com/navigation?")
+
+
+def test_amap_ttl_cache_deduplicates_upstream_requests(monkeypatch):
+    amap.clear_cache()
+    monkeypatch.setenv("AMAP_API_KEY", "test-amap-key")
+    calls = []
+
+    class FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "1",
+                "tips": [
+                    {
+                        "name": "静安寺",
+                        "district": "上海市静安区",
+                        "address": "南京西路1686号",
+                        "location": "121.4453,31.2232",
+                        "adcode": "310106",
+                    }
+                ],
+            }
+
+    class FakeClient:
+        def get(self, path, params=None):
+            calls.append((path, params))
+            return FakeResp()
+
+    monkeypatch.setattr(amap, "_http_client", lambda: FakeClient())
+    first = amap.suggest_addresses("静安寺", "上海")
+    second = amap.suggest_addresses("静安寺", "上海")
+    assert first == second
+    assert len(first) == 1
+    assert len(calls) == 1
+
+
+def test_amap_rate_limiter_enforces_per_ip_limit():
+    shipping.reset_amap_rate_limits()
+    req_a = SimpleNamespace(
+        headers={"cf-connecting-ip": "203.0.113.10"},
+        client=SimpleNamespace(host="127.0.0.1"),
+    )
+    req_b = SimpleNamespace(
+        headers={"cf-connecting-ip": "203.0.113.11"},
+        client=SimpleNamespace(host="127.0.0.1"),
+    )
+    for _ in range(3):
+        shipping._enforce_amap_rate_limit(req_a, "route", limit=3, window_seconds=60)
+    with pytest.raises(HTTPException) as exc:
+        shipping._enforce_amap_rate_limit(req_a, "route", limit=3, window_seconds=60)
+    assert exc.value.status_code == 429
+    # Independent client IP is unaffected.
+    shipping._enforce_amap_rate_limit(req_b, "route", limit=3, window_seconds=60)
+
+
+def test_ensure_shipping_tables_runs_once_per_process(monkeypatch):
+    ddl_runs = []
+
+    @contextmanager
+    def fake_db():
+        class FakeConn:
+            def execute(self, sql, *_args):
+                ddl_runs.append(sql)
+
+        yield FakeConn()
+
+    monkeypatch.setattr(shipping, "db", fake_db)
+    monkeypatch.setattr(shipping, "_SHIPPING_TABLES_READY", False)
+    shipping.ensure_shipping_tables()
+    shipping.ensure_shipping_tables()
+    shipping.ensure_shipping_tables()
+    assert len(ddl_runs) == 4
+
+
+def test_merchant_copilot_enforces_model_budget_and_cooldown(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://llm.example.test/v1")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_MODEL", "Qwen/Qwen3.5-4B")
+    monkeypatch.setenv("MODEL_MIN_INTERVAL", "0")
+
+    events: list[str] = []
+
+    class FakeResult:
+        def __init__(self, row):
+            self._row = row
+
+        def fetchone(self):
+            return self._row
+
+    class FakeConn:
+        def __init__(self, *, allow_budget: bool):
+            self.allow_budget = allow_budget
+
+        def execute(self, sql, params=()):
+            events.append(sql)
+            if "RETURNING attempts" in sql:
+                return FakeResult({"attempts": 1} if self.allow_budget else None)
+            if "retry_at>now() limited" in sql:
+                return FakeResult({"retry_at": "2026-12-21T08:00:00Z", "limited": True})
+            if "INSERT INTO usage_attempt" in sql:
+                return FakeResult({"id": 42})
+            if "RETURNING retry_at" in sql:
+                return FakeResult({"retry_at": "2026-12-21T08:05:00Z"})
+            return FakeResult(None)
+
+    @contextmanager
+    def cooling_db():
+        yield FakeConn(allow_budget=False)
+
+    with pytest.raises(ModelRateLimited):
+        asyncio.run(
+            merchant_agent._chat_complete(
+                [{"role": "user", "content": "hi"}],
+                db_fn=cooling_db,
+            )
+        )
+
+    @contextmanager
+    def ok_db():
+        yield FakeConn(allow_budget=True)
+
+    class FakeResponse:
+        def __init__(self):
+            self.status_code = 200
+            self.is_success = True
+            self.headers = {}
+            self.text = ""
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "choices": [{"message": {"content": "<think>plan</think>建议补货 5 把"}}],
+                "usage": {"total_tokens": 120},
+            }
+
+    class FakeAsyncClient:
+        def __init__(self, **_kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, *_args, **_kwargs):
+            return FakeResponse()
+
+    fake_httpx = SimpleNamespace(
+        AsyncClient=FakeAsyncClient,
+        HTTPError=Exception,
+        TimeoutException=TimeoutError,
+    )
+    reply, model = asyncio.run(
+        merchant_agent._chat_complete(
+            [{"role": "user", "content": "需要补货吗"}],
+            task="merchant-copilot:chat",
+            db_fn=ok_db,
+            http_client=fake_httpx,
+        )
+    )
+    assert reply == "建议补货 5 把"
+    assert model == "Qwen/Qwen3.5-4B"
+    assert any("INSERT INTO usage_attempt" in sql for sql in events)
+    assert any("outcome='RECEIVED'" in sql for sql in events)

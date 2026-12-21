@@ -717,21 +717,23 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                         <div className="min-w-0 space-y-0.5">
                           <b className="block text-sm font-semibold text-ink">{st.name}</b>
                           <p className="text-ink-2">{st.address}</p>
-                          <p className="text-ink-muted">营业时间：{st.hours} · {st.phone}</p>
+                          <p className="text-ink-muted">营业时间：{st.hours}{st.phone ? ` · ${st.phone}` : ""}</p>
                           {pickupRoute?.ok && st.store_id === list[0].store_id && (
                             <p className="text-ink">
                               距常用地址驾车约 {pickupRoute.distance_km} km（预计 {pickupRoute.duration_min} 分钟）
                             </p>
                           )}
                         </div>
-                        <a
-                          href={(pickupRoute?.ok && st.store_id === list[0].store_id && pickupRoute.amap_nav_url) || st.amap_nav_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={buttonClass("secondary", "sm", "shrink-0")}
-                        >
-                          高德导航 ↗
-                        </a>
+                        {((pickupRoute?.ok && st.store_id === list[0].store_id && pickupRoute.amap_nav_url) || st.amap_nav_url) && (
+                          <a
+                            href={(pickupRoute?.ok && st.store_id === list[0].store_id && pickupRoute.amap_nav_url) || st.amap_nav_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={buttonClass("secondary", "sm", "shrink-0")}
+                          >
+                            高德导航 ↗
+                          </a>
+                        )}
                       </div>
                     ))}
                   </div>

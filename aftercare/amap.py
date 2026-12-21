@@ -2,12 +2,60 @@
 
 import math
 import os
+import threading
+import time
 import urllib.parse
 from typing import Any
 
 import httpx
 
 AMAP_BASE = "https://restapi.amap.com"
+_CACHE_LOCK = threading.Lock()
+_CACHE: dict[tuple[Any, ...], tuple[float, Any]] = {}
+_CACHE_MAX = 512
+_CLIENT_LOCK = threading.Lock()
+_HTTP_CLIENT: httpx.Client | None = None
+
+
+def _cache_get(key: tuple[Any, ...]) -> tuple[bool, Any]:
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _CACHE.get(key)
+        if entry is None:
+            return False, None
+        expires_at, value = entry
+        if expires_at <= now:
+            _CACHE.pop(key, None)
+            return False, None
+        return True, value
+
+
+def _cache_set(key: tuple[Any, ...], value: Any, ttl_seconds: float) -> Any:
+    expires_at = time.monotonic() + ttl_seconds
+    with _CACHE_LOCK:
+        if len(_CACHE) >= _CACHE_MAX:
+            now = time.monotonic()
+            expired = [k for k, (exp, _) in _CACHE.items() if exp <= now]
+            for k in expired:
+                _CACHE.pop(k, None)
+            while len(_CACHE) >= _CACHE_MAX:
+                _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[key] = (expires_at, value)
+    return value
+
+
+def clear_cache() -> None:
+    """Clear in-memory Amap response cache (primarily for tests)."""
+    with _CACHE_LOCK:
+        _CACHE.clear()
+
+
+def _http_client() -> httpx.Client:
+    global _HTTP_CLIENT
+    with _CLIENT_LOCK:
+        if _HTTP_CLIENT is None or _HTTP_CLIENT.is_closed:
+            _HTTP_CLIENT = httpx.Client(base_url=AMAP_BASE, timeout=10.0, trust_env=False)
+        return _HTTP_CLIENT
 
 STORE_LOCATIONS: dict[str, dict[str, Any]] = {
     "cc_guitar_atelier": {
@@ -124,22 +172,45 @@ def store_location_info(owner: str | None = None, name: str | None = None) -> di
                 loc = info
                 break
     if loc is None:
+        clean_owner = (owner or "").strip()
+        clean_name = (name or "").strip()
+        if clean_owner or clean_name:
+            return {
+                "owner": clean_owner,
+                "name": clean_name or clean_owner,
+                "city": "",
+                "adcode": "",
+                "address": "请联系该入驻乐器行确认线下自提地址",
+                "location": "",
+                "hours": "以门店确认时间为准",
+                "phone": "",
+                "amap_nav_url": "",
+                "location_verified": False,
+            }
         loc = DEFAULT_STORE_LOC
     return {
         **loc,
         "amap_nav_url": build_nav_url(loc["location"], loc["name"]),
+        "location_verified": True,
     }
 
 
-def _amap_get(path: str, params: dict[str, Any]) -> dict[str, Any]:
+def _amap_get(path: str, params: dict[str, Any], *, ttl_seconds: float = 0.0) -> dict[str, Any]:
     key = amap_key()
     if not key:
         return {"status": "0", "info": "AMAP_API_KEY not configured"}
+    cache_key = ("get", path, tuple(sorted((k, str(v)) for k, v in params.items())))
+    if ttl_seconds > 0:
+        hit, cached = _cache_get(cache_key)
+        if hit:
+            return cached
     try:
-        with httpx.Client(base_url=AMAP_BASE, timeout=10.0, trust_env=False) as client:
-            resp = client.get(path, params={**params, "key": key})
-            resp.raise_for_status()
-            return resp.json()
+        resp = _http_client().get(path, params={**params, "key": key})
+        resp.raise_for_status()
+        data = resp.json()
+        if ttl_seconds > 0 and data.get("status") == "1":
+            _cache_set(cache_key, data, ttl_seconds)
+        return data
     except Exception as exc:
         return {"status": "0", "info": str(exc)}
 
@@ -151,7 +222,7 @@ def suggest_addresses(keywords: str, city: str = "") -> list[dict[str, Any]]:
     params: dict[str, Any] = {"keywords": kw, "datatype": "all"}
     if city.strip():
         params["city"] = city.strip()
-    data = _amap_get("/v3/assistant/inputtips", params)
+    data = _amap_get("/v3/assistant/inputtips", params, ttl_seconds=1800)
     if data.get("status") != "1":
         return []
     results = []
@@ -187,7 +258,7 @@ def geocode_address(address: str, city: str = "") -> dict[str, Any] | None:
     params: dict[str, Any] = {"address": addr}
     if city.strip():
         params["city"] = city.strip()
-    data = _amap_get("/v3/geocode/geo", params)
+    data = _amap_get("/v3/geocode/geo", params, ttl_seconds=1800)
     if data.get("status") != "1" or not data.get("geocodes"):
         # Fallback to inputtips for POI landmark names (e.g. 静安寺 / 环贸iapm)
         tips = suggest_addresses(addr, city)
@@ -246,7 +317,7 @@ def query_weather(city_or_address: str, adcode: str = "") -> dict[str, Any] | No
         code = (geo or {}).get("adcode") or city_or_address.strip()
     if not code:
         return None
-    data = _amap_get("/v3/weather/weatherInfo", {"city": code, "extensions": "base"})
+    data = _amap_get("/v3/weather/weatherInfo", {"city": code, "extensions": "base"}, ttl_seconds=600)
     if data.get("status") != "1" or not data.get("lives"):
         return None
     live = data["lives"][0]
@@ -280,10 +351,17 @@ def plan_route(
     mode: str = "driving",
 ) -> dict[str, Any]:
     origin_text = (origin_text or "").strip()
+    dest_loc = (dest_info.get("location") or "").strip()
+    dest_name = dest_info.get("name") or "合作乐器行"
+    if not _is_coord(dest_loc):
+        return {
+            "ok": False,
+            "error": f"店铺「{dest_name}」暂未登记高德自提坐标，请先通过工单联系该乐器行确认自提地址。",
+            "store": dest_info,
+            "amap_nav_url": "",
+        }
     if _is_placeholder_addr(origin_text):
-        return {"ok": False, "error": "请先提供具体的出发城市或地标地址（如上海静安寺），我再为你规划高德路线。", "store": dest_info, "amap_nav_url": build_nav_url(dest_info["location"], dest_info["name"], mode=mode)}
-    dest_loc = dest_info["location"]
-    dest_name = dest_info["name"]
+        return {"ok": False, "error": "请先提供具体的出发城市或地标地址（如上海静安寺），我再为你规划高德路线。", "store": dest_info, "amap_nav_url": build_nav_url(dest_loc, dest_name, mode=mode)}
     dest_city = dest_info.get("city") or "上海市"
 
     if _is_coord(origin_text):
@@ -311,6 +389,7 @@ def plan_route(
         data = _amap_get(
             "/v3/direction/transit/integrated",
             {"origin": orig_loc, "destination": dest_loc, "city": orig_city, "cityd": dest_city},
+            ttl_seconds=600,
         )
         transits = (data.get("route") or {}).get("transits") or []
         if data.get("status") == "1" and transits:
@@ -344,7 +423,7 @@ def plan_route(
         mode = "driving"
 
     if mode == "walking":
-        data = _amap_get("/v3/direction/walking", {"origin": orig_loc, "destination": dest_loc})
+        data = _amap_get("/v3/direction/walking", {"origin": orig_loc, "destination": dest_loc}, ttl_seconds=600)
         paths = (data.get("route") or {}).get("paths") or []
         if data.get("status") == "1" and paths:
             p0 = paths[0]
@@ -364,7 +443,11 @@ def plan_route(
             }
 
     # Driving route
-    data = _amap_get("/v3/direction/driving", {"origin": orig_loc, "destination": dest_loc, "extensions": "base"})
+    data = _amap_get(
+        "/v3/direction/driving",
+        {"origin": orig_loc, "destination": dest_loc, "extensions": "base"},
+        ttl_seconds=600,
+    )
     paths = (data.get("route") or {}).get("paths") or []
     if data.get("status") == "1" and paths:
         p0 = paths[0]
@@ -400,7 +483,7 @@ def plan_route(
 
 
 def estimate_delivery_eta(destination_address: str, store_info: dict[str, Any] | None = None) -> dict[str, Any]:
-    store = store_info or DEFAULT_STORE_LOC
+    store = store_info if (store_info and _is_coord(str(store_info.get("location") or ""))) else DEFAULT_STORE_LOC
     if _is_placeholder_addr(destination_address):
         return {"ok": False, "error": "请先提供具体的收货城市或地址（如北京市朝阳区），我再为你测算高德距离、时效与当地湿度。"}
     geo = geocode_address(destination_address)

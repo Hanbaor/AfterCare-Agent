@@ -45,7 +45,7 @@ async function store(operator, suffix, name, title, price) {
   await post(operator, "merchant/applications/" + shop.id, { decision: "approve", shop: "mall" });
   await post(ctx, "login", { name: username, password }, 200, false);
   const draft = await post(ctx, "merchant/products", {
-    request_id: randomUUID(), name: title, brand: "验收品牌", category: "数码配件",
+    request_id: randomUUID(), name: title, brand: "验收品牌", category: "音频与效果器",
     variant: "标准版", price_cents: price, stock: 12,
   }, 201);
   const row = (await get(ctx, "merchant/catalog")).items.find(item => item.id === draft.id);
@@ -158,7 +158,7 @@ try {
   const credentials = { name: "buyer_" + nonce, password: randomBytes(24).toString("base64url") };
   const page = await pageFor(buyer);
   await page.goto(root + "/bag");
-  await page.getByRole("button", { name: "注册会员", exact: true }).click();
+  await page.getByRole("button", { name: "没有账号？免费注册", exact: true }).click();
   await page.getByLabel("账号", { exact: true }).fill(credentials.name);
   await page.getByLabel("密码", { exact: true }).fill(credentials.password);
   await page.getByRole("button", { name: "注册并登录", exact: true }).click();
@@ -204,6 +204,7 @@ try {
   await expect(page.getByRole("button", { name: "确认并提交申请", exact: true })).toBeVisible();
   const merchant = await pageFor(a.ctx);
   await merchant.goto(root + "/merchant");
+  await merchant.getByRole("button", { name: "买家 Agent 授权", exact: true }).click();
   const readOrders = merchant.getByRole("checkbox", { name: /查询订单/ });
   const prepare = merchant.getByRole("checkbox", { name: /生成退货方案/ });
   const submit = merchant.getByRole("checkbox", { name: /提交售后申请/ });
@@ -214,7 +215,7 @@ try {
   await expect(readOrders).toBeChecked();
   await expect(prepare).toBeChecked();
   await merchant.getByRole("checkbox", { name: /提交售后申请/ }).uncheck();
-  await merchant.getByRole("button", { name: "保存授权", exact: true }).click();
+  await merchant.getByRole("button", { name: "保存授权配置", exact: true }).click();
   await expect(merchant.getByText("授权已更新", { exact: true })).toBeVisible();
   assert.equal((await get(buyer, "confirm/" + draft.action_ref)).state, "REJECTED");
   await page.getByRole("button", { name: "确认并提交申请", exact: true }).click();

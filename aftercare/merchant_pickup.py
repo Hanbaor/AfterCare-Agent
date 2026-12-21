@@ -1,9 +1,13 @@
 """Owner-scoped order details, dual fulfillment (shipping & pickup), and merchant preparation."""
 
+import logging
+
 from pymysql.cursors import DictCursor
 
 from .dataset import connect
 from .time_format import utc_text
+
+logger = logging.getLogger(__name__)
 
 ORDER_LINES = """
     FROM oms_order_item i
@@ -179,18 +183,20 @@ def set_order_fulfillment(member, ref, payload):
                     location="CC Shop",
                 )
             except Exception:
-                pass
+                logger.warning("failed to record ORDER_PLACED shipment event for order %s", ref, exc_info=True)
             return {"ok": True, "order_ref": str(ref), "fulfillment_mode": mode, "freight_cents": freight_cents}
         else:
             cursor.execute(
                 """UPDATE oms_order
                    SET delivery_company='到店自提',
+                       freight_amount=0,
+                       pay_amount=total_amount,
                        receiver_province=%s
                    WHERE id=%s""",
                 ((payload.get("note") or "").strip()[:32], ref),
             )
         mall.commit()
-        return {"ok": True, "order_ref": str(ref), "fulfillment_mode": mode}
+        return {"ok": True, "order_ref": str(ref), "fulfillment_mode": mode, "freight_cents": 0}
 
 
 def prepare_order(seller, ref, actor, payload):
@@ -261,7 +267,7 @@ def prepare_order(seller, ref, actor, payload):
                     location="合作乐器行发货仓",
                 )
             except Exception:
-                pass
+                logger.warning("failed to record prepare shipment event for order %s", ref, exc_info=True)
         return {"order_ref": str(ref), "ready_at": utc_text(ready_at)}
 
 
@@ -292,7 +298,7 @@ def confirm_receipt(member, ref):
                         location="收货地址",
                     )
                 except Exception:
-                    pass
+                    logger.warning("failed to record DELIVERED shipment event for order %s", ref, exc_info=True)
         elif row["status"] != 3:
             return {"status": 409, "detail": "当前订单状态不可确认收货"}
         return {"receipt_status": "已签收" if row["delivery_company"] != "到店自提" else "已提货"}

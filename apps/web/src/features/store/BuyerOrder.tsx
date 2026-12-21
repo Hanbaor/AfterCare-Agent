@@ -84,9 +84,11 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
                 <span className="font-medium text-ink">自提地址：{st.address}</span>
                 <span className="ml-2 text-ink-muted">({st.hours})</span>
               </div>
-              <a href={st.amap_nav_url} target="_blank" rel="noreferrer" className="shrink-0 font-medium text-ink hover:underline">
-                高德导航 ↗
-              </a>
+              {st.amap_nav_url && (
+                <a href={st.amap_nav_url} target="_blank" rel="noreferrer" className="shrink-0 font-medium text-ink hover:underline">
+                  高德导航 ↗
+                </a>
+              )}
             </div>
           ) : null;
         })()}

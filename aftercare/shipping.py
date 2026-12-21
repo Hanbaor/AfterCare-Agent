@@ -1,15 +1,18 @@
 """CC Shop Shipping & Logistics: saved buyer addresses, freight calculation, and shipment tracking timelines."""
 
+from collections import deque
 from datetime import datetime, timedelta, timezone
+import threading
+import time
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from .auth import session
 from .db import db
 from .merchants import merchant_backend
 from .time_format import utc_text
-from .auth import session
 
 
 def merchant_session(s=Depends(session)):
@@ -24,45 +27,91 @@ STANDARD_FEE_CENTS = 1500
 CRATE_FREE_THRESHOLD_CENTS = 500000
 CRATE_FEE_CENTS = 3800
 
+_SHIPPING_TABLES_LOCK = threading.Lock()
+_SHIPPING_TABLES_READY = False
+_AMAP_RATE_LOCK = threading.Lock()
+_AMAP_RATE_BUCKETS: dict[tuple[str, str], deque[float]] = {}
+
+
+def _client_ip(request: Request) -> str:
+    for header in ("cf-connecting-ip", "x-forwarded-for"):
+        raw = request.headers.get(header)
+        if raw:
+            first = raw.split(",")[0].strip()
+            if first:
+                return first[:64]
+    return (request.client.host if request.client else "unknown")[:64]
+
+
+def _enforce_amap_rate_limit(request: Request, bucket: str, limit: int, window_seconds: float = 60.0) -> None:
+    ip = _client_ip(request)
+    now = time.monotonic()
+    cutoff = now - window_seconds
+    key = (bucket, ip)
+    with _AMAP_RATE_LOCK:
+        if len(_AMAP_RATE_BUCKETS) > 4096:
+            stale = [k for k, q in _AMAP_RATE_BUCKETS.items() if not q or q[-1] <= cutoff]
+            for k in stale:
+                _AMAP_RATE_BUCKETS.pop(k, None)
+        q = _AMAP_RATE_BUCKETS.setdefault(key, deque())
+        while q and q[0] <= cutoff:
+            q.popleft()
+        if len(q) >= limit:
+            raise HTTPException(429, "高德地图查询过于频繁，请稍后再试")
+        q.append(now)
+
+
+def reset_amap_rate_limits() -> None:
+    """Clear in-memory rate limit buckets (primarily for tests)."""
+    with _AMAP_RATE_LOCK:
+        _AMAP_RATE_BUCKETS.clear()
+
 
 def ensure_shipping_tables():
-    with db() as conn:
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS shipping_address (
-                   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                   owner TEXT NOT NULL REFERENCES account(name) ON DELETE CASCADE,
-                   label TEXT NOT NULL DEFAULT '常用',
-                   receiver_name TEXT NOT NULL,
-                   receiver_phone TEXT NOT NULL,
-                   province TEXT NOT NULL DEFAULT '',
-                   city TEXT NOT NULL DEFAULT '',
-                   district TEXT NOT NULL DEFAULT '',
-                   detail TEXT NOT NULL,
-                   is_default BOOLEAN NOT NULL DEFAULT false,
-                   created TIMESTAMPTZ NOT NULL DEFAULT now()
-               )"""
-        )
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS shipping_address_owner_idx "
-            "ON shipping_address(owner, is_default DESC, created DESC)"
-        )
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS shipment_event (
-                   id BIGSERIAL PRIMARY KEY,
-                   order_id BIGINT NOT NULL,
-                   store_id TEXT,
-                   carrier TEXT NOT NULL DEFAULT '',
-                   tracking_no TEXT NOT NULL DEFAULT '',
-                   stage TEXT NOT NULL,
-                   location TEXT NOT NULL DEFAULT '',
-                   description TEXT NOT NULL,
-                   created TIMESTAMPTZ NOT NULL DEFAULT now()
-               )"""
-        )
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS shipment_event_order_idx "
-            "ON shipment_event(order_id, created ASC, id ASC)"
-        )
+    global _SHIPPING_TABLES_READY
+    if _SHIPPING_TABLES_READY:
+        return
+    with _SHIPPING_TABLES_LOCK:
+        if _SHIPPING_TABLES_READY:
+            return
+        with db() as conn:
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS shipping_address (
+                       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                       owner TEXT NOT NULL REFERENCES account(name) ON DELETE CASCADE,
+                       label TEXT NOT NULL DEFAULT '常用',
+                       receiver_name TEXT NOT NULL,
+                       receiver_phone TEXT NOT NULL,
+                       province TEXT NOT NULL DEFAULT '',
+                       city TEXT NOT NULL DEFAULT '',
+                       district TEXT NOT NULL DEFAULT '',
+                       detail TEXT NOT NULL,
+                       is_default BOOLEAN NOT NULL DEFAULT false,
+                       created TIMESTAMPTZ NOT NULL DEFAULT now()
+                   )"""
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS shipping_address_owner_idx "
+                "ON shipping_address(owner, is_default DESC, created DESC)"
+            )
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS shipment_event (
+                       id BIGSERIAL PRIMARY KEY,
+                       order_id BIGINT NOT NULL,
+                       store_id TEXT,
+                       carrier TEXT NOT NULL DEFAULT '',
+                       tracking_no TEXT NOT NULL DEFAULT '',
+                       stage TEXT NOT NULL,
+                       location TEXT NOT NULL DEFAULT '',
+                       description TEXT NOT NULL,
+                       created TIMESTAMPTZ NOT NULL DEFAULT now()
+                   )"""
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS shipment_event_order_idx "
+                "ON shipment_event(order_id, created ASC, id ASC)"
+            )
+        _SHIPPING_TABLES_READY = True
 
 
 def calculate_freight_cents(method: str, subtotal_cents: int) -> int:
@@ -410,16 +459,19 @@ def list_pickup_stores():
 
 @router.get("/amap/suggest")
 def amap_address_suggest(
+    request: Request,
     q: str = Query(default="", max_length=80),
     city: str = Query(default="", max_length=32),
 ):
     from .amap import suggest_addresses
 
+    _enforce_amap_rate_limit(request, "suggest", limit=30)
     return {"items": suggest_addresses(q, city)}
 
 
 @router.get("/amap/route")
 def amap_store_route(
+    request: Request,
     origin: str = Query(min_length=2, max_length=120),
     store_id: UUID | None = None,
     owner: str = Query(default="", max_length=64),
@@ -427,6 +479,7 @@ def amap_store_route(
 ):
     from .amap import plan_route, store_location_info
 
+    _enforce_amap_rate_limit(request, "route", limit=15)
     store_owner = owner.strip()
     store_name = ""
     if store_id:
@@ -444,12 +497,14 @@ def amap_store_route(
 
 @router.get("/amap/eta")
 def amap_delivery_eta(
+    request: Request,
     address: str = Query(min_length=2, max_length=160),
     store_id: UUID | None = None,
     owner: str = Query(default="", max_length=64),
 ):
     from .amap import estimate_delivery_eta, store_location_info
 
+    _enforce_amap_rate_limit(request, "eta", limit=15)
     store_owner = owner.strip()
     store_name = ""
     if store_id:
@@ -479,7 +534,7 @@ def seed_shipping_data():
     ]
     now = datetime.now(timezone.utc)
     with db() as conn:
-        for idx, (owner, label, r_name, r_phone, prov, city, dist, detail) in enumerate(demo_addresses):
+        for owner, label, r_name, r_phone, prov, city, dist, detail in demo_addresses:
             exists_acc = conn.execute("SELECT 1 FROM account WHERE name=%s", (owner,)).fetchone()
             if not exists_acc:
                 continue

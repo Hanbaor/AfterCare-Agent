@@ -1,11 +1,15 @@
 """Merchant-side Operations Copilot Agent (runs inside worker role with isolated LLM credentials)."""
 
+import asyncio
 import json
 import os
 import re
-import httpx
 
+import httpx as _default_httpx
+
+from .agent_llm import ModelContextLimit, ModelRateLimited, provider_delay
 from .config import required
+from .db import db as _default_db
 
 
 def _llm_config():
@@ -17,7 +21,17 @@ def _llm_config():
     )
 
 
-async def _chat_complete(messages, *, max_tokens=900, temperature=0.35):
+async def _chat_complete(
+    messages,
+    *,
+    task="merchant-copilot",
+    max_tokens=900,
+    temperature=0.35,
+    db_fn=None,
+    http_client=None,
+):
+    db = db_fn or _default_db
+    httpx = http_client or _default_httpx
     base, api_key, model, thinking = _llm_config()
     payload = {
         "model": model,
@@ -27,23 +41,125 @@ async def _chat_complete(messages, *, max_tokens=900, temperature=0.35):
     }
     if not thinking:
         payload["enable_thinking"] = False
-    async with httpx.AsyncClient(timeout=45) as client:
-        resp = await client.post(
-            f"{base}/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            json=payload,
+    reserve = len(json.dumps(payload, ensure_ascii=False).encode()) + max_tokens
+    if reserve > 65000:
+        raise ModelContextLimit("当前商家助手上下文超过单次请求限制")
+    interval = max(0, min(30, float(os.getenv("MODEL_MIN_INTERVAL", "0"))))
+    wait_seconds = 0.0
+    with db() as c:
+        c.execute(
+            "INSERT INTO model_budget(campaign) VALUES('project-v1') ON CONFLICT DO NOTHING"
         )
+        if interval:
+            reservation = c.execute(
+                "SELECT next_call_at,greatest(0,extract(epoch FROM next_call_at-now())) delay FROM model_budget WHERE campaign='project-v1' FOR UPDATE"
+            ).fetchone()
+            wait_seconds = float(reservation["delay"])
+            if wait_seconds > 35:
+                raise ModelRateLimited(
+                    "本地调用队列繁忙，请稍后再试",
+                    source="local_queue",
+                    retry_at=reservation["next_call_at"],
+                )
+            c.execute(
+                "UPDATE model_budget SET next_call_at=greatest(now(),next_call_at)+%s*interval '1 second' WHERE campaign='project-v1'",
+                (interval,),
+            )
+        if not c.execute(
+            "UPDATE model_budget SET attempts=attempts+1,tokens=tokens+%s WHERE campaign='project-v1' AND attempts<%s AND tokens+%s<=%s AND (retry_at IS NULL OR retry_at<=now()) RETURNING attempts",
+            (
+                reserve,
+                int(os.getenv("MODEL_ATTEMPTS", "1000")),
+                reserve,
+                int(os.getenv("MODEL_TOKENS", "2000000")),
+            ),
+        ).fetchone():
+            limited = c.execute(
+                "SELECT retry_at,retry_at>now() limited FROM model_budget WHERE campaign='project-v1'"
+            ).fetchone()
+            if limited and limited["limited"]:
+                raise ModelRateLimited(
+                    "模型服务处于冷却期，请稍后再试",
+                    source="provider_cooldown",
+                    retry_at=limited["retry_at"],
+                )
+            raise ValueError("本项目模型调用预算已用尽")
+        attempt = c.execute(
+            "INSERT INTO usage_attempt(task,model,tokens) VALUES(%s,%s,%s) RETURNING id",
+            (task, model, reserve),
+        ).fetchone()["id"]
+    if wait_seconds:
+        await asyncio.sleep(wait_seconds)
+    async with httpx.AsyncClient(timeout=45) as client:
+        try:
+            resp = await client.post(
+                f"{base}/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                json=payload,
+            )
+        except httpx.HTTPError as exc:
+            with db() as c:
+                c.execute(
+                    "UPDATE usage_attempt SET outcome=%s WHERE id=%s",
+                    (
+                        "TIMEOUT"
+                        if isinstance(exc, httpx.TimeoutException)
+                        else "TRANSPORT_ERROR",
+                        attempt,
+                    ),
+                )
+            raise
+        if resp.status_code == 429:
+            delay = provider_delay(resp.headers.get("Retry-After"))
+            metric = re.search(
+                r"\b(RPM|RPH|RPD|TPM|TPD|IPM|IPD)\b", resp.text[:4096], re.IGNORECASE
+            )
+            limit_type = metric.group(1).upper() if metric else None
+            with db() as c:
+                until = c.execute(
+                    "UPDATE model_budget SET retry_at=greatest(retry_at,now()+%s*interval '1 second') WHERE campaign='project-v1' RETURNING retry_at",
+                    (delay,),
+                ).fetchone()["retry_at"]
+                c.execute(
+                    "UPDATE usage_attempt SET outcome='RATE_LIMITED',http_status=429,limit_type=%s WHERE id=%s",
+                    (limit_type, attempt),
+                )
+            raise ModelRateLimited(
+                "模型服务拒绝调用，请稍后再试", retry_at=until, limit_type=limit_type
+            )
+        if not resp.is_success:
+            with db() as c:
+                c.execute(
+                    "UPDATE usage_attempt SET outcome='HTTP_ERROR',http_status=%s WHERE id=%s",
+                    (resp.status_code, attempt),
+                )
         resp.raise_for_status()
         data = resp.json()
+    usage = data.get("usage", {}).get("total_tokens")
+    if isinstance(usage, int) and usage >= 0:
+        with db() as c:
+            c.execute(
+                "UPDATE model_budget SET tokens=tokens+%s WHERE campaign='project-v1'",
+                (usage - reserve,),
+            )
+    with db() as c:
+        c.execute(
+            "UPDATE usage_attempt SET tokens=%s,estimated=%s,outcome='RECEIVED' WHERE id=%s",
+            (
+                usage if isinstance(usage, int) else reserve,
+                not isinstance(usage, int),
+                attempt,
+            ),
+        )
     content = (data["choices"][0]["message"].get("content") or "").strip()
     # Strip any accidental <think>...</think> block if present
-    content = re.sub(r"<think>.*?</think>\s*", "", content, flags=re.S).strip()
+    content = re.sub(r"<think>.*?</think>\s*", "", content, flags=re.DOTALL).strip()
     return content, model
 
 
 def _extract_json(text):
     text = text.strip()
-    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.S)
+    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.DOTALL)
     raw = m.group(1) if m else text
     start = raw.find("{")
     end = raw.rfind("}")
@@ -71,7 +187,7 @@ async def handle_copilot(payload: dict) -> dict:
             content = str(item.get("content") or "").strip()
             if role in ("user", "assistant") and content:
                 msgs.append({"role": role, "content": content[:2000]})
-        reply, model = await _chat_complete(msgs, max_tokens=1000, temperature=0.3)
+        reply, model = await _chat_complete(msgs, task="merchant-copilot:chat", max_tokens=1000, temperature=0.3)
         return {"reply": reply, "model": model}
 
     if action == "review_return":
@@ -97,12 +213,13 @@ async def handle_copilot(payload: dict) -> dict:
         )
         raw, model = await _chat_complete(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+            task="merchant-copilot:review_return",
             max_tokens=600,
             temperature=0.2,
         )
         try:
             parsed = _extract_json(raw)
-        except Exception:
+        except ValueError:
             parsed = {
                 "recommendation": "need_info",
                 "risk_level": "medium",
@@ -127,12 +244,13 @@ async def handle_copilot(payload: dict) -> dict:
         user_prompt = f"商品名称：{name}\n品牌：{brand}\n分类：{category}\n规格：{variant}"
         raw, model = await _chat_complete(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+            task="merchant-copilot:draft_copy",
             max_tokens=450,
             temperature=0.45,
         )
         try:
             parsed = _extract_json(raw)
-        except Exception:
+        except ValueError:
             parsed = {
                 "description": f"{brand} {name}（{variant}），适合日常练习与舞台/录音室演奏，发货前由认证乐器行技师完成基础音准与外观质检。",
                 "setup_note": "出货前已完成基础音准、外观及配件清点，支持原厂防震包装或门店试音提货。",
@@ -157,6 +275,7 @@ async def handle_copilot(payload: dict) -> dict:
         )
         reply, model = await _chat_complete(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+            task="merchant-copilot:draft_ticket_reply",
             max_tokens=450,
             temperature=0.35,
         )

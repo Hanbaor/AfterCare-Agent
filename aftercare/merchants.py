@@ -560,7 +560,8 @@ def _call_worker_copilot(body: dict) -> dict:
             )
             if r.status_code >= 400:
                 detail = r.json().get("detail") if "application/json" in r.headers.get("content-type", "") else r.text
-                raise HTTPException(502, detail or "商家 AI 助手暂时不可用")
+                status = r.status_code if r.status_code in (400, 413, 429, 503) else 502
+                raise HTTPException(status, detail or "商家 AI 助手暂时不可用")
             return r.json()
     except HTTPException:
         raise

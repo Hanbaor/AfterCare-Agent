@@ -5,7 +5,6 @@ import json
 import secrets
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from .config import ROOT
