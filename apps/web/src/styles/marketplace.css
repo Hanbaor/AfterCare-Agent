@@ -432,13 +432,35 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cc-card-price {
+.cc-card-price-row {
   margin-top: auto;
   padding-top: 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cc-card-price {
   font-size: 16px;
   font-weight: 700;
   color: var(--cc-accent);
   font-variant-numeric: tabular-nums;
+}
+.cc-card-rating {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-ink-2);
+  white-space: nowrap;
+}
+.cc-card-rating .cc-star {
+  color: #d97706;
+}
+.cc-card-rating small {
+  font-weight: 400;
+  color: var(--cc-muted);
 }
 .cc-card-foot {
   display: flex;
@@ -979,6 +1001,10 @@
   color: var(--cc-muted);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
+}
+.merchant-table td:last-child {
+  white-space: nowrap;
 }
 .merchant-sku {
   display: block;

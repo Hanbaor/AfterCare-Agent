@@ -125,6 +125,22 @@ def upsert_product_review(product_id: int, body: ReviewCreate, user: SessionUser
     }
 
 
+@router.delete("/{product_id}/reviews/mine")
+def delete_my_review(product_id: int, user: SessionUser):
+    if user["role"] != "customer":
+        raise HTTPException(403, "仅限买家账号删除本人评价")
+    if product_id <= 0:
+        raise HTTPException(404, "商品不存在")
+    with db() as conn:
+        deleted = conn.execute(
+            "DELETE FROM product_review WHERE product_id=%s AND owner=%s RETURNING id",
+            (product_id, user["owner"]),
+        ).fetchone()
+    if not deleted:
+        raise HTTPException(404, "未找到本人发表的评价")
+    return {"ok": True}
+
+
 def backfill_store_pickups_and_seed_reviews():
     """Backfill the 6 specialty shops' pickup columns in Postgres and seed authentic musician reviews."""
     from .amap import STORE_LOCATIONS

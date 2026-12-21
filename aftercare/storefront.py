@@ -46,7 +46,29 @@ def cents(amount):
     return int(Decimal(amount) * 100) if amount is not None else None
 
 
-def card(product, image_url=None):
+def rating_summaries(product_ids):
+    if not product_ids:
+        return {}
+    with db() as connection:
+        rows = connection.execute(
+            """SELECT product_id,
+                      ROUND(AVG(rating)::numeric, 1) AS rating_avg,
+                      COUNT(*) AS review_count
+               FROM product_review
+               WHERE product_id = ANY(%s)
+               GROUP BY product_id""",
+            (list(product_ids),),
+        ).fetchall()
+    return {
+        int(row["product_id"]): {
+            "rating_avg": float(row["rating_avg"]),
+            "review_count": int(row["review_count"]),
+        }
+        for row in rows
+    }
+
+
+def card(product, image_url=None, rating=None):
     reference = PRODUCTS.get(product["id"])
     spec = reference["specifications"][0] if reference and reference["specifications"] else None
     subtitle = (product.get("sub_title") or product.get("subTitle") or "").strip()
@@ -66,6 +88,8 @@ def card(product, image_url=None):
         "description": (reference.get("description") if reference else None) or subtitle or None,
         "stock_total": int(stock_total) if stock_total is not None else None,
         "image_url": image_url,
+        "rating_avg": rating["rating_avg"] if rating else None,
+        "review_count": rating["review_count"] if rating else 0,
     }
 
 
@@ -160,8 +184,12 @@ async def products():
         *(fetch(f"/product/detail/{i}") for i in range(83000, 83012))
     )
     visible = [row["product"] for row in rows if published(row.get("product"))]
-    images = await asyncio.to_thread(cover_images, [p["id"] for p in visible])
-    return [card(p, images.get(p["id"])) for p in visible]
+    ids = [p["id"] for p in visible]
+    images, ratings = await asyncio.gather(
+        asyncio.to_thread(cover_images, ids),
+        asyncio.to_thread(rating_summaries, ids),
+    )
+    return [card(p, images.get(p["id"]), ratings.get(p["id"])) for p in visible]
 
 
 @router.get("/shops")
@@ -220,14 +248,22 @@ async def browse(
     )
     ids = [p["id"] for p in result["items"]]
     if seller_info:
-        images = await asyncio.to_thread(cover_images, ids)
-        items = [{**card(p, images.get(p["id"])), "seller": seller_info} for p in result["items"]]
-    else:
-        merchants, images = await asyncio.gather(
-            asyncio.to_thread(sellers, ids), asyncio.to_thread(cover_images, ids)
+        images, ratings = await asyncio.gather(
+            asyncio.to_thread(cover_images, ids),
+            asyncio.to_thread(rating_summaries, ids),
         )
         items = [
-            {**card(p, images.get(p["id"])), "seller": merchants.get(p["id"])}
+            {**card(p, images.get(p["id"]), ratings.get(p["id"])), "seller": seller_info}
+            for p in result["items"]
+        ]
+    else:
+        merchants, images, ratings = await asyncio.gather(
+            asyncio.to_thread(sellers, ids),
+            asyncio.to_thread(cover_images, ids),
+            asyncio.to_thread(rating_summaries, ids),
+        )
+        items = [
+            {**card(p, images.get(p["id"]), ratings.get(p["id"])), "seller": merchants.get(p["id"])}
             for p in result["items"]
         ]
 

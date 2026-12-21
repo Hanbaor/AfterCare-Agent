@@ -89,7 +89,7 @@ export function SiteHeader({
                       ? "/console"
                       : "/account"
                 }
-                className="cc-icon-link cc-hide-mobile max-w-32"
+                className="cc-icon-link cc-hide-mobile max-w-48"
               >
                 <Icon name="user" className="size-4 shrink-0" />
                 <span className="truncate">

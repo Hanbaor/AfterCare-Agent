@@ -88,7 +88,7 @@ function OrderList({ api, contact, shop }: OrdersProps) {
           <nav className={cx(pillGroup, "order-tabs self-start")} aria-label="订单状态">
             {[
               ["all", "全部订单"],
-              ["pickup", "自提订单"],
+              ["pickup", "待收货 / 自提"],
               ["completed", "已完成"],
             ].map(([value, label]) => (
               <button

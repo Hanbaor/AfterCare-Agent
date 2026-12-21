@@ -30,15 +30,16 @@ def order_summary(member, orders):
     with connect() as mall, mall.cursor(DictCursor) as cursor:
         cursor.execute(
             """SELECT CAST(o.id AS CHAR) AS order_ref,
-                      o.delivery_company,
+                      COALESCE(o.delivery_company, '') AS delivery_company,
+                      COALESCE(o.delivery_sn, '') AS delivery_sn,
                       COUNT(DISTINCT mp.store_id) AS store_count,
                       COUNT(DISTINCT CASE WHEN ready.order_id IS NOT NULL THEN mp.store_id END) AS ready_count
                FROM oms_order o JOIN oms_order_item i ON i.order_id=o.id
                LEFT JOIN ai_merchant_product mp ON mp.product_id=i.product_id
                LEFT JOIN ai_merchant_pickup ready ON ready.order_id=o.id AND ready.store_id=mp.store_id
                WHERE o.member_id=%s AND o.delete_status=0 AND o.id IN %s
-                 AND o.status=2 AND o.order_sn LIKE 'SW%%'
-               GROUP BY o.id, o.delivery_company""",
+                 AND o.status IN (2, 3) AND o.order_sn LIKE 'SW%%'
+               GROUP BY o.id, o.delivery_company, o.delivery_sn""",
             (member, tuple(orders)),
         )
         return {
@@ -47,6 +48,8 @@ def order_summary(member, orders):
                 "ready_count": row["ready_count"],
                 "pickup_ready": row["store_count"] == row["ready_count"],
                 "fulfillment_mode": "pickup" if row["delivery_company"] == "到店自提" else "shipping",
+                "delivery_company": row["delivery_company"] or "",
+                "delivery_sn": row["delivery_sn"] or "",
             }
             for row in cursor.fetchall()
         }

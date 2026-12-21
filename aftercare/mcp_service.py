@@ -210,7 +210,7 @@ def prepare_cart_addition(
 def get_order_service_status(
     order_ref: Ref | None = None, order_item_ref: Ref | None = None
 ) -> Result:
-    """查询本人订单状态、履约方式与后续操作。当前不提供快递轨迹，不猜测送达时间。二选一提供订单或明细引用。"""
+    """查询本人订单状态、履约方式、实时快递运单与物流轨迹节点，以及后续操作。不猜测未发生的送达时间。二选一提供订单或明细引用。"""
     return assistance.order_status(current.get(), order_ref, order_item_ref)
 
 

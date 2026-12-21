@@ -697,10 +697,6 @@ def store_ticket_scope(ownership):
         return {"product_ids": product_ids, "order_items": order_items}
 
 
-if __name__ == "__main__":
-    sys.stdout.write(json.dumps(run(sys.argv[1], sys.argv[2], json.load(sys.stdin)), default=str))
-
-
 def buyer_purchased_product(member, product_id):
     with connect() as mall, mall.cursor(DictCursor) as cursor:
         cursor.execute(
@@ -714,3 +710,7 @@ def buyer_purchased_product(member, product_id):
     if not row:
         return {"purchased": False, "variant_label": ""}
     return {"purchased": True, "variant_label": variant_label(row["product_attr"], row["product_sku_code"])}
+
+
+if __name__ == "__main__":
+    sys.stdout.write(json.dumps(run(sys.argv[1], sys.argv[2], json.load(sys.stdin)), default=str))

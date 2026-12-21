@@ -342,3 +342,105 @@ def test_review_create_validation():
         ReviewCreate(rating=6, comment="超范围评分")
     with pytest.raises(ValidationError):
         ReviewCreate(rating=5, comment="好")
+
+
+def test_merchant_catalog_defines_buyer_purchased_before_main():
+    from pathlib import Path
+
+    src = Path("aftercare/merchant_catalog.py").read_text(encoding="utf-8")
+    fn_pos = src.find("def buyer_purchased_product(")
+    main_pos = src.find('if __name__ == "__main__":')
+    assert fn_pos != -1 and main_pos != -1
+    assert fn_pos < main_pos, "buyer_purchased_product must be defined before __main__"
+
+
+def test_storefront_card_includes_rating_summary():
+    from aftercare.storefront import card
+
+    sample = {
+        "id": 999999,
+        "name": "Yamaha FG830 民谣吉他",
+        "brand_name": "Yamaha",
+        "productCategoryName": "吉他与贝斯",
+        "price": "2499.00",
+        "stock_total": 8,
+    }
+    rated = card(sample, "/img.webp", {"rating_avg": 4.9, "review_count": 3})
+    assert rated["rating_avg"] == 4.9
+    assert rated["review_count"] == 3
+    unrated = card(sample, "/img.webp")
+    assert unrated["rating_avg"] is None
+    assert unrated["review_count"] == 0
+
+
+def test_order_status_shipping_tracking_and_pickup_copy(monkeypatch):
+    from types import SimpleNamespace
+
+    from aftercare import assistance
+
+    class FakeShop:
+        def __init__(self, _s):
+            pass
+
+        def order(self, _ref):
+            return {
+                "order_ref": "950013",
+                "order_sn": "SW202612130013",
+                "status": "已发货",
+                "raw_status": 2,
+                "create_time": "2026-12-13T05:00:00Z",
+                "items": [],
+            }
+
+    monkeypatch.setattr(assistance, "Shop", FakeShop)
+    monkeypatch.setattr(
+        assistance,
+        "pickup_summary",
+        lambda _member, _refs: {
+            "950013": {
+                "pickup_ready": True,
+                "fulfillment_mode": "shipping",
+                "delivery_company": "顺丰速运（防震专递）",
+                "delivery_sn": "SF1689204410231",
+            }
+        },
+    )
+    monkeypatch.setattr(
+        assistance,
+        "_shipment_events",
+        lambda _ref: [
+            {
+                "carrier": "顺丰速运（防震专递）",
+                "tracking_no": "SF1689204410231",
+                "stage": "OUT_FOR_DELIVERY",
+                "stage_label": "同城派送中",
+                "location": "上海市徐汇区",
+                "description": "快递员正在派送",
+                "time": "2026-12-14T02:00:00Z",
+            }
+        ],
+    )
+    scope = SimpleNamespace(shop="mall", member=81001)
+    ship = assistance.order_status(scope, order_ref="950013")
+    assert ship["tracking_available"] is True
+    assert ship["tracking_no"] == "SF1689204410231"
+    assert ship["status"] == "已发货 · 待签收"
+    assert len(ship["tracking_events"]) == 1
+    assert "本机模拟" not in ship["tracking_note"]
+
+    monkeypatch.setattr(
+        assistance,
+        "pickup_summary",
+        lambda _member, _refs: {
+            "950013": {
+                "pickup_ready": True,
+                "fulfillment_mode": "pickup",
+                "delivery_company": "到店自提",
+                "delivery_sn": "",
+            }
+        },
+    )
+    pickup = assistance.order_status(scope, order_ref="950013")
+    assert pickup["tracking_available"] is False
+    assert "无快递轨迹" in pickup["tracking_note"]
+    assert "本机模拟" not in pickup["tracking_note"]

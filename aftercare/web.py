@@ -58,8 +58,16 @@ async def trusted_origin(req, next_handler):
     context = getattr(req.state, "aftercare_context", None)
     if context:
         response.headers["X-AfterCare-Context"] = context
-    response.headers.setdefault("Cache-Control", "no-store")
+    path = req.url.path
+    if path.startswith("/assets/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    elif path.startswith("/samples/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    else:
+        response.headers.setdefault("Cache-Control", "no-store")
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
 

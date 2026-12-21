@@ -47,7 +47,7 @@ def reply_for(name, result):
             )
             lines.append(p["name"] + "：" + price + "。")
         lines.append(
-            "这里只能比较商城已有的价格、库存和规格；未提供的游戏性能、兼容性等参数仍需核实。"
+            "这里只能比较商城已有的价格、库存和规格；未提供的音色听感、实弹手感或设备兼容性等参数仍需核实。"
         )
         return "\n\n".join(lines)
     if name == "prepare_cart_addition":
@@ -65,7 +65,19 @@ def reply_for(name, result):
             )
         return f"购物车当前有 {len(d['lines'])} 种规格、共 {d['quantity']} 件，商品合计 ¥{d['total_cents'] / 100:.2f}。可以在下方查看明细，库存与结算价格仍会重新核对。"
     if name == "get_order_service_status":
-        return f"订单 {d['order_sn']} 当前状态：{d['status']}。履约方式：{d['fulfillment']}。\n\n{d['tracking_note']}\n{d['next_step']}"
+        lines = [f"订单 {d['order_sn']} 当前状态：{d['status']}。履约方式：{d['fulfillment']}。"]
+        if d.get("tracking_no"):
+            lines.append(f"快递运单号：{d['tracking_no']}")
+        events = d.get("tracking_events") or []
+        if events:
+            lines.append("最新物流轨迹：")
+            for ev in events[:3]:
+                loc = f" · {ev['location']}" if ev.get("location") else ""
+                lines.append(f"- [{ev.get('stage_label') or ev.get('stage')}{loc}] {ev.get('description', '')}")
+        else:
+            lines.append(d["tracking_note"])
+        lines.append(d["next_step"])
+        return "\n".join(lines)
     if name == "search_service_requests":
         if not d["items"]:
             return "本次条件下没有查到本人的服务记录。你可以调整条件，或打开完整服务记录继续查找。"

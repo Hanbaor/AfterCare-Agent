@@ -191,8 +191,34 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
     }
   }
 
+  async function deleteReview() {
+    setBusy(true);
+    setFeedback("");
+    try {
+      const meRes = await fetch("/api/me", { credentials: "same-origin" });
+      const me = meRes.ok ? await meRes.json() : null;
+      const res = await fetch(`/api/catalog/${productId}/reviews/mine`, {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: me?.csrf ? { "X-CSRF": me.csrf } : {},
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || "删除评价失败");
+      }
+      setComment("");
+      setRating(5);
+      setFeedback("已删除你的评价。");
+      await load();
+    } catch (err) {
+      setFeedback((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <section className="mt-10 border-t border-hairline pt-8" aria-label="乐手评价">
+    <section id="reviews" className="mt-10 scroll-mt-20 border-t border-hairline pt-8" aria-label="乐手评价">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-3">
           <h2 className="text-lg font-bold text-ink">乐手评价</h2>
@@ -243,9 +269,16 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-ink-muted">{feedback}</span>
-            <Button size="sm" type="submit" disabled={busy}>
-              {busy ? "提交中…" : data.my_review ? "保存修改" : "发布评价"}
-            </Button>
+            <div className="flex items-center gap-2">
+              {data.my_review && (
+                <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={() => void deleteReview()}>
+                  删除评价
+                </Button>
+              )}
+              <Button size="sm" type="submit" disabled={busy}>
+                {busy ? "提交中…" : data.my_review ? "保存修改" : "发布评价"}
+              </Button>
+            </div>
           </div>
         </form>
       )}
@@ -439,7 +472,7 @@ export function ProductPage({
             return tone ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-canvas px-3 py-2">
                 <span className="text-xs font-medium text-ink-2">{tone.label}</span>
-                <audio controls preload="none" src={tone.src} className="h-8 max-w-full" />
+                <audio controls preload="metadata" src={tone.src} className="h-8 max-w-full" />
               </div>
             ) : null;
           })()}

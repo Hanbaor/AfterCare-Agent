@@ -312,8 +312,10 @@ export function MerchantOrders({ api }: { api: Api }) {
       rows.length ? <div className="merchant-table-wrap"><table className="merchant-table">
         <thead><tr><th>订单编号</th><th>配送方式 / 运单</th><th>状态</th><th>数量</th><th>下单时间</th><th>操作</th></tr></thead>
         <tbody>{rows.map((order) => {
+          const isShipping = Boolean(order.delivery_company) && order.delivery_company !== "到店自提";
           const status = order.status === 2 && order.order_sn.startsWith("SW")
-            ? pickupState(order.status, !order.preparing) : orderState[order.status] || "待核对";
+            ? (isShipping ? (order.preparing ? "待发货" : "已发货 · 配送中") : pickupState(order.status, !order.preparing))
+            : orderState[order.status] || "待核对";
           return <tr key={order.order_ref}>
             <th scope="row">{order.order_sn}</th>
             <td className="text-xs">
@@ -437,7 +439,7 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
           <h3 className="text-sm font-semibold text-ink">物流轨迹</h3>
           <ShippingTimeline tracking={tracking} />
           {order.raw_status === 2 && order.delivery_sn && (
-            <form onSubmit={(e) => void pushTracking(e)} className="grid gap-2 border-t border-hairline-soft pt-3 sm:grid-cols-[130px_140px_1fr_auto]">
+            <form onSubmit={(e) => void pushTracking(e)} className="grid gap-2 border-t border-hairline-soft pt-3 md:grid-cols-[152px_140px_minmax(0,1fr)_auto]">
               <select className={selectClass} name="stage" defaultValue="IN_TRANSIT">
                 <option value="IN_TRANSIT">干线运输中</option>
                 <option value="OUT_FOR_DELIVERY">同城派送中</option>

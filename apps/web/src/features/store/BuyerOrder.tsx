@@ -106,6 +106,11 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
             </div>
             <b className="tabular">{money(line.amount_cents)}</b>
             <div className="order-item-actions flex flex-wrap justify-end gap-2">
+              {order.raw_status === 3 && line.product_id && (
+                <LinkButton href={"/products/" + line.product_id + "#reviews"} variant="secondary" size="sm">
+                  去评价
+                </LinkButton>
+              )}
               <LinkButton href={"/returns?apply=" + encodeURIComponent(line.order_item_ref)} variant="secondary" size="sm">
                 申请售后
               </LinkButton>

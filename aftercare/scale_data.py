@@ -152,7 +152,7 @@ def run():
                 )
         write_rows(
             c,
-            "INSERT INTO pms_product(id,name,product_sn,product_category_id,product_category_name,price,brand_id,brand_name,publish_status,delete_status,product_attribute_category_id,promotion_type) VALUES(%s,%s,%s,%s,%s,%s,83099,'拾物',1,0,0,0) ON DUPLICATE KEY UPDATE id=id",
+            "INSERT INTO pms_product(id,name,product_sn,product_category_id,product_category_name,price,brand_id,brand_name,publish_status,delete_status,product_attribute_category_id,promotion_type) VALUES(%s,%s,%s,%s,%s,%s,83099,'CC Shop',1,0,0,0) ON DUPLICATE KEY UPDATE id=id",
             products,
         )
         write_rows(

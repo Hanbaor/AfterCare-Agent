@@ -91,7 +91,15 @@ function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
         <div className="cc-card-body">
           {p.brand && <span className="cc-card-brand">{p.brand}</span>}
           <h3 className="cc-card-title">{p.name}</h3>
-          <strong className="cc-card-price">{money(p.price_cents)}</strong>
+          <div className="cc-card-price-row">
+            <strong className="cc-card-price">{money(p.price_cents)}</strong>
+            {p.review_count && p.rating_avg ? (
+              <span className="cc-card-rating tabular" aria-label={`评分 ${p.rating_avg} 分，${p.review_count} 条评价`}>
+                <span className="cc-star">★</span> {p.rating_avg.toFixed(1)}
+                <small>({p.review_count})</small>
+              </span>
+            ) : null}
+          </div>
         </div>
       </a>
       <div className="cc-card-foot">

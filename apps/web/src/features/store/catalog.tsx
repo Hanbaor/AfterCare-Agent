@@ -29,6 +29,8 @@ export type Product = {
   seller?: { id: string; name: string; note?: string; agent_enabled?: boolean } | null;
   specifications?: { name: string; value: string }[];
   price_cents: number | null;
+  rating_avg?: number | null;
+  review_count?: number;
   variants?: {
     sku: string;
     label?: string;
