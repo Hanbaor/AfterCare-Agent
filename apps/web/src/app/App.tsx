@@ -308,6 +308,15 @@ export function App() {
       : path === "/bag"
         ? "我的购物车"
         : "我的订单与服务";
+  useEffect(() => {
+    document.title =
+      path === "/merchant" || me?.role === "merchant"
+        ? "CC Shop 商家中心"
+        : path === "/console" || me?.role === "operator"
+          ? "CC Shop 控制台"
+          : "CC Shop";
+  }, [path, me?.role]);
+
   const content = loading ? (
     <PageLoading />
   ) : path === "/merchant" || me?.role === "merchant" ? (
@@ -463,7 +472,7 @@ export function App() {
         !confirmId &&
         !support &&
         path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} />}
-      {!loading && !protectedPage && <SiteFooter />}
+      {!loading && !protectedPage && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <SiteFooter />}
       <Toaster />
     </>
   );

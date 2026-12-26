@@ -31,27 +31,12 @@ export function SiteHeader({
   const params = new URLSearchParams(location.search);
   const currentCat = params.get("category") || "";
   const here = (href: string) => (path === href ? ("page" as const) : undefined);
+  void onContact;
   const buyer = !me || me.role === "customer";
   const inMerchantCenter = path === "/merchant" || me?.role === "merchant";
 
   return (
     <header className="cc-header">
-      <div className="cc-util-bar">
-        <div className="cc-util-inner page-container">
-          <span>满 ¥299 顺丰包邮 · 支持到店自提</span>
-          <nav className="cc-util-links" aria-label="快捷服务">
-            <a href="/merchant">商家中心</a>
-            {me?.role === "operator" && <a href="/console">平台控制台</a>}
-            {buyer && <a href="/policy">售后政策</a>}
-            {buyer && (
-              <button type="button" onClick={onContact}>
-                乐器客服
-              </button>
-            )}
-          </nav>
-        </div>
-      </div>
-
       <div
         className={cx(
           "cc-main-bar page-container",
@@ -157,6 +142,14 @@ export function SiteHeader({
             <a href="/policy" aria-current={here("/policy")}>
               政策与保障
             </a>
+            <a href="/merchant" className="ml-auto text-ink-muted hover:text-ink">
+              商家中心
+            </a>
+            {me?.role === "operator" && (
+              <a href="/console" className="text-ink-muted hover:text-ink">
+                控制台
+              </a>
+            )}
           </div>
         </nav>
       )}

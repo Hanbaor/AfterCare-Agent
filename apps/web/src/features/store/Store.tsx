@@ -148,7 +148,7 @@ function MallHome({ contact }: { contact: Contact }) {
             <div className="cc-banner-copy">
               <h1>CC Shop 器乐与音频商城</h1>
               <p className="cc-banner-meta">
-                {totalCount} 款在售 · {shops.length || 6} 家合作琴行 · 满 ¥299 包邮
+                {totalCount} 款在售 · {shops.length || 6} 家合作琴行
               </p>
               <div className="cc-banner-actions">
                 <a className="cc-btn-solid" href="/categories">
@@ -275,12 +275,7 @@ function MallHome({ contact }: { contact: Contact }) {
             ))}
           </div>
 
-          <div className="cc-shop-join-bar">
-            <h3>乐器行合作入驻</h3>
-            <a href="/merchant" className="cc-btn-outline shrink-0">
-              前往商家中心 ›
-            </a>
-          </div>
+
         </div>
       </section>
 

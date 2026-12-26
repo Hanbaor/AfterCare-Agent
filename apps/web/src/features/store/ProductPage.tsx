@@ -18,7 +18,6 @@ function ProductGallery({ product }: { product: Product }) {
     ? product.images.map((image, index) => ({
         ...image,
         label: index ? `细节实拍 ${index + 1}` : "商品主图",
-        caption: "CC Shop 棚拍与商家实拍图库",
         ratio: Math.max(1, Math.min(2, image.width / image.height)),
       }))
     : [
@@ -27,7 +26,6 @@ function ProductGallery({ product }: { product: Product }) {
           label: "商品主图",
           url: undefined,
           thumbnail_url: undefined,
-          caption: "CC Shop 工作室棚拍主图",
         },
       ];
   const current = photos[selected] ?? photos[0];
@@ -83,7 +81,6 @@ function ProductGallery({ product }: { product: Product }) {
           ))}
         </div>
       )}
-      <small className="mt-2 block text-xs text-ink-muted">{current.caption}</small>
     </div>
   );
 }

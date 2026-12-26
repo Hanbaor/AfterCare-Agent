@@ -305,9 +305,11 @@ export function MerchantOrders({ api }: { api: Api }) {
   const { rows, error, load, pagination } = useMerchantRows<Order>(api, "merchant/orders");
   const [selected, setSelected] = useState("");
   return <section className="merchant-panel">
-    <h1>商城订单</h1>
+    <div className="flex items-center justify-between gap-2">
+      <h1>商城订单</h1>
+      <Button variant="secondary" size="sm" onClick={load}>刷新订单</Button>
+    </div>
     {selected && <MerchantOrderDetails key={selected} api={api} refId={selected} onClose={() => setSelected("")} updated={load} />}
-    <Button variant="secondary" size="sm" onClick={load}>刷新订单</Button>
     {error ? <ErrorState message={error} retry={load} /> : !rows ? <LoadingState>正在查询订单</LoadingState> :
       rows.length ? <div className="merchant-table-wrap"><table className="merchant-table">
         <thead><tr><th>订单编号</th><th>配送方式 / 运单</th><th>状态</th><th>数量</th><th>下单时间</th><th>操作</th></tr></thead>
