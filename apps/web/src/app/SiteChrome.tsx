@@ -33,7 +33,7 @@ export function SiteHeader({
   const here = (href: string) => (path === href ? ("page" as const) : undefined);
   void onContact;
   const buyer = !me || me.role === "customer";
-  const inMerchantCenter = path === "/merchant" || me?.role === "merchant";
+  const inMerchantCenter = path === "/merchant" || (me?.role === "merchant" && !path.startsWith("/shops/") && !path.startsWith("/products/"));
 
   return (
     <header className="cc-header">

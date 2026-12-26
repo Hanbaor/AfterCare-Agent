@@ -319,7 +319,7 @@ export function App() {
 
   const content = loading ? (
     <PageLoading />
-  ) : path === "/merchant" || me?.role === "merchant" ? (
+  ) : path === "/merchant" || (me?.role === "merchant" && !path.startsWith("/shops/") && !productId) ? (
     <MerchantCenter me={me} api={api} login={openLogin} logout={logout} />
   ) : !me && protectedPage ? (
     <main className="login page-container flex flex-col items-center justify-center py-12 pb-24">

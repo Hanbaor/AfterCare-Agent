@@ -1604,8 +1604,33 @@ html, body {
 }
 
 /* ==================== 2-COLUMN PERSONAL CENTER ==================== */
+.cc-sort-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cc-sort-pills button {
+  height: 30px;
+  padding-inline: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--cc-line);
+  background: var(--cc-paper);
+  font-size: 12px;
+  color: var(--cc-ink-2);
+  white-space: nowrap;
+}
+.cc-sort-pills button:hover {
+  border-color: var(--cc-ink-2);
+}
+.cc-sort-pills button[aria-pressed="true"] {
+  border-color: var(--cc-ink);
+  background: var(--cc-ink);
+  color: #fff;
+}
+
 .cc-account-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -1615,6 +1640,7 @@ html, body {
   }
 }
 .cc-account-sidebar {
+  min-width: 0;
   border-radius: 10px;
   border: 1px solid var(--cc-line);
   background: var(--cc-paper);
