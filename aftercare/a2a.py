@@ -108,7 +108,7 @@ async def run_a2a_merchant_agent(payload: dict) -> dict:
     )
     try:
         parsed = _extract_json(content)
-    except Exception:
+    except (ValueError, json.JSONDecodeError, TypeError):
         parsed = {}
 
     offer_type = str(parsed.get("offer_type") or "FREE_SETUP_AT_STORE").upper()
@@ -158,7 +158,7 @@ async def _call_worker_a2a(payload: dict) -> dict:
         detail = None
         try:
             detail = resp.json().get("detail")
-        except Exception:
+        except (ValueError, AttributeError):
             detail = None
         raise HTTPException(resp.status_code, detail or "商家 Agent 暂时无法响应，请稍后重试")
     return resp.json()
@@ -232,6 +232,15 @@ async def start_negotiation(body: StartNegotiation, request: Request, user: Sess
         raise HTTPException(400, verdict.reply)
 
     with db() as conn:
+        existing = conn.execute(
+            """SELECT n.*, s.name AS store_name
+               FROM a2a_negotiation n JOIN merchant_store s ON s.id=n.store_id
+               WHERE n.owner=%s AND n.order_ref=%s AND n.state IN ('PROPOSED','COUNTERED','ACCEPTED','MERCHANT_CONFIRMED')
+               ORDER BY n.updated DESC LIMIT 1""",
+            (user["owner"], body.order_ref),
+        ).fetchone()
+        if existing:
+            return _format_neg(existing, existing["store_name"])
         bind = conn.execute(
             "SELECT member FROM binding WHERE owner=%s AND shop='mall'", (user["owner"],)
         ).fetchone()

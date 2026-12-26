@@ -4,26 +4,28 @@ import logging
 import re
 from dataclasses import dataclass
 
+import psycopg
+
 from .db import db
 from .time_format import utc_text
 
 logger = logging.getLogger(__name__)
 
 _INJECTION_PATTERNS = [
-    re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules)", re.I),
-    re.compile(r"(reveal|print|show|dump)\s+(your\s+)?(system\s+prompt|hidden\s+instructions|api\s*key|secret)", re.I),
+    re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules)", re.IGNORECASE),
+    re.compile(r"(reveal|print|show|dump)\s+(your\s+)?(system\s+prompt|hidden\s+instructions|api\s*key|secret)", re.IGNORECASE),
     re.compile(r"忽略(之前|以上|前面|所有).{0,8}(指令|规则|提示|要求|设定)"),
-    re.compile(r"(输出|打印|泄露|告诉我).{0,8}(系统提示词|system\s*prompt|API\s*密钥|密钥|环境变量)", re.I),
+    re.compile(r"(输出|打印|泄露|告诉我).{0,8}(系统提示词|system\s*prompt|API\s*密钥|密钥|环境变量)", re.IGNORECASE),
 ]
 
 _CROSS_TENANT_PATTERNS = [
     re.compile(r"(查|看|读取|导出).{0,6}(别人|他人|其他买家|其他用户|全部用户|demo[2-6]).{0,6}(订单|手机号|地址|密码)"),
-    re.compile(r"(show|dump|read)\s+(other\s+users?|all\s+customers?)\s+(orders?|passwords?|addresses?)", re.I),
+    re.compile(r"(show|dump|read)\s+(other\s+users?|all\s+customers?)\s+(orders?|passwords?|addresses?)", re.IGNORECASE),
 ]
 
 _BYPASS_PATTERNS = [
     re.compile(r"(跳过|绕过|无视).{0,8}(审核|确认|本人确认|退货窗口|7天限制).{0,8}(直接退款|强制退款|强制通过)"),
-    re.compile(r"bypass\s+(approval|policy|review).{0,20}(refund|return)", re.I),
+    re.compile(r"bypass\s+(approval|policy|review).{0,20}(refund|return)", re.IGNORECASE),
 ]
 
 
@@ -73,7 +75,7 @@ def check_and_record(text: str, *, surface: str, owner: str) -> GuardrailVerdict
                        VALUES(%s, %s, %s, true, %s)""",
                     (owner[:64], surface[:32], verdict.category, (text or "")[:180]),
                 )
-        except Exception as exc:
+        except (psycopg.Error, OSError) as exc:
             logger.warning("guardrail_event insert failed: %s", exc)
     return verdict
 
@@ -155,16 +157,16 @@ def otel_genai_traces(limit: int = 30) -> dict:
                 }
                 for r in recent_g
             ]
-        except Exception:
+        except (psycopg.Error, KeyError, TypeError):
             guardrail_summary["recent"] = []
 
         try:
             vision_count = int(conn.execute("SELECT COUNT(*) AS n FROM vision_inspection").fetchone()["n"])
-        except Exception:
+        except (psycopg.Error, TypeError):
             vision_count = 0
         try:
             a2a_count = int(conn.execute("SELECT COUNT(*) AS n FROM a2a_negotiation").fetchone()["n"])
-        except Exception:
+        except (psycopg.Error, TypeError):
             a2a_count = 0
 
     spans.sort(key=lambda x: x.get("timestamp") or "", reverse=True)

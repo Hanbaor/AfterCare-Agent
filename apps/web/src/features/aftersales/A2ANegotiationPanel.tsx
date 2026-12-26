@@ -245,7 +245,7 @@ export function BuyerOrderA2A({ api, orderRef }: { api: Api; orderRef: string })
         <div className="space-y-3 border-t border-hairline-soft pt-3">
           <A2ATranscript neg={neg} />
           {neg.state === "COUNTERED" && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
               <form onSubmit={(e) => void sendCounter(e)} className="flex min-w-0 flex-1 gap-2">
                 <input
                   className={inputClass + " min-w-0 flex-1"}
@@ -259,7 +259,7 @@ export function BuyerOrderA2A({ api, orderRef }: { api: Api; orderRef: string })
                   继续协商
                 </Button>
               </form>
-              <Button size="sm" disabled={busy} onClick={() => void accept()}>
+              <Button size="sm" className="w-full sm:w-auto" disabled={busy} onClick={() => void accept()}>
                 确认接受方案
               </Button>
             </div>

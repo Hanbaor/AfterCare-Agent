@@ -196,7 +196,7 @@ def _build_summary(owner: str):
                 "completed": int(comp_res.get("total") or 0),
                 "recent": recent,
             }
-        except Exception as exc:
+        except (HTTPException, OSError, ValueError, KeyError, TypeError) as exc:
             logger.warning("account summary orders fetch failed: %s", exc)
 
     return {

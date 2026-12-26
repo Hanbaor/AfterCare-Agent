@@ -515,3 +515,43 @@ def test_rig_builder_scenario_detection():
     assert detect_scenario("新手电吉他和效果器套装") == "electric_guitar"
     assert detect_scenario("编曲合成器和MIDI键盘") == "synth_production"
     assert detect_scenario("民谣吉他指弹入门") == "acoustic_fingerstyle"
+
+
+def test_rig_builder_strict_domain_filtering():
+    from aftercare.rig_builder import SCENARIO_PROFILES, filter_slot_candidates
+
+    guitars = [
+        {"id": 1, "name": "Cordoba C7 CD 西部红雪松古典吉他", "brand_name": "Cordoba", "sub_title": ""},
+        {"id": 2, "name": "Fender Player II Stratocaster 电吉他", "brand_name": "Fender", "sub_title": ""},
+    ]
+    elec_slot = SCENARIO_PROFILES["electric_guitar"]["slots"][0]
+    filtered_g = filter_slot_candidates(guitars, elec_slot)
+    assert [p["id"] for p in filtered_g] == [2]
+
+    audio = [
+        {"id": 10, "name": "监听耳机丝绒替换耳罩", "brand_name": "CC", "sub_title": ""},
+        {"id": 11, "name": "Beyerdynamic DT 770 Pro 录音监听耳机", "brand_name": "Beyerdynamic", "sub_title": ""},
+    ]
+    mic_slot = SCENARIO_PROFILES["recording"]["slots"][2]
+    filtered_a = filter_slot_candidates(audio, mic_slot)
+    assert [p["id"] for p in filtered_a] == [11]
+
+
+def test_shipping_address_deduplicates_municipality_prefix():
+    from aftercare.shipping import _format_address
+
+    formatted = _format_address(
+        {
+            "id": "a1",
+            "label": "常用",
+            "receiver_name": "张三",
+            "receiver_phone": "13800138000",
+            "province": "上海市",
+            "city": "上海市",
+            "district": "徐汇区",
+            "detail": "上海市徐汇区衡山路199号",
+            "is_default": True,
+        }
+    )
+    assert formatted["full_address"] == "上海市徐汇区衡山路199号"
+    assert not formatted["full_address"].startswith("上海市上海市")

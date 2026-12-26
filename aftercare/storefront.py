@@ -5,8 +5,10 @@ import json
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
+
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
+
 from .db import db
 from .merchants import merchant_backend
 from .product_images import ProductId, cover_images, image_response, public_gallery
@@ -142,7 +144,7 @@ def list_shops():
                 "SELECT target_id, COUNT(*) AS cnt FROM user_favorite WHERE target_type='shop' GROUP BY target_id"
             ).fetchall()
             followers = {str(r["target_id"]): int(r["cnt"]) for r in frows}
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError):
             followers = {}
     if not stores:
         return []
@@ -211,7 +213,7 @@ def shop_profile(store_id: UUID, viewer: str | None = None):
                         (viewer, sid),
                     ).fetchone()
                 )
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError):
             pass
 
     meta = merchant_backend(

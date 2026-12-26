@@ -194,7 +194,7 @@ export function MerchantTickets({ api }: { api: Api }) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-ink">回复买家</span>
                     <Button type="button" size="sm" variant="secondary" disabled={aiBusy} onClick={() => void draftWithAi()}>
-                      {aiBusy ? "AI 拟稿中…" : "✨ AI 拟定专业回复"}
+                      {aiBusy ? "AI 拟稿中…" : "AI 拟定回复"}
                     </Button>
                   </div>
                   <textarea

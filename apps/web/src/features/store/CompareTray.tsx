@@ -94,7 +94,7 @@ export function CompareTray() {
       </div>
 
       {open && (
-        <Modal name="乐器参数对比" onClose={() => setOpen(false)}>
+        <Modal name="乐器参数对比" wide subtitle="并排核对价格、品牌与配置参数" onClose={() => setOpen(false)}>
           <div className="max-h-[75vh] overflow-auto p-4 md:p-6">
             {loading ? (
               <p className="py-8 text-center text-sm text-ink-muted">正在读取乐器参数…</p>

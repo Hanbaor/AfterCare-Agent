@@ -53,7 +53,7 @@ def _shrink_image(raw_bytes: bytes, mime: str) -> tuple[str, str]:
         buf = io.BytesIO()
         im.convert("RGB").save(buf, format="JPEG", quality=82)
         return base64.b64encode(buf.getvalue()).decode("ascii"), "image/jpeg"
-    except Exception:
+    except (OSError, ValueError):
         return base64.b64encode(raw_bytes).decode("ascii"), mime or "image/jpeg"
 
 
@@ -148,7 +148,7 @@ async def run_vision_inspection(payload: dict) -> dict:
     )
     try:
         parsed = _normalize_report(_extract_json(content))
-    except Exception:
+    except (ValueError, json.JSONDecodeError, KeyError, TypeError):
         parsed = _normalize_report(
             {
                 "item_match": "UNCLEAR",
@@ -194,11 +194,16 @@ def _assert_ticket_access(conn, ticket_id: UUID, user: dict) -> dict:
         allowed_items = set(scope_data.get("order_items") or [])
         if row.get("item") and str(row["item"]) in allowed_items:
             return row
-        store = conn.execute(
-            "SELECT 1 FROM merchant_store WHERE owner=%s AND status='APPROVED'", (user["owner"],)
-        ).fetchone()
-        if store:
-            return row
+        a2a_id = (row.get("facts") or {}).get("a2a_id")
+        if a2a_id:
+            owned_a2a = conn.execute(
+                """SELECT 1 FROM a2a_negotiation n
+                   JOIN merchant_store s ON s.id=n.store_id
+                   WHERE n.id=%s AND s.owner=%s AND s.status='APPROVED'""",
+                (a2a_id, user["owner"]),
+            ).fetchone()
+            if owned_a2a:
+                return row
     raise HTTPException(403, "无权查看该服务单验损报告")
 
 
@@ -216,7 +221,7 @@ async def _call_worker_vision(payload: dict) -> dict:
         detail = None
         try:
             detail = resp.json().get("detail")
-        except Exception:
+        except (ValueError, AttributeError):
             detail = None
         raise HTTPException(resp.status_code, detail or "视觉验损暂时不可用，请稍后重试")
     return resp.json()

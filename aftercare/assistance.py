@@ -1,7 +1,9 @@
 """Read-only customer shopping/order helpers. No payment or fictional logistics."""
 
 from urllib.parse import urlencode
+
 from fastapi import HTTPException
+
 from . import catalog
 from .commerce import Shop
 from .contracts import BusinessError
@@ -141,7 +143,7 @@ def _shipment_events(order_ref: str) -> list[dict]:
                    ORDER BY created DESC, id DESC LIMIT 6""",
                 (int(order_ref),),
             ).fetchall()
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return []
     return [
         {

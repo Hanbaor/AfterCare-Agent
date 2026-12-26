@@ -161,8 +161,22 @@ def record_shipment_event(
 
 
 def _format_address(row):
-    parts = [row["province"], row["city"], row["district"], row["detail"]]
-    full = "".join(p for p in parts if p)
+    detail = (row["detail"] or "").strip()
+    prefix_parts: list[str] = []
+    for seg in (row["province"], row["city"], row["district"]):
+        s = (seg or "").strip()
+        if not s:
+            continue
+        if prefix_parts and prefix_parts[-1] == s:
+            continue
+        if s in detail[:18]:
+            continue
+        prefix_parts.append(s)
+    full = "".join(prefix_parts) + detail
+    # Collapse accidental duplicated leading municipality like "上海市上海市..."
+    for dup in ("北京市", "上海市", "天津市", "重庆市"):
+        if full.startswith(dup + dup):
+            full = full[len(dup):]
     return {
         "id": str(row["id"]),
         "label": row["label"],

@@ -177,9 +177,22 @@ def _extract_json(text):
 async def handle_copilot(payload: dict) -> dict:
     action = payload.get("action")
     if action == "chat":
+        from .guardrails import check_and_record
+
         store_ctx = payload.get("context") or {}
         policies = payload.get("policies") or []
         history = payload.get("messages") or []
+        last_user = next(
+            (str(m.get("content") or "") for m in reversed(history) if m.get("role") == "user"),
+            "",
+        )
+        verdict = check_and_record(
+            last_user,
+            surface="merchant_copilot",
+            owner=str(store_ctx.get("store_name") or "merchant"),
+        )
+        if verdict.blocked:
+            return {"reply": verdict.reply, "model": "guardrail"}
         system_prompt = (
             "你是 CC Shop 器乐与音频商城的「商家运营 Copilot 助手」，专门服务认证乐器行店主与技师。\n"
             "你必须严格依据下方提供的实时店铺经营快照和 CC Shop 器乐售后政策回答，禁止编造不存在的订单号、金额、库存或政策条款。\n"
