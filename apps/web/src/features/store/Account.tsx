@@ -94,9 +94,7 @@ export function Account({
           <h1 className="truncate text-card">
             {me ? (me.owner.startsWith("visitor-") ? "体验会员" : me.owner) : "CC Shop 会员"}
           </h1>
-          <p className="text-sm text-ink-muted">
-            {me ? "管理订单、收货地址与售后服务" : "登录后查看订单、地址与售后进度"}
-          </p>
+          {!me && <p className="text-sm text-ink-muted">登录后查看订单与售后</p>}
         </div>
         {!me ? (
           <Button size="sm" onClick={openLogin}>
@@ -156,7 +154,7 @@ export function Account({
                   <input className={inputClass} name="receiver_phone" required maxLength={30} placeholder="手机号" />
                 </Field>
               </div>
-              <Field label="详细地址（高德地址联想）">
+              <Field label="详细地址">
                 <AddressSuggestInput name="detail" value={addrDetail} onChange={setAddrDetail} required />
               </Field>
               <Button size="sm" type="submit" disabled={busy}>
@@ -191,7 +189,7 @@ export function Account({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-ink-muted">暂未保存收货地址，下单时或点击上方按钮可随时新增。</p>
+            <p className="text-xs text-ink-muted">暂无收货地址</p>
           )}
         </section>
       )}

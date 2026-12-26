@@ -148,7 +148,7 @@ function MallHome({ contact }: { contact: Contact }) {
             <div className="cc-banner-copy">
               <h1>CC Shop 器乐与音频商城</h1>
               <p className="cc-banner-meta">
-                {totalCount} 款在售 · {shops.length || 6} 家合作乐器行 · 满 ¥299 顺丰专递 / 到店自提
+                {totalCount} 款在售 · {shops.length || 6} 家合作琴行 · 满 ¥299 包邮
               </p>
               <div className="cc-banner-actions">
                 <a className="cc-btn-solid" href="/categories">
@@ -177,7 +177,7 @@ function MallHome({ contact }: { contact: Contact }) {
           <div className="cc-sec-head">
             <h2>按分类选购</h2>
             <a className="cc-sec-more" href="/categories">
-              全部分类与筛选 ›
+              全部 ›
             </a>
           </div>
           <div className="cc-cat-grid">
@@ -208,7 +208,7 @@ function MallHome({ contact }: { contact: Contact }) {
           <div className="cc-sec-head">
             <h2>热门乐器推荐</h2>
             <a className="cc-sec-more" href="/categories">
-              查看全部 {totalCount} 款 ›
+              全部 ›
             </a>
           </div>
           {!featuredData ? (
@@ -229,7 +229,7 @@ function MallHome({ contact }: { contact: Contact }) {
           <div className="cc-sec-head" style={{ marginBottom: "14px" }}>
             <h2>品牌专区</h2>
             <a className="cc-sec-more" href="/categories">
-              全部 43 个品牌 ›
+              全部 ›
             </a>
           </div>
           <div className="cc-brand-strip">
@@ -252,7 +252,7 @@ function MallHome({ contact }: { contact: Contact }) {
           <div className="cc-sec-head">
             <h2>认证合作乐器行</h2>
             <a className="cc-sec-more" href="/merchant">
-              商家入驻与管理 ›
+              商家中心 ›
             </a>
           </div>
           <div className="cc-shops-grid">
@@ -291,7 +291,7 @@ function MallHome({ contact }: { contact: Contact }) {
             <div className="cc-sec-head">
               <h2>录音室与舞台精选</h2>
               <a className="cc-sec-more" href="/categories">
-                浏览全部 {totalCount} 款 ›
+                全部 ›
               </a>
             </div>
             <div className="cc-product-grid">
@@ -404,21 +404,13 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
             <span>/</span>
             <span>认证乐器行</span>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1>{result?.seller?.name || "认证乐器行"}</h1>
-            {result?.seller?.agent_enabled && (
-              <span className="cc-agent-pill">支持售后协同</span>
-            )}
-          </div>
-          {result?.seller?.note && (
-            <p className="mt-2 max-w-2xl text-sm text-ink-muted">{result.seller.note}</p>
-          )}
+          <h1 className="mt-2">{result?.seller?.name || "合作琴行"}</h1>
           {storeLoc && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-ink-2">
-              <span>线下自提：{storeLoc.address}（{storeLoc.hours}）</span>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-2">
+              <span>自提：{storeLoc.address}（{storeLoc.hours}）</span>
               {storeLoc.amap_nav_url && (
                 <a href={storeLoc.amap_nav_url} target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
-                  高德地图导航 ↗
+                  导航 ↗
                 </a>
               )}
             </div>
@@ -435,7 +427,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
           </div>
           <h1 className="mt-1.5 text-2xl font-bold text-ink">
             {brand ? `${brand} · ` : ""}
-            {category === "全部" ? (search ? `“${search}” 的搜索结果` : "全部乐器与录音设备") : category}
+            {category === "全部" ? (search ? `“${search}”` : "全部乐器") : category}
           </h1>
         </div>
       )}
@@ -680,7 +672,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
             <EmptyState
               icon="search"
               title="没有找到符合条件的商品"
-              description="可以放宽价位、切换店铺或品牌，或重置全部筛选。"
+              description="试试调整筛选条件。"
               action={
                 hasFilters ? (
                   <Button variant="secondary" size="sm" onClick={resetFilters}>

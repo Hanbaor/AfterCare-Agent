@@ -94,22 +94,22 @@ function resolveToneSample(name: string, category: string): { label: string; src
     return null;
   }
   if (/电吉他|Stratocaster|Telecaster|Les Paul|SG|PRS|Ibanez|效果器|混响|过载|BigSky|Strymon|Boss|Line 6|贝斯|Bass/i.test(name)) {
-    return { label: "电声清音参考试听", src: "/samples/electric_guitar.wav" };
+    return { label: "音色试听 · 电吉他", src: "/samples/electric_guitar.wav" };
   }
   if (/民谣|古典|尤克里里|Martin|Taylor|Cordoba|Alhambra|吉他|琴弦/i.test(name)) {
-    return { label: "原声指弹参考试听", src: "/samples/acoustic_guitar.wav" };
+    return { label: "音色试听 · 原声吉他", src: "/samples/acoustic_guitar.wav" };
   }
   if (/电钢琴|钢琴|舞台电钢|Nord|CP88|FP-|P-225/i.test(name)) {
-    return { label: "电钢琴和弦参考试听", src: "/samples/digital_piano.wav" };
+    return { label: "音色试听 · 电钢琴", src: "/samples/digital_piano.wav" };
   }
   if (/合成器|Minilogue|Moog|Sequential|Prophet|MiniFreak|MIDI|键盘/i.test(name) || category === "键盘与合成器") {
-    return { label: "模拟合成器音色参考试听", src: "/samples/analog_synth.wav" };
+    return { label: "音色试听 · 合成器", src: "/samples/analog_synth.wav" };
   }
   if (/提琴|Eastman|V5SC|弦乐/i.test(name)) {
-    return { label: "提琴弓弦参考试听", src: "/samples/violin_bow.wav" };
+    return { label: "音色试听 · 弦乐", src: "/samples/violin_bow.wav" };
   }
   if (/鼓|镲|Roland TD|DTX|Pearl|Zildjian|Meinl/i.test(name) || category === "管弦与打击乐") {
-    return { label: "录音室鼓组参考试听", src: "/samples/drum_groove.wav" };
+    return { label: "音色试听 · 打击乐", src: "/samples/drum_groove.wav" };
   }
   return null;
 }
@@ -182,7 +182,7 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || "提交评价失败");
       }
-      setFeedback("评价已发布，感谢你的真实反馈。");
+      setFeedback("已发布");
       await load();
     } catch (err) {
       setFeedback((err as Error).message);
@@ -231,7 +231,7 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
           )}
         </div>
         {data && !data.can_review && (
-          <span className="text-xs text-ink-muted">登录买家账号后可发表评价</span>
+          <span className="text-xs text-ink-muted">登录后可评价</span>
         )}
       </div>
 
@@ -263,7 +263,7 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
             minLength={2}
             maxLength={500}
             required
-            placeholder="分享手感、音色、出厂调校或防震包装体验…"
+            placeholder="写下使用体验…"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
           />
@@ -486,10 +486,10 @@ export function ProductPage({
           </div>
 
           <div className="cc-guarantee-strip mt-4">
-            <span>出货前技师调校质检</span>
-            <span>防震加固专业包装</span>
-            <span>7 天试音退换保障</span>
-            <span>认证乐器行直供</span>
+            <span>技师调校</span>
+            <span>防震包装</span>
+            <span>7 天退换</span>
+            <span>正品直供</span>
           </div>
 
           <hr className="my-5 border-hairline" />
@@ -560,15 +560,9 @@ export function ProductPage({
 
           {p.seller && (
             <div className="cc-pdp-shop mt-5">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <b className="text-sm">{p.seller.name}</b>
-                  {p.seller.agent_enabled && <span className="cc-agent-pill">AI 售后协同</span>}
-                </div>
-                {p.seller.note && <p className="mt-1 text-xs text-ink-muted">{p.seller.note}</p>}
-              </div>
+              <b className="min-w-0 truncate text-sm">{p.seller.name}</b>
               <a className={cx(textLink, "shrink-0 text-xs font-medium")} href={"/shops/" + p.seller.id}>
-                进店逛逛 →
+                进店 ›
               </a>
             </div>
           )}
@@ -576,10 +570,10 @@ export function ProductPage({
           <div className="product-actions mt-4 flex flex-wrap items-center gap-4">
             <Button variant="ghost" size="sm" className="-ml-3" onClick={consult}>
               <Icon name="help" className="size-4" />
-              咨询选琴与售后
+              咨询客服
             </Button>
             <a className={textLink + " text-xs"} href="/policy">
-              查看乐器售后政策 →
+              售后政策 ›
             </a>
           </div>
 
@@ -596,16 +590,16 @@ export function ProductPage({
                 </dl>
               </Disclosure>
             )}
-            <Disclosure className="shop-info" summary="配送与运费说明" open>
+            <Disclosure className="shop-info" summary="配送与运费">
               <ul className="space-y-1 text-sm text-ink-muted">
-                <li>· 顺丰防震专递：满 ¥299 免运费（未满 ¥15），预计 2–3 天送达</li>
-                <li>· 大件木架专运：满 ¥5,000 免运费（未满 ¥38），含防震护角与恒湿保护</li>
-                <li>· 到店自提：免运费，合作乐器行备货完成后到店试音取货</li>
+                <li>· 顺丰防震：满 ¥299 包邮（未满 ¥15），2–3 天</li>
+                <li>· 木架专运：满 ¥5,000 包邮（未满 ¥38），2–4 天</li>
+                <li>· 到店自提：免运费，备货后可取</li>
               </ul>
             </Disclosure>
             <Disclosure className="shop-info" summary="售后保障">
               <p className="text-sm text-ink-muted">
-                签收或提货后 7 天内外观及原箱附件完好支持在线退货；已拆封使用的琴弦、护理油等耗材非质量问题不支持无理由退换。
+                签收后 7 天内完好支持退换；已拆封琴弦、护理油等耗材不支持无理由退换。
               </p>
             </Disclosure>
           </div>

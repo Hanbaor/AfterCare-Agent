@@ -40,7 +40,7 @@ export function SiteHeader({
         <div className="cc-util-inner page-container">
           <span>满 ¥299 顺丰包邮 · 支持到店自提</span>
           <nav className="cc-util-links" aria-label="快捷服务">
-            <a href="/merchant">乐器行入驻 / 商家中心</a>
+            <a href="/merchant">商家中心</a>
             {me?.role === "operator" && <a href="/console">平台控制台</a>}
             {buyer && <a href="/policy">售后政策</a>}
             {buyer && (
@@ -64,9 +64,9 @@ export function SiteHeader({
             <span className="cc-brand-name">
               {inMerchantCenter ? "CC Shop 商家中心" : "CC Shop"}
             </span>
-            <span className="cc-brand-sub">
-              {inMerchantCenter ? "商家管理后台" : "器乐与音频商城"}
-            </span>
+            {!inMerchantCenter && (
+              <span className="cc-brand-sub">器乐商城</span>
+            )}
           </span>
         </a>
 

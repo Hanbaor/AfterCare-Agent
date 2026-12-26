@@ -113,7 +113,7 @@ export function Composer({
               <option value="OTHER">其他原因</option>
             </select>
           </label>
-          <small className="text-xs text-ink-muted">此处只生成方案，核对并批准后才会登记申请。</small>
+          <small className="text-xs text-ink-muted">确认方案后才会提交申请。</small>
         </div>
       )}
       <div className="rounded-lg border border-hairline transition-colors focus-within:border-ink">
@@ -130,7 +130,7 @@ export function Composer({
               ? "补充问题、使用情况或你希望的处理方式…"
               : drafting
                 ? "请描述商品问题或退货原因"
-                : "描述商品、订单或遇到的问题"
+                : "输入你想问的问题…"
           }
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {

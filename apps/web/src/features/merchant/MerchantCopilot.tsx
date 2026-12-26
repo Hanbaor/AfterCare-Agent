@@ -11,11 +11,11 @@ type Turn = {
   model?: string;
 };
 
-const QUICK_PROMPTS = [
-  "帮我汇总今天店铺的经营待办（待备货、待审退货、低库存和买家工单）",
-  "哪些乐器 SKU 库存紧张需要尽快补货？请按优先级列出",
-  "结合 CC Shop 器乐售后政策，总结本店目前待审退货的处理要点",
-  "帮我起草一段发给吉他买家的专业出货调校与防震收货提示",
+const QUICK_PROMPTS: { label: string; prompt: string }[] = [
+  { label: "今日待办", prompt: "帮我汇总今天店铺的经营待办（待备货、待审退货、低库存和买家工单）" },
+  { label: "低库存补货", prompt: "哪些乐器 SKU 库存紧张需要尽快补货？请按优先级列出" },
+  { label: "待审退货要点", prompt: "结合 CC Shop 器乐售后政策，总结本店目前待审退货的处理要点" },
+  { label: "发货提醒话术", prompt: "帮我起草一段发给吉他买家的出货调校与防震收货提示" },
 ];
 
 export function MerchantCopilot({ api, storeName }: { api: Api; storeName: string }) {
@@ -61,10 +61,9 @@ export function MerchantCopilot({ api, storeName }: { api: Api; storeName: strin
     <section className="merchant-panel space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="cc-sec-eyebrow">MERCHANT COPILOT · 商家运营 AI 助手</span>
-          <h1>{storeName} · 智能经营副驾驶</h1>
+          <h1>{storeName} · 经营助手</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            已实时接入本店库存、待调校/发货订单、待审退货、买家工单与 CC Shop 器乐售后政策库（由 Qwen3 驱动，所有业务决策仍由您最终确认）。
+            基于本店实时库存、订单、退货与工单提供建议。
           </p>
         </div>
         {turns.length > 0 && (
@@ -77,13 +76,13 @@ export function MerchantCopilot({ api, storeName }: { api: Api; storeName: strin
       <div className="flex flex-wrap gap-2">
         {QUICK_PROMPTS.map((q) => (
           <button
-            key={q}
+            key={q.label}
             type="button"
             disabled={busy}
-            onClick={() => void ask(q)}
+            onClick={() => void ask(q.prompt)}
             className="rounded-full border border-hairline bg-canvas px-3 py-1.5 text-xs text-ink-2 transition-colors hover:border-ink hover:bg-surface disabled:opacity-50"
           >
-            ✨ {q}
+            {q.label}
           </button>
         ))}
       </div>
@@ -91,7 +90,7 @@ export function MerchantCopilot({ api, storeName }: { api: Api; storeName: strin
       <div className="min-h-64 max-h-[520px] space-y-3 overflow-y-auto rounded-lg border border-hairline-soft bg-canvas p-4">
         {!turns.length && (
           <div className="py-10 text-center text-sm text-ink-muted">
-            点击上方快捷诊断指令，或直接输入经营问题（例如：“帮我检查有哪些待发货订单需要注意防震打包”）。
+            选择上方快捷问题，或直接输入经营问题。
           </div>
         )}
         {turns.map((t, idx) => (
@@ -138,7 +137,7 @@ export function MerchantCopilot({ api, storeName }: { api: Api; storeName: strin
       <form onSubmit={submit} className="flex gap-2">
         <input
           className={inputClass}
-          placeholder="向商家 AI 助手提问：库存预警、待审退货分析、话术起草、调校建议…"
+          placeholder="输入库存、订单、退货或话术问题…"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           disabled={busy}

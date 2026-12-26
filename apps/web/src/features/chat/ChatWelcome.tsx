@@ -25,10 +25,10 @@ export function ChatWelcome({
       </h3>
       <p className="mt-1.5 text-sm text-ink-muted">
         {ctx?.item
-          ? "已经带上你的订单和规格，直接描述问题就好。"
+          ? "已关联该订单商品，直接描述问题即可。"
           : ctx
-            ? "可以问我这件商品的售后政策，也可以到订单里选已购商品。"
-            : "选商品、比价格、管理购物车，或查询订单与售后，都可以直接告诉我。"}
+            ? "可直接咨询商品或售后问题。"
+            : "选琴、查订单、看物流或办售后，直接问就行。"}
       </p>
       <div className="service-shortcuts mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <button
@@ -67,7 +67,7 @@ export function ChatWelcome({
           href="/policy"
           className="text-xs text-ink-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
         >
-          查看混合政策知识库 ↗
+          售后政策 ↗
         </a>
       </div>
       <div className="care-common mt-6 overflow-hidden rounded-xl border border-hairline-soft bg-surface shadow-card">

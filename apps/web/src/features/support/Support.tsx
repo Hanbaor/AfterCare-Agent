@@ -474,7 +474,7 @@ export function Support({
                   </Button>
                 </div>
                 <p className="support-boundary text-xs text-ink-muted">
-                  维修、换货、配送与发票诉求将由客服核实并回复；提交咨询不会直接执行退款、换货或开票。
+                  提交后由人工客服核实并回复。
                 </p>
               </form>
             </div>

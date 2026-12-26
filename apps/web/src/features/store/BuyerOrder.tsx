@@ -56,8 +56,8 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
         {(order.pickup || isShipping) && order.raw_status === 2 && (
           <p>
             {isShipping
-              ? (order.pickup_ready ? "乐器行已完成调校并发出防震专递，收到验货无误后请点击确认收货（确认后开启 7 天试音售后保障）。" : "乐器行正在出货调校与防震打包，发出后将同步快递运单号。")
-              : (order.pickup_ready ? "各乐器行均已完成出货调校与备货，请到店试音验货后点击确认提货。" : "部分乐器行正在调校备货，各店实时进度见下方清单。")}
+              ? (order.pickup_ready ? "包裹已发出，验货无误后点击确认收货。" : "商家备货中，发货后更新运单号。")
+              : (order.pickup_ready ? "已备货完成，可到店验琴并确认提货。" : "商家备货中，进度见下方。")}
           </p>
         )}
       </StatusBanner>
@@ -86,7 +86,7 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
               </div>
               {st.amap_nav_url && (
                 <a href={st.amap_nav_url} target="_blank" rel="noreferrer" className="shrink-0 font-medium text-ink hover:underline">
-                  高德导航 ↗
+                  导航 ↗
                 </a>
               )}
             </div>

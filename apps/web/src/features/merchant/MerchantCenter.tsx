@@ -119,7 +119,7 @@ function Registration({ login }: { login: () => void }) {
       <div>
         <a className="merchant-return" href="/">← 返回 CC Shop</a>
         <h1>乐器行入驻</h1>
-        <p>入驻 CC Shop 拥有独立乐器专营店铺页面，自主管理型号规格、实拍图库、出货调校备货、退货审核及店铺级售后 Agent 授权。</p>
+        <p>入驻后可自主管理商品、库存、订单与售后。</p>
         <ol className="merchant-steps">
           <li>注册店铺</li><li>平台认证</li><li>上架与授权</li>
         </ol>
@@ -207,7 +207,7 @@ function Workspace({ api }: { api: Api }) {
         )}
         <nav aria-label="商家中心分区">
           <button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => setTab("overview")}>经营概览</button>
-          {canOperateMall && <button type="button" aria-current={tab === "copilot" ? "page" : undefined} onClick={() => setTab("copilot")}>✨ 经营 AI 助手</button>}
+          {canOperateMall && <button type="button" aria-current={tab === "copilot" ? "page" : undefined} onClick={() => setTab("copilot")}>经营 AI 助手</button>}
           {canOperateMall && <>
             <button type="button" aria-current={tab === "inventory" ? "page" : undefined} onClick={() => setTab("inventory")}>乐器与库存</button>
             <button type="button" aria-current={tab === "orders" ? "page" : undefined} onClick={() => setTab("orders")}>
@@ -232,14 +232,14 @@ function Workspace({ api }: { api: Api }) {
           <section className="merchant-panel space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1>{shop.name} · 经营概览</h1>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {shop.status === "PENDING"
-                    ? "您的入驻申请正在等待平台审核，审核通过后即可上架乐器与开通售后 Agent。"
-                    : shop.status === "REJECTED"
-                      ? `审核未通过：${shop.note || "请联系平台客服核对资料。"}`
-                      : shop.note || "店铺已通过 CC Shop 认证，可正常上架乐器、处理备货与售后。"}
-                </p>
+                <h1>{shop.name}</h1>
+                {shop.status !== "APPROVED" && (
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {shop.status === "PENDING"
+                      ? "入驻审核中，通过后即可上架商品。"
+                      : `审核未通过：${shop.note || "请联系平台核对资料。"}`}
+                  </p>
+                )}
               </div>
               {canOperateMall && (
                 <a
@@ -281,20 +281,20 @@ function Workspace({ api }: { api: Api }) {
             <div className="rounded-lg border border-hairline-soft bg-canvas p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <b className="text-sm">店铺售后 Agent 状态</b>
+                  <b className="text-sm">售后 Agent</b>
                   <p className="mt-1 text-xs text-ink-muted">
                     {!canOperateMall
-                      ? "审核通过后可开通店铺级 MCP Agent，按需授予 6 项细粒度权限。"
+                      ? "认证通过后可配置店铺 AI 权限。"
                       : shop.agent_enabled
-                        ? `已启用，当前授权 ${shop.permissions.length} 项工具权限（撤回提交权限将自动作废未提交草案）。`
+                        ? `已启用 · 已授权 ${shop.permissions.length}/6 项`
                         : shop.agent_requested_at
-                          ? "已开通但当前处于关闭状态，可前往配置启用。"
-                          : "尚未开通售后 Agent，点击右侧快速申请开通。"}
+                          ? "已关闭"
+                          : "未开通"}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {canOperateMall && <Button size="sm" onClick={() => setTab("copilot")}>打开经营 AI 助手 ✨</Button>}
-                  <Button size="sm" variant="secondary" onClick={() => setTab("agent")}>买家 Agent 权限 →</Button>
+                  {canOperateMall && <Button size="sm" onClick={() => setTab("copilot")}>经营 AI 助手</Button>}
+                  <Button size="sm" variant="secondary" onClick={() => setTab("agent")}>权限设置 →</Button>
                 </div>
               </div>
             </div>
@@ -354,7 +354,7 @@ function Workspace({ api }: { api: Api }) {
               <p>{shop.note || "平台审核通过后，可在此开通售后 Agent。"}</p>
             ) : !shop.agent_requested_at ? (
               <>
-                <p>店铺已通过 CC Shop 认证。开通后可按需勾选 Agent 能调用的 6 项细粒度工具权限。</p>
+                <p>开通后可按需勾选店铺 AI 工具权限。</p>
                 <Button disabled={busy} onClick={() => void save("merchant/agent/apply", {}, "已开通，可配置权限")}>
                   申请开通售后 Agent
                 </Button>
@@ -370,8 +370,7 @@ function Workspace({ api }: { api: Api }) {
                   <input type="checkbox" checked={enabled} disabled={busy} onChange={(event) => setEnabled(event.target.checked)} />
                   启用店铺售后 Agent
                 </label>
-                <p>生成退货方案依赖「查询订单」，提交申请依赖「生成退货方案」。勾选或取消时会自动联动调整依赖项。</p>
-                <p>高额乐器退货仍需顾客本人确认；撤回提交权限会立即作废尚未提交至商城的草案。</p>
+                <p>依赖权限会自动联动；撤回提交权限将作废未提交草案。</p>
                 <div className="merchant-permissions">
                   {features.map(([key, title, desc]) => (
                     <label key={key}>
@@ -516,7 +515,7 @@ function MerchantProfileForm({
         );
       }}
     >
-      <h1>店铺资料与线下自提门店</h1>
+      <h1>店铺资料</h1>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="店铺名称">
           <input className={inputClass} name="name" required minLength={2} maxLength={64} defaultValue={shop.name} />
@@ -526,13 +525,13 @@ function MerchantProfileForm({
         </Field>
       </div>
       <div className="space-y-3 border-t border-hairline-soft pt-4">
-        <h2 className="text-sm font-semibold text-ink">线下自提门店设置（自动对接高德导航与 AI 路线规划）</h2>
-        <Field label="自提门店地址（支持高德联想）">
+        <h2 className="text-sm font-semibold text-ink">线下自提门店</h2>
+        <Field label="门店地址">
           <AddressSuggestInput
             name="pickup_address"
             value={pickupAddr}
             onChange={setPickupAddr}
-            placeholder="输入门店街道/写字楼地址，保存时自动解析高德坐标"
+            placeholder="输入门店详细地址"
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -545,8 +544,8 @@ function MerchantProfileForm({
         </div>
         <p className="text-xs text-ink-muted">
           {shop.pickup_location
-            ? `已解析高德坐标：${shop.pickup_location}（${shop.pickup_city || "已定位"}），店铺页、结算自提与 AI 客服均已启用高德导航。`
-            : "保存门店地址后，系统将自动调用高德地理编码解析坐标，为买家开启一键导航与路线规划。"}
+            ? `已定位：${shop.pickup_city || "已解析"}（${shop.pickup_location}）`
+            : "保存地址后自动启用到店导航。"}
         </p>
       </div>
       <Button type="submit" disabled={busy}>保存店铺资料</Button>

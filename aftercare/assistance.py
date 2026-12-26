@@ -118,6 +118,7 @@ def cart_preview(s, product_id, quantity=1, variant_hint=None):
 
 
 STAGE_LABELS = {
+    "ORDER_PLACED": "已下单",
     "PACKED": "技师调校打包",
     "PICKED_UP": "快递已揽收",
     "IN_TRANSIT": "干线运输中",
@@ -189,7 +190,7 @@ def order_status(s, order_ref=None, order_item_ref=None):
         status = "已签收"
 
     if is_shipping:
-        fulfillment = f"防震专递 · {carrier}" if carrier else "防震专递配送"
+        fulfillment = carrier if carrier else "防震专递"
         tracking_available = bool(tracking_events or tracking_no)
         if tracking_events:
             latest = tracking_events[0]

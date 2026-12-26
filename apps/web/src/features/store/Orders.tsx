@@ -136,7 +136,7 @@ function OrderList({ api, contact, shop }: OrdersProps) {
           <EmptyState
             icon="orders"
             title="这里还没有订单"
-            description="下单后，订单和售后入口都会显示在这里。"
+            description="下单后会显示在这里。"
             action={<LinkButton href="/">去逛商城</LinkButton>}
           />
         </div>

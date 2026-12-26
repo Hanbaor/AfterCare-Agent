@@ -496,7 +496,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
               <EmptyState
                 icon="cart"
                 title="购物车还是空的"
-                description="挑选心仪的乐器或录音设备，加入购物车统一核对。"
+                description="去逛逛，把喜欢的乐器加入购物袋。"
                 action={
                   <LinkButton className="care-primary" href="/">
                     去逛逛商品
@@ -673,7 +673,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                         <Field label="手机号">
                           <input className={inputClass} value={shipPhone} onChange={(e) => setShipPhone(e.target.value)} placeholder="联系电话" required />
                         </Field>
-                        <Field label="收货地址（支持高德联想）" className="sm:col-span-2">
+                        <Field label="收货地址" className="sm:col-span-2">
                           <AddressSuggestInput value={shipAddress} onChange={setShipAddress} required />
                         </Field>
                       </div>
@@ -698,7 +698,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                   {etaInfo.weather?.humidity_pct != null && (
                     <p className="text-ink-muted">
                       目的地实时天气：{etaInfo.weather.weather} {etaInfo.weather.temperature_c}°C · 湿度 {etaInfo.weather.humidity_pct}%
-                      {etaInfo.weather.humidity_pct < 38 ? "（偏干，单板乐器建议配备恒湿包）" : ""}
+                      {etaInfo.weather.humidity_pct < 38 ? "（偏干，注意防潮）" : ""}
                     </p>
                   )}
                 </div>
@@ -740,8 +740,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                 ) : null;
               })()}
 
-                            <Field label="订单备注（可选）">
-                <input className={inputClass} maxLength={32} value={shipNote} onChange={(e) => setShipNote(e.target.value)} placeholder="如：收货时间、低弦距偏好、周末到店自提" />
+              <Field label="订单备注">
+                <input className={inputClass} maxLength={32} value={shipNote} onChange={(e) => setShipNote(e.target.value)} placeholder="选填：弦距偏好、收货时间等" />
               </Field>
             </section>
           )}
@@ -773,11 +773,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
             <span className="text-sm">合计</span>
             <b className="tabular text-card font-semibold">{bag || pending ? money(total + (reviewing ? freightCents : 0)) : "—"}</b>
           </div>
-          <p className="text-xs text-ink-muted max-lg:hidden">
-            {direct
-              ? "本次仅购买当前选定的商品，不会改动购物车。"
-              : "仅结算勾选的商品，其他商品会继续保留在购物车。"}
-          </p>
+
           {reviewing ? (
             <div className="space-y-2">
               <Button className="w-full" disabled={busy || quoteConflict?.checking || ((!bag || !count) && !pending)} onClick={submit}>
