@@ -112,7 +112,8 @@ async def handle(job, st, s, read_tool):
     if st.get("topic") not in {"shopping", "cart"}:
         return None
     if re.search(
-        r"退货|退款|维修|换货|工单|售后|订单|物流|投诉|购物车|对比|比较|区别|差异", text
+        r"退货|退款|维修|换货|工单|售后|政策|条款|规则|质保|保修|客服|商家|店铺|运费|包邮|发货|配送|自提|导航|路线|高德|地址|门店|营业时间|距离|天气|湿度|发票|订单|物流|投诉|购物车|对比|比较|区别|差异",
+        text,
     ) or addition_request(text):
         return None
     if re.search(

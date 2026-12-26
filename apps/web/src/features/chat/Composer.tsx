@@ -19,6 +19,7 @@ export function Composer({
   mode,
   ctx,
   onSuggest,
+  onTrackItem,
   onToggleDraft,
   onReason,
   onBackToAgent,
@@ -38,6 +39,7 @@ export function Composer({
   mode?: string;
   ctx?: Enquiry;
   onSuggest: (text: string) => void;
+  onTrackItem: () => void;
   onToggleDraft: () => void;
   onReason: (code: string) => void;
   onBackToAgent: () => void;
@@ -47,6 +49,8 @@ export function Composer({
   const suggestions =
     mode === "shopping"
       ? ["预算50元以内", "有没有更便宜的？", "这些有库存吗？"]
+      : ctx?.item
+        ? ["能退货吗？"]
       : ctx?.order
         ? ["能退货吗？", "查一下售后进度"]
         : ["退货有什么条件？", "帮我查一下订单"];
@@ -82,6 +86,11 @@ export function Composer({
             {drafting ? "返回聊天" : "申请整项退货"}
           </button>
         )}
+        {ctx?.item && !drafting && (
+          <button type="button" className={chipClass} disabled={busy} onClick={onTrackItem}>
+            查询这件商品的售后进度
+          </button>
+        )}
         {!drafting &&
           suggestions.map((t) => (
             <button key={t} className={chipClass} onClick={() => onSuggest(t)}>
@@ -104,7 +113,7 @@ export function Composer({
               <option value="OTHER">其他原因</option>
             </select>
           </label>
-          <small className="text-xs text-ink-muted">此处只生成方案，核对并批准后才会登记申请。</small>
+          <small className="text-xs text-ink-muted">确认方案后才会提交申请。</small>
         </div>
       )}
       <div className="rounded-lg border border-hairline transition-colors focus-within:border-ink">
@@ -121,7 +130,7 @@ export function Composer({
               ? "补充问题、使用情况或你希望的处理方式…"
               : drafting
                 ? "请描述商品问题或退货原因"
-                : "描述商品、订单或遇到的问题"
+                : "输入你想问的问题…"
           }
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {

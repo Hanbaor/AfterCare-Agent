@@ -2,17 +2,17 @@
 
 本页保留 2026 年 11 月售后服务分支的操作路径与证据。当前公开入口见 [README](../README.md)。
 
-当前临时模型：**Qwen/Qwen3.5-4B**（按用户要求切换）。真实 worker 咨询与兼容性证据见 [模型切换](MODEL_QWEN35_SWITCH.md)；此前准确率与失败报告仍属于其原模型。
+当前临时模型：**Qwen/Qwen3.5-4B**（按用户要求切换）。真实 worker 咨询与兼容性证据见 [模型切换](archive/MODEL_QWEN35_SWITCH.md)；此前准确率与失败报告仍属于其原模型。
 
-当前新增能力：[服务记录连续追问与切换](SERVICE_CONTEXT.md) · [商城申请与办理任务全量查询](AFTER_SALES_PAGINATION.md) · [服务记录全量搜索与分页](SERVICE_INBOX.md) · [连续商品咨询与规格衔接](PRODUCT_CONVERSATION.md) · [统一客服入口、人工留言与自动回复更新](UNIFIED_CUSTOMER_SERVICE.md) · [客服内查询售后、人工跟进与补充图片](CUSTOMER_TRACKING.md) · [按品类、日期和版本核对政策](POLICY_SCOPE.md)。
+当前新增能力：[服务记录连续追问与切换](archive/SERVICE_CONTEXT.md) · [商城申请与办理任务全量查询](archive/AFTER_SALES_PAGINATION.md) · [服务记录全量搜索与分页](archive/SERVICE_INBOX.md) · [连续商品咨询与规格衔接](archive/PRODUCT_CONVERSATION.md) · [统一客服入口、人工留言与自动回复更新](archive/UNIFIED_CUSTOMER_SERVICE.md) · [客服内查询售后、人工跟进与补充图片](archive/CUSTOMER_TRACKING.md) · [按品类、日期和版本核对政策](archive/POLICY_SCOPE.md)。
 
-当前体验与验收入口：[国内商城流程改造与运行说明](CURRENT_STATUS.md) · [官方页面调研](DOMESTIC_COMMERCE_RESEARCH.md) · [持续改进记录](CONTINUOUS_QUALITY.md)。当前工程分支为 codex/service-quality。历史报告按各自提交保存，不代表当前版本整体成绩。
+当前体验与验收入口：[国内商城流程改造与运行说明](archive/CURRENT_STATUS.md) · [官方页面调研](archive/DOMESTIC_COMMERCE_RESEARCH.md) · [持续改进记录](archive/CONTINUOUS_QUALITY.md)。当前工程分支为 codex/service-quality。历史报告按各自提交保存，不代表当前版本整体成绩。
 
 拾物商城提供分类导航、分页商品目录、购物袋、模拟下单、自提和页内售后。顾客在订单商品旁点「问这件商品」，可以直接用中文咨询或办理售后。一次申请对应一个订单明细及该明细的全部购买数量。在本机 WSL2 上，网页登录、订单核验、政策检索、批准、mall 落库与回查可以直接演示。硅基流动 Qwen/Qwen3-8B 的真实对话已跑通。此前发布版两轮配对评测中，完整 Agent 正确处理 25/48，基线 7/48，85% 效果目标未达到。[验收矩阵](ACCEPTANCE.md) · [评测报告](EVALUATION.md)
 
 ![商城首页](../artifacts/retail-checkout/desktop-home.png)
 
-[当前购物与客服演示](CURRENT_STATUS.md) · [商城首页](http://localhost:8780/) · [我的订单](http://localhost:8780/orders) · [退货记录](http://localhost:8780/returns) · [客户服务](http://localhost:8780/support) · [客服控制台](http://localhost:8780/console)
+[当前购物与客服演示](archive/CURRENT_STATUS.md) · [商城首页](http://localhost:8780/) · [我的订单](http://localhost:8780/orders) · [退货记录](http://localhost:8780/returns) · [客户服务](http://localhost:8780/support) · [客服控制台](http://localhost:8780/console)
 
 ## 在这台机器上启动
 
@@ -82,10 +82,10 @@ uv run --locked aftercare report
 
 ## 交接导航
 
-- [验收状态与证据](ACCEPTANCE.md) · [阶段记录](PROGRESS.md)
+- [验收状态与证据](ACCEPTANCE.md) · [阶段记录](archive/PROGRESS.md)
 - [架构、代码导读与设计取舍](ENGINEERING.md) · [简历事实表](RESUME.md)
 - [操作与排查](RUNBOOK.md) · [真实评测与失败分析](EVALUATION.md)
 - [数据卡](../data/DATASET_CARD.md) · [种子清单](../data/manifests/demo.json) · [任务书](SPEC.md)
 - [运行截图](../artifacts/screens/) · [DSH 轨迹](../artifacts/dsh-interoperability.json) · [演示文件说明](../artifacts/DEMO.md)
 
-[Git 交付清单与证据版本](DELIVERY.md)
+[Git 交付清单与证据版本](archive/DELIVERY.md)

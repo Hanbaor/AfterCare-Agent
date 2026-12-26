@@ -3,11 +3,15 @@ import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { AgentMark, BrandMark, Icon } from "../ui/Icon";
 import { SearchBox } from "./SearchBox";
+import "../styles/marketplace.css";
 
-const navItem = cx(
-  "h-9 rounded-md px-3 text-sm whitespace-nowrap text-ink-muted transition-colors",
-  "inline-flex items-center hover:bg-surface-2 hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-ink",
-);
+export const INSTRUMENT_CATEGORIES = [
+  "吉他与贝斯",
+  "键盘与合成器",
+  "管弦与打击乐",
+  "音频与效果器",
+  "琴弦与配件",
+] as const;
 
 export function SiteHeader({
   me,
@@ -24,72 +28,131 @@ export function SiteHeader({
   onLogin: () => void;
   onLogout: () => void;
 }) {
-  const here = (p: string) => (path === p ? ("page" as const) : undefined);
+  const params = new URLSearchParams(location.search);
+  const currentCat = params.get("category") || "";
+  const here = (href: string) => (path === href ? ("page" as const) : undefined);
+  void onContact;
+  const buyer = !me || me.role === "customer";
+  const inMerchantCenter = path === "/merchant" || (me?.role === "merchant" && !path.startsWith("/shops/") && !path.startsWith("/products/"));
+
   return (
-    <header className="mast sticky top-0 z-40 border-b border-hairline-soft bg-canvas/95 backdrop-blur">
-      <div className="page-container flex h-16 items-center gap-3 md:gap-6">
-        <a href="/" className="brand flex shrink-0 items-center gap-2" aria-label="拾物商城首页">
-          <BrandMark />
-          <span className="wordmark hidden text-base font-semibold sm:inline">
-            拾物<span className="ml-1.5 text-xs font-normal text-ink-subtle">SHIWU</span>
+    <header className="cc-header">
+      <div
+        className={cx(
+          "cc-main-bar page-container",
+          inMerchantCenter && "cc-main-bar-merchant",
+        )}
+      >
+        <a href={inMerchantCenter ? "/merchant" : "/"} className="cc-brand">
+          <BrandMark className="size-9 rounded-lg" />
+          <span className="cc-brand-text">
+            <span className="cc-brand-name">
+              {inMerchantCenter ? "CC Shop 商家中心" : "CC Shop"}
+            </span>
+            {!inMerchantCenter && (
+              <span className="cc-brand-sub">器乐商城</span>
+            )}
           </span>
         </a>
-        <nav aria-label="商城导航" className="hidden items-center gap-0.5 md:flex">
-          <a className={navItem} href="/" aria-current={here("/")}>
-            逛商城
-          </a>
-          <a className={navItem} href="/orders" aria-current={here("/orders")}>
-            我的订单
-          </a>
-          <a className={navItem} href="/support" aria-current={here("/support")}>
-            客户服务
-          </a>
-          {me?.role === "operator" ? (
-            <a className={navItem} href="/console" aria-current={here("/console")}>
-              客服控制台
+
+        {!inMerchantCenter && <SearchBox />}
+
+        <div className="cc-header-actions">
+          {!inMerchantCenter && buyer && (
+            <a href="/orders" className="cc-icon-link cc-hide-mobile">
+              <Icon name="orders" className="size-4" />
+              <span>订单</span>
             </a>
-          ) : (
-            <button className={navItem} onClick={onContact}>
-              联系客服
-            </button>
           )}
-        </nav>
-        <div className="account ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 md:flex-none">
-          <SearchBox />
           {me ? (
             <>
-              <span className="hidden max-w-24 truncate text-sm text-ink-muted lg:inline">
-                {me.owner.startsWith("visitor-") ? "体验会员" : me.owner}
-              </span>
-              <Button variant="ghost" size="sm" className="max-md:hidden" onClick={onLogout}>
+              <a
+                href={
+                  me.role === "merchant"
+                    ? "/merchant"
+                    : me.role === "operator"
+                      ? "/console"
+                      : "/account"
+                }
+                className="cc-icon-link cc-hide-mobile max-w-48"
+              >
+                <Icon name="user" className="size-4 shrink-0" />
+                <span className="truncate">
+                  {me.owner.startsWith("visitor-") ? "访客会员" : me.owner}
+                </span>
+              </a>
+              <Button variant="ghost" size="sm" onClick={onLogout}>
                 退出
               </Button>
             </>
           ) : (
             <Button size="sm" onClick={onLogin}>
-              会员登录
+              登录 / 注册
             </Button>
           )}
-          {(!me || (me.shop === "mall" && me.role === "customer")) && (
-            <a
-              href="/bag"
-              className="bag-link relative hidden size-9 place-items-center rounded-md text-ink transition-colors hover:bg-surface-2 md:grid"
-              aria-label={"购物车 " + bagCount + " 件"}
-            >
-              <Icon name="bag" />
-              <span className="sr-only">购物车</span>
-              {bagCount > 0 && (
-                <b
-                  key={bagCount}
-                  className="tabular absolute -top-0.5 -right-0.5 grid h-4 min-w-4 animate-pop place-items-center rounded-full bg-agent px-1 text-[10px] font-semibold text-white"
-                >
-                  {bagCount}
-                </b>
-              )}
-            </a>
-          )}
+          {!inMerchantCenter &&
+            (!me || (me.role === "customer" && me.shop === "mall")) && (
+              <a
+                href="/bag"
+                className="cc-icon-link relative"
+                aria-label={"购物车 " + bagCount + " 件"}
+              >
+                <Icon name="bag" className="size-5" />
+                <span className="hidden lg:inline">购物袋</span>
+                {bagCount > 0 && (
+                  <b className="tabular absolute -top-0.5 right-0 grid min-w-4 place-items-center rounded-full bg-agent px-1 text-[10px] text-white">
+                    {bagCount}
+                  </b>
+                )}
+              </a>
+            )}
         </div>
       </div>
+
+      {!inMerchantCenter && (
+        <nav className="cc-nav-strip" aria-label="器乐分类导航">
+          <div className="cc-nav-inner page-container scroll-hidden">
+            <a href="/" aria-current={here("/")}>
+              商城首页
+            </a>
+            <a
+              href="/categories"
+              aria-current={
+                path === "/categories" && !currentCat ? "page" : undefined
+              }
+            >
+              全部乐器
+            </a>
+            {INSTRUMENT_CATEGORIES.map((cat) => (
+              <a
+                key={cat}
+                href={"/categories?category=" + encodeURIComponent(cat)}
+                aria-current={
+                  path === "/categories" && currentCat === cat
+                    ? "page"
+                    : undefined
+                }
+              >
+                {cat}
+              </a>
+            ))}
+            <a href="/returns" aria-current={here("/returns")}>
+              售后中心
+            </a>
+            <a href="/policy" aria-current={here("/policy")}>
+              政策与保障
+            </a>
+            <a href="/merchant" className="ml-auto text-ink-muted hover:text-ink">
+              商家中心
+            </a>
+            {me?.role === "operator" && (
+              <a href="/console" className="text-ink-muted hover:text-ink">
+                控制台
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }
@@ -103,7 +166,7 @@ export function BottomNav({ path, count }: { path: string; count: number }) {
       {[
         ["/", "首页", "home"],
         ["/categories", "分类", "category"],
-        ["/bag", "购物车", "cart"],
+        ["/bag", "购物袋", "cart"],
         ["/account", "我的", "user"],
       ].map(([href, label, icon]) => (
         <a
@@ -138,49 +201,72 @@ export function FloatingHelp({
     <button
       onClick={onClick}
       className={cx(
-        "floating-help fixed right-4 bottom-20 z-30 h-12 items-center gap-2 rounded-full bg-ink pr-5 pl-2 text-sm font-medium text-white shadow-overlay transition-transform duration-200 hover:-translate-y-0.5 md:right-6 md:bottom-6",
+        "floating-help fixed right-3 bottom-20 z-30 h-11 w-11 items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold text-white shadow-overlay ring-1 ring-white/15 md:right-6 md:bottom-6 md:w-auto md:pr-4 md:pl-2",
         hiddenOnSmall ? "hidden lg:flex" : "flex",
       )}
+      aria-label="乐器客服"
     >
       <AgentMark />
-      客服
+      <span className="hidden md:inline">乐器客服</span>
     </button>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className="shop-footer mt-10 overflow-hidden bg-inverse pb-20 text-white md:pb-0">
-      <div className="page-container grid grid-cols-2 gap-8 pt-12 md:grid-cols-[2fr_1fr_1fr]">
-        <div className="col-span-2 md:col-span-1">
-          <BrandMark className="size-9 bg-white! text-ink!" />
-          <p className="mt-3 max-w-xs text-sm text-inverse-muted">
-            数码与生活好物。买得放心，售后说一句就行。
-          </p>
+    <footer className="border-t border-hairline bg-canvas pb-20 text-ink md:pb-0">
+      <div className="page-container grid grid-cols-2 gap-6 py-8 md:grid-cols-4">
+        <div>
+          <span className="text-sm font-bold text-ink">CC Shop</span>
+          <p className="mt-2 text-xs text-ink-muted">器乐与专业音频商城</p>
         </div>
         {[
-          ["逛一逛", [["商城首页", "/"], ["全部分类", "/categories"], ["购物车", "/bag"]]],
-          ["帮助", [["我的订单", "/orders"], ["退款 / 售后", "/returns"], ["客户服务", "/support"]]],
+          [
+            "商品分类",
+            [
+              ["全部商品", "/categories"],
+              ["吉他与贝斯", "/categories?category=" + encodeURIComponent("吉他与贝斯")],
+              ["键盘与合成器", "/categories?category=" + encodeURIComponent("键盘与合成器")],
+              ["管弦与打击乐", "/categories?category=" + encodeURIComponent("管弦与打击乐")],
+              ["音频与效果器", "/categories?category=" + encodeURIComponent("音频与效果器")],
+            ],
+          ],
+          [
+            "订单与配送",
+            [
+              ["我的订单", "/orders"],
+              ["收货地址簿", "/account"],
+              ["退货与售后", "/returns"],
+              ["售后政策", "/policy"],
+            ],
+          ],
+          [
+            "合作与支持",
+            [
+              ["商家中心 / 入驻", "/merchant"],
+              ["购物车", "/bag"],
+              ["服务工单", "/support"],
+            ],
+          ],
         ].map(([title, links]) => (
-          <nav key={title as string} aria-label={title as string} className="text-sm">
-            <b className="font-medium">{title as string}</b>
+          <nav key={title as string} aria-label={title as string} className="text-xs">
+            <b className="font-semibold text-ink">{title as string}</b>
             {(links as string[][]).map(([label, href]) => (
-              <a key={href} href={href} className="mt-2.5 block text-inverse-muted transition-colors hover:text-white">
+              <a
+                key={href}
+                href={href}
+                className="mt-2 block text-ink-muted hover:text-ink"
+              >
                 {label}
               </a>
             ))}
           </nav>
         ))}
       </div>
-      <p
-        aria-hidden="true"
-        className="mt-8 -mb-[0.12em] text-center text-[21vw] leading-none font-semibold tracking-tight whitespace-nowrap text-white/[0.07] select-none xl:text-[15rem]"
-      >
-        SHIWU 拾物
-      </p>
-      <p className="page-container border-t border-white/10 py-4 text-xs text-inverse-muted">
-        拾物商城 · 本机体验店，模拟下单不产生真实交易
-      </p>
+      <div className="page-container flex flex-wrap items-center justify-between gap-2 border-t border-hairline-soft py-4 text-xs text-ink-subtle">
+        <span>© 2026 CC Shop</span>
+        <span>aftercare.ccatelier.top</span>
+      </div>
     </footer>
   );
 }

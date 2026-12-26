@@ -73,6 +73,9 @@ const TOOLS: Record<string, { label: string; stage?: StageKey; icon: string }> =
     apply_cart_command: { label: "更新购物车", icon: "cart" },
     get_cart_command: { label: "回查购物车操作", icon: "cart" },
     get_shop_capabilities: { label: "读取服务能力", icon: "help" },
+    list_pickup_stores: { label: "查询自提门店", icon: "pickup" },
+    plan_pickup_route: { label: "高德路线规划", icon: "pickup" },
+    check_delivery_eta_and_weather: { label: "高德测距与天气", icon: "search" },
   };
 
 function detail(name: string, data: Row | undefined): string {

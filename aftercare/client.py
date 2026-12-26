@@ -9,9 +9,9 @@ from .auth import token
 
 
 @asynccontextmanager
-async def client(owner, shop, *, url=None):
+async def client(owner, shop, *, url=None, agent=False):
     async with httpx2.AsyncClient(
-        headers={"Authorization": "Bearer " + token(owner, shop)},
+        headers={"Authorization": "Bearer " + token(owner, shop, agent=agent)},
         trust_env=False,
         timeout=30,
     ) as http:

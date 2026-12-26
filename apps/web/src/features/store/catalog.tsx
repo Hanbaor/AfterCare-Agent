@@ -2,13 +2,35 @@ import { useEffect, useState } from "react";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 
+export type ProductImage = { id: string; url: string; thumbnail_url: string; width: number; height: number };
+
+export type ShopSummary = {
+  id: string;
+  name: string;
+  note: string;
+  agent_enabled: boolean;
+  permissions_count: number;
+  product_count: number;
+};
+
 export type Product = {
   id: number;
   name: string;
   category: string;
+  summary?: string | null;
+  description?: string | null;
   brand?: string;
+  stock_total?: number | null;
+  source?: string | null;
+  market_source?: string | null;
+  image_source?: string | null;
+  image_url?: string | null;
+  images?: ProductImage[];
+  seller?: { id: string; name: string; note?: string; agent_enabled?: boolean } | null;
   specifications?: { name: string; value: string }[];
   price_cents: number | null;
+  rating_avg?: number | null;
+  review_count?: number;
   variants?: {
     sku: string;
     label?: string;
@@ -59,9 +81,9 @@ export function CatalogState({
       </section>
     );
   return (
-    <section role="status" aria-label="正在读取商品…">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-        {Array.from({ length: 10 }, (_, i) => (
+    <section role="status" aria-label="正在读取乐器目录…">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="overflow-hidden rounded-lg bg-surface">
             <div className="skeleton aspect-square" />
             <div className="space-y-2 p-3">

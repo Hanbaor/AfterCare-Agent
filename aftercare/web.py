@@ -11,21 +11,37 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, model_validator
 from psycopg.types.json import Jsonb
 
-from . import actions, auth, service_cases, ticket_inbox
+from . import actions, auth, observability, policy, service_cases, ticket_inbox
 from .shopping import router as shopping_router
 from .attachments import router as attachments_router
+from .product_images import router as product_images_router
+from .rate_limit import enforce_rate_limit
+from .a2a import router as a2a_router
+from .account import router as account_router
+from .guardrails import otel_genai_traces
+from .vision import router as vision_router
+from .reviews import router as reviews_router
+from .shipping import router as shipping_router
 from .storefront import router as catalog_router
 from .client import call
+from .merchants import merchant_backend, router as merchant_router
 from .config import ROOT
 from .contracts import BusinessError, ReasonCode, StrictModel
 from .db import Scope, db, digest, emit, scope
 
-app = FastAPI(title="AfterCare 售后服务", docs_url=None, redoc_url=None)
+app = FastAPI(title="CC Shop · 器乐商城", docs_url=None, redoc_url=None)
 
 
 app.include_router(catalog_router)
 app.include_router(shopping_router)
 app.include_router(attachments_router)
+app.include_router(merchant_router)
+app.include_router(product_images_router)
+app.include_router(shipping_router)
+app.include_router(reviews_router)
+app.include_router(account_router)
+app.include_router(vision_router)
+app.include_router(a2a_router)
 
 
 @app.exception_handler(BusinessError)
@@ -49,8 +65,16 @@ async def trusted_origin(req, next_handler):
     context = getattr(req.state, "aftercare_context", None)
     if context:
         response.headers["X-AfterCare-Context"] = context
-    response.headers["Cache-Control"] = "no-store"
+    path = req.url.path
+    if path.startswith("/assets/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    elif path.startswith("/samples/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    else:
+        response.headers.setdefault("Cache-Control", "no-store")
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
 
@@ -69,14 +93,12 @@ def default_shop():
 
 @app.post("/api/login")
 def login(data: Login, request: Request, response: Response):
-    response.set_cookie(
-        "aftercare",
+    enforce_rate_limit(request, "auth_login", 20, detail="登录尝试过于频繁，请 1 分钟后再试", exempt_direct_local=True)
+    auth.set_session_cookie(
+        response,
         auth.login(
             data.name, data.password, data.shop, request.cookies.get("aftercare")
         ),
-        httponly=True,
-        samesite="strict",
-        max_age=28800,
     )
     return {"ok": True}
 
@@ -127,7 +149,7 @@ def operator(user=Depends(auth.session)):
 
 @app.post("/api/tool-token")
 def issue_token(s: Scope = Depends(customer)):
-    return {"token": auth.token(s.owner, s.shop), "expires_in": 1800}
+    return {"token": auth.token(s.owner, s.shop, agent=True), "expires_in": 1800}
 
 
 @app.post("/api/tools/{name}")
@@ -188,6 +210,13 @@ class Decision(StrictModel):
 @app.post("/api/confirm/{ref}")
 def confirm(ref: UUID, d: Decision, s: Scope = Depends(customer)):
     return actions.decide(s, ref, d.version, d.hash, d.approve)
+
+
+@app.get("/api/return-progress/{ref}")
+def return_progress(ref: int, s: Scope = Depends(customer)):
+    if s.shop != "mall" or not 0 < ref <= 9223372036854775807:
+        raise HTTPException(404, "没有找到本人的售后申请")
+    return merchant_backend("return_history", "return_history", {"member": s.member, "id": ref})
 
 
 @app.get("/api/service-categories")
@@ -447,10 +476,14 @@ class HandoffIntent(StrictModel):
     sku: str | None = Field(default=None, min_length=1, max_length=64)
 
 
+class ItemAfterSalesIntent(StrictModel):
+    kind: Literal["item_after_sales"]
+
+
 class Message(StrictModel):
     customer_intent: (
         Annotated[
-            CustomerIntent | AfterSalesIntent | HandoffIntent,
+            CustomerIntent | AfterSalesIntent | HandoffIntent | ItemAfterSalesIntent,
             Field(discriminator="kind"),
         ]
         | None
@@ -560,6 +593,85 @@ def events(
     return StreamingResponse(feed(), media_type="text/event-stream")
 
 
+def _run_privileged_helper(module: str, arg: str):
+    """Run isolated local demo/reconcile module without exposing merchant secrets to web."""
+    import subprocess
+    import sys
+
+    if os.getenv("LOCAL_SHOP_DEMO") != "1":
+        raise HTTPException(403, "仅本地演示模式启用该运维演练入口")
+    env = {k: v for k, v in os.environ.items() if k != "AFTERCARE_ROLE"}
+    proc = subprocess.run(
+        [sys.executable, "-m", module, arg],
+        check=False,
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if proc.returncode != 0:
+        raise HTTPException(
+            500, (proc.stderr or proc.stdout or "执行失败").strip()[-300:]
+        )
+    return json.loads(proc.stdout)
+
+
+@app.get("/api/policy-explorer")
+def policy_explorer(
+    q: str = Query(default="7天无理由退货", min_length=1, max_length=120),
+    shop: Literal["mall", "reference"] = "mall",
+    category: Literal["", "all", "*", "digital", "daily", "home"] = "",
+    limit: int = Query(default=5, ge=1, le=10),
+):
+    return policy.search_explained(shop, q, category=category or None, limit=limit)
+
+
+@app.get("/api/ops/metrics")
+def ops_metrics(u=Depends(operator)):
+    return observability.metrics()
+
+
+@app.get("/api/ops/otel-traces")
+def ops_otel_traces(
+    limit: int = Query(default=30, ge=5, le=100),
+    u=Depends(operator),
+):
+    return otel_genai_traces(limit=limit)
+
+
+@app.get("/api/ops/actions")
+def ops_actions(
+    state: str = Query(default="ALL", max_length=32),
+    shop: Literal["ALL", "mall", "reference"] = "ALL",
+    limit: int = Query(default=40, ge=1, le=100),
+    u=Depends(operator),
+):
+    return observability.action_ledger(state=state, shop=shop, limit=limit)
+
+
+@app.get("/api/ops/traces/{chat}")
+def ops_trace(chat: UUID, u=Depends(operator)):
+    return observability.chat_trace(chat)
+
+
+@app.post("/api/ops/reconcile")
+async def ops_reconcile(u=Depends(operator)):
+    return await asyncio.to_thread(
+        _run_privileged_helper, "aftercare.observability", "reconcile"
+    )
+
+
+@app.post("/api/ops/recovery-lab/{scenario}")
+async def ops_recovery_lab(
+    scenario: Literal["receipt-loss", "tamper-guard", "concurrent-idempotency"],
+    u=Depends(operator),
+):
+    return await asyncio.to_thread(
+        _run_privileged_helper, "aftercare.recovery_lab", scenario
+    )
+
+
 @app.get("/api/ops/{tab}")
 def ops(tab: Literal["tickets", "events", "reports"], u=Depends(operator)):
     with db() as c:
@@ -591,10 +703,14 @@ dist = ROOT / "apps/web/dist"
 app.mount(
     "/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets"
 )
+app.mount(
+    "/samples", StaticFiles(directory=dist / "samples", check_dir=False), name="samples"
+)
 
 
 @app.get("/")
 @app.get("/products/{ref}")
+@app.get("/shops/{ref}")
 @app.get("/orders")
 @app.get("/account")
 @app.get("/categories")
@@ -603,7 +719,9 @@ app.mount(
 @app.get("/returns")
 @app.get("/service")
 @app.get("/support")
+@app.get("/policy")
 @app.get("/console")
+@app.get("/merchant")
 @app.get("/confirm/{ref}")
 def index(ref: str = ""):
     if not (dist / "index.html").exists():

@@ -1,7 +1,8 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 
-export const cardClass = "rounded-lg border border-hairline-soft bg-surface";
+export const cardClass =
+  "rounded-xl border border-hairline-soft bg-surface shadow-card";
 
 export function Card({
   className,

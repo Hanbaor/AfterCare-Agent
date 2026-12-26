@@ -50,20 +50,17 @@ try {
     path: path.join(out, "03-confirmation.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "确认提交退货申请" }).click();
-  await expect(page.getByText(/批准已保存/)).toBeVisible();
-  await page.getByRole("link", { name: "返回售后记录", exact: false }).click();
-  const action = page
-    .locator("article")
-    .filter({ has: page.getByRole("button", { name: "提交已批准申请" }) })
-    .filter({ hasText: order })
-    .last();
-  await action.getByRole("button", { name: "提交已批准申请" }).click();
-  await expect(page.getByText("申请已登记", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "确认并提交申请" }).click();
+  await expect(
+    page.getByRole("heading", { name: "售后申请已登记" }),
+  ).toBeVisible({ timeout: 45000 });
+  await expect(page.getByText("待商家审核").first()).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: /验收耳机.*待商家审核/ }).first(),
+    page.getByRole("heading", { name: "售后申请已登记" }),
   ).toBeVisible();
+  await expect(page.getByText("待商家审核").first()).toBeVisible();
+  await expect(page.getByText("¥147.00").first()).toBeVisible({ timeout: 5000 });
   await page.screenshot({
     path: path.join(out, "04-receipt.png"),
     fullPage: true,
@@ -74,6 +71,7 @@ try {
   await expect(
     page.getByRole("heading", { name: "运行与人工工单" }),
   ).toBeVisible();
+  await expect(page.getByText("正在加载记录")).toBeHidden({ timeout: 10000 });
   await page.screenshot({ path: path.join(out, "05-console.png") });
   console.log(
     JSON.stringify({

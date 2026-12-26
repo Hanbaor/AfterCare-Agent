@@ -25,7 +25,12 @@ def active():
 
 def run():
     shop = active()
-    print(os.environ.get("WSL_DISTRO_NAME"), platform.release(), ROOT, sys.version)
+    print(
+        os.environ.get("WSL_DISTRO_NAME") or platform.system(),
+        platform.release(),
+        ROOT,
+        sys.version,
+    )
     failed = []
 
     def check(name, fn):

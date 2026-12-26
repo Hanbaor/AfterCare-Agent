@@ -6,11 +6,15 @@ export function Modal({
   name,
   onClose,
   drawer = false,
+  wide = false,
+  subtitle,
   children,
 }: {
   name: string;
   onClose: () => void;
   drawer?: boolean;
+  wide?: boolean;
+  subtitle?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -50,7 +54,9 @@ export function Modal({
         "overflow-hidden bg-surface text-ink shadow-overlay outline-none open:animate-rise",
         drawer
           ? "chat-drawer fixed top-[var(--viewport-top,0px)] right-0 left-auto m-0 h-[var(--viewport-height,100dvh)] max-h-none w-full max-w-none open:flex open:flex-col lg:top-3 lg:right-3 lg:h-[calc(100dvh-24px)] lg:w-[min(1040px,calc(100vw-24px))] lg:rounded-xl"
-          : "signin-dialog m-auto w-[min(440px,calc(100vw-32px))] rounded-xl",
+          : wide
+            ? "signin-dialog m-auto w-[min(880px,calc(100vw-32px))] rounded-xl"
+            : "signin-dialog m-auto w-[min(440px,calc(100vw-32px))] rounded-xl",
       )}
       onCancel={(e) => {
         e.preventDefault();
@@ -73,10 +79,10 @@ export function Modal({
         {drawer ? <AgentMark className="size-9" /> : <BrandMark />}
         <div className="min-w-0 flex-1">
           <b className="block truncate text-base font-semibold">
-            {drawer && name === "在线客服" ? "拾物在线客服" : name}
+            {drawer && name === "在线客服" ? "CC Shop 乐器客服" : name}
           </b>
           <small className="block truncate text-xs text-ink-muted">
-            {drawer ? "智能客服 · 商品咨询、订单与售后" : "拾物会员"}
+            {subtitle ?? (drawer ? "智能客服 · 商品咨询、订单与售后" : "CC Shop 会员")}
           </small>
         </div>
         <button

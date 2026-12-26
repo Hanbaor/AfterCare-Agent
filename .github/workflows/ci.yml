@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**", "codex/merchant-marketplace"]
+  pull_request:
+
+jobs:
+  merchant-after-sales:
+    name: Merchant permissions and buyer returns
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build and start the marketplace from a clean checkout
+        run: bash scripts/start-marketplace.sh
+      - name: Check seller isolation, revocation and buyer self-service
+        working-directory: apps/web
+        run: |
+          npx playwright install chromium
+          node tests/merchant-agent.mjs
+      - name: Restart the marketplace and verify persistent buyer and merchant records
+        run: |
+          bash scripts/start-marketplace.sh
+          uv run --locked python - <<'PY'
+          from aftercare.db import db
+          from aftercare.dataset import connect
+
+          with db() as pg:
+              buyer = pg.execute(
+                  "SELECT member FROM binding WHERE shop='mall' AND starts_with(owner,'buyer_')"
+              ).fetchone()
+              qa_stores = pg.execute(
+                  "SELECT count(*) n FROM merchant_store WHERE status='APPROVED' AND starts_with(owner,'agentqa_')"
+              ).fetchone()["n"]
+              total_stores = pg.execute(
+                  "SELECT count(*) n FROM merchant_store WHERE status='APPROVED'"
+              ).fetchone()["n"]
+              assert buyer and qa_stores == 2 and total_stores >= 2
+          with connect() as mysql, mysql.cursor() as cursor:
+              cursor.execute("SELECT count(*) FROM oms_order WHERE member_id=%s", (buyer["member"],))
+              assert cursor.fetchone()[0] == 3
+              cursor.execute("SELECT count(*) FROM oms_order_return_apply a JOIN oms_order o ON a.order_id=o.id WHERE o.member_id=%s", (buyer["member"],))
+              assert cursor.fetchone()[0] == 3
+          print("Verified accounts, shops, orders and return receipts after restart")
+          PY
+      - name: Release service processes before cache cleanup
+        if: always()
+        run: |
+          if [[ -f .runtime/worker.pid || -f .runtime/web.pid ]]; then
+            bash scripts/services.sh stop
+          fi
+
+  python-unit-and-lint:
+    name: Python Lint & Offline Unit Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint maintained modules
+        run: >
+          uv run --locked ruff check
+          aftercare/agent.py
+          aftercare/agent_llm.py
+          aftercare/agent_grounding.py
+          aftercare/agent_context.py
+          aftercare/agent_loop.py
+          aftercare/observability.py
+          aftercare/policy.py
+          aftercare/recovery_lab.py
+          tests/test_ubuntu_compat.py
+          tests/test_agent_modules.py
+          tests/test_observability_unit.py
+          tests/test_observability_and_lab.py
+          tests/test_audit_fixes.py
+          scripts/check-docs-links.py
+      - name: Run offline unit tests
+        run: >
+          uv run --locked pytest -q
+          tests/test_ubuntu_compat.py
+          tests/test_agent_modules.py
+          tests/test_observability_unit.py
+          tests/test_item_request_optional.py
+          tests/test_model_context.py
+          tests/test_audit_fixes.py
+
+  web-build:
+    name: Web TypeScript & Production Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install and build web workspace
+        working-directory: apps/web
+        run: |
+          npm ci --no-audit
+          npm run build
+
+  scripts-and-docs:
+    name: Shell Syntax & Docs Link Integrity
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell script syntax
+        run: bash -n scripts/*.sh
+      - name: Verify internal Markdown links
+        run: python3 scripts/check-docs-links.py

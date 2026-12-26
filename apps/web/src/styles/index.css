@@ -13,16 +13,16 @@
   --color-current: currentColor;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-canvas: #f5f1ec;
+  --color-canvas: #f7f6f3;
   --color-surface: #ffffff;
-  --color-surface-2: #ebe7e1;
+  --color-surface-2: #f1efe9;
   --color-ink: #111111;
   --color-ink-muted: #626260;
   --color-ink-subtle: #7b7b78;
   --color-ink-tertiary: #9c9fa5;
-  --color-hairline: #d3cec6;
-  --color-hairline-soft: #ebe7e1;
-  --color-inverse: #1c1c1b;
+  --color-hairline: #e2ded6;
+  --color-hairline-soft: #efede8;
+  --color-inverse: #141210;
   --color-inverse-muted: #a9a8a3;
   --color-scrim: rgb(17 17 17 / 0.42);
 
@@ -48,6 +48,8 @@
   --radius-full: 9999px;
 
   --shadow-*: initial;
+  --shadow-card: 0 1px 2px rgb(17 17 17 / 0.04), 0 8px 24px -14px rgb(17 17 17 / 0.1);
+  --shadow-card-hover: 0 2px 6px rgb(17 17 17 / 0.06), 0 18px 36px -14px rgb(17 17 17 / 0.14);
   --shadow-overlay: 0 24px 64px rgb(17 17 17 / 0.18);
 
   --text-*: initial;
@@ -139,6 +141,7 @@
   }
   body {
     @apply bg-canvas font-sans text-base text-ink antialiased;
+    background-color: #ffffff;
     font-feature-settings: "cv11", "ss03";
     overflow-x: clip;
   }
@@ -241,6 +244,9 @@
   }
 
   .select-chevron {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23626260' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
     background-repeat: no-repeat;
@@ -260,7 +266,7 @@
 }
 @utility page-container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1320px;
   margin-inline: auto;
   padding-inline: 16px;
   @media (width >= 768px) {

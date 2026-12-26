@@ -165,15 +165,15 @@ def test_explicit_ui_intent_is_validated_and_checkpoint_references_follow_latest
     monkeypatch.setattr(agent, "completion", no_model)
     chat = new_chat()
     job = {"chat": chat, "owner": "demo6", "shop": "mall"}
-    for text in ["推荐鼠标", "对比前两款", "推荐保温杯", "第一款加入购物车"]:
+    for text in ["推荐耳机", "对比前两款", "推荐琴弦", "第一款加入购物车"]:
         reply = asyncio.run(agent.run({**job, "id": uuid4(), "input": text}))
-    assert "保温杯" in reply
+    assert "琴弦" in reply
     with db() as c:
         row = c.execute(
             "SELECT body FROM event WHERE chat=%s AND kind='tool' AND body->>'name'='prepare_cart_addition' ORDER BY id DESC LIMIT 1",
             (chat,),
         ).fetchone()
-        assert "保温杯" in row["body"]["result"]["data"]["product"]["name"]
+        assert "琴弦" in row["body"]["result"]["data"]["product"]["name"]
     with guest() as a:
         for intent in [
             {"kind": "compare", "product_ids": [83000]},

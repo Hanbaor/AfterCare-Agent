@@ -5,6 +5,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 import httpx
 from .contracts import BusinessError
+from .public_catalog import PRODUCTS
 from .storefront import BRAND, card, published, variant_label, product_specs
 
 
@@ -66,10 +67,12 @@ def detail(s, product_id):
             }
         )
     available = [v for v in variants if v["stock"] > 0]
+    reference = PRODUCTS.get(product_id)
     return {
         **card(product),
         "brand": product.get("brandName") or None,
-        "specifications": product_specs(data),
+        "specifications": reference["specifications"] if reference else product_specs(data),
+        "source": reference.get("source") if reference else None,
         "url": f"/products/{product_id}",
         "variants": variants,
         "available": bool(available),
@@ -122,7 +125,7 @@ def ideas(s, max_price_cents=None):
     """One currently saleable example from each real merchant category, not popularity claims."""
     supported(s)
     items = []
-    for category in (83100, 83101, 83102):
+    for category in (83100, 83101, 83102, 83103, 83104):
         raw = fetch(
             "/product/search",
             brandId=BRAND,
@@ -149,5 +152,5 @@ def ideas(s, max_price_cents=None):
     return {
         "items": items,
         "browse_url": "/",
-        "selection": "三个商城分类分别核对最多 6 个低价候选，不代表热销或全站穷尽。",
+        "selection": "五个器乐分类分别核对最多 6 个低价候选，不代表热销或全站穷尽。",
     }

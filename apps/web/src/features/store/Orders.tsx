@@ -1,29 +1,28 @@
 import { useEffect, useState } from "react";
 import { money, type Api, type Contact, type Row } from "../../lib/types";
 import { Art } from "../../ui/Art";
-import { Button, LinkButton, textLink } from "../../ui/Button";
+import { Button, LinkButton } from "../../ui/Button";
 import { cardClass } from "../../ui/Card";
 import { cx } from "../../ui/cx";
 import { inputClass } from "../../ui/Field";
 import { EmptyState, LoadingState } from "../../ui/States";
 import { StatusTag, toneForStatus } from "../../ui/StatusTag";
 import { Pagination, pillGroup, pillItem } from "../../ui/Tabs";
-import { AgentMark } from "../../ui/Icon";
-import ShinyText from "../../ui/reactbits/ShinyText";
-import SpotlightCard from "../../ui/reactbits/SpotlightCard";
+import { MemberFrame } from "../aftersales/shared";
+import { BuyerOrder } from "./BuyerOrder";
 import { CatalogState } from "./catalog";
 
 const initialParams = new URLSearchParams(location.search);
+type OrdersProps = { api: Api; contact: Contact; shop: string };
 
-export function Orders({
-  api,
-  contact,
-  shop,
-}: {
-  api: Api;
-  contact: Contact;
-  shop: string;
-}) {
+export function Orders(props: OrdersProps) {
+  const detail = initialParams.get("detail");
+  return detail && props.shop === "mall"
+    ? <BuyerOrder api={props.api} contact={props.contact} refId={detail} />
+    : <OrderList {...props} />;
+}
+
+function OrderList({ api, contact, shop }: OrdersProps) {
   const [orders, setOrders] = useState<Row[]>(),
     [total, setTotal] = useState(0),
     [page, setPage] = useState(1);
@@ -82,35 +81,14 @@ export function Orders({
     };
   }, [keyword, page, status, revision, shop]);
   return (
-    <main className="store order-list mx-auto w-full max-w-4xl space-y-4 px-4 pt-6 pb-24 md:px-8 md:pt-10 lg:pb-16">
-      <div className="collection-head flex items-end justify-between gap-3">
-        <h1 className="text-headline md:text-title">我的订单</h1>
-        <a className={textLink} href="/returns">
-          退货 / 售后 ›
-        </a>
-      </div>
-      <SpotlightCard
-        theme="dark"
-        spotlightColor="rgba(255, 86, 0, 0.3)"
-        className="flex flex-wrap items-center gap-3 rounded-xl bg-inverse p-4 text-white md:px-5"
-      >
-        <AgentMark className="size-9 [&_svg]:size-5" />
-        <p className="min-w-40 flex-1 text-sm">
-          <ShinyText text="哪件商品有问题？" color="#ffffff" shineColor="#ff8a4c" speed={3} delay={2} />
-          <span className="mt-0.5 block text-xs text-inverse-muted">
-            直接告诉智能客服，它会查订单、核资格，你确认后才提交。
-          </span>
-        </p>
-        <Button size="sm" variant="secondary" className="border-transparent" onClick={() => contact()}>
-          问智能客服
-        </Button>
-      </SpotlightCard>
+    <MemberFrame title="我的订单" current="orders" back="/account">
+      <div className="store order-list space-y-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         {shop === "mall" && (
           <nav className={cx(pillGroup, "order-tabs self-start")} aria-label="订单状态">
             {[
               ["all", "全部订单"],
-              ["pickup", "待自提"],
+              ["pickup", "待收货 / 自提"],
               ["completed", "已完成"],
             ].map(([value, label]) => (
               <button
@@ -158,7 +136,7 @@ export function Orders({
           <EmptyState
             icon="orders"
             title="这里还没有订单"
-            description="下单后，订单和售后入口都会显示在这里。"
+            description="下单后会显示在这里。"
             action={<LinkButton href="/">去逛商城</LinkButton>}
           />
         </div>
@@ -224,6 +202,8 @@ export function Orders({
             ))}
             <div className="purchase-bottom flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">
               <div className="flex gap-2">
+                {shop === "mall" && <LinkButton size="sm" variant="secondary"
+                  href={"/orders?detail=" + encodeURIComponent(o.order_ref)}>订单详情</LinkButton>}
                 <Button
                   size="sm"
                   variant="ghost"
@@ -232,7 +212,7 @@ export function Orders({
                 >
                   联系订单客服
                 </Button>
-                {o.order_sn.startsWith("SW") && o.status === "待自提" && (
+                {o.order_sn.startsWith("SW") && (o.status === "待自提" || o.status === "已发货 · 待签收") && (
                   <Button
                     size="sm"
                     disabled={!!working}
@@ -248,7 +228,7 @@ export function Orders({
                       }
                     }}
                   >
-                    {working === o.order_ref ? "正在确认…" : "确认提货"}
+                    {working === o.order_ref ? "正在确认…" : o.status === "已发货 · 待签收" ? "确认收货" : "确认提货"}
                   </Button>
                 )}
               </div>
@@ -272,6 +252,7 @@ export function Orders({
         onPrev={() => setPage(page - 1)}
         onNext={() => setPage(page + 1)}
       />
-    </main>
+      </div>
+    </MemberFrame>
   );
 }

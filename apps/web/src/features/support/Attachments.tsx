@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { VisionInspectCard, type VisionReport } from "./VisionInspectCard";
 import { type Api, type Row } from "../../lib/types";
 import { Icon } from "../../ui/Icon";
 
@@ -19,6 +20,34 @@ export function Attachments({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [failed, setFailed] = useState<string[]>([]);
+  const [reports, setReports] = useState<Record<string, VisionReport>>({});
+  const [inspecting, setInspecting] = useState("");
+
+  useEffect(() => {
+    if (!rows.length) return;
+    api("vision/tickets/" + ticket + "/inspections")
+      .then((res) => {
+        const map: Record<string, VisionReport> = {};
+        for (const item of res.items || []) {
+          if (item.attachment_id) map[item.attachment_id] = item;
+        }
+        setReports(map);
+      })
+      .catch(() => {});
+  }, [ticket, rows.length]);
+
+  async function inspect(attId: string) {
+    setInspecting(attId);
+    setError("");
+    try {
+      const rep = await api(`vision/tickets/${ticket}/attachments/${attId}/inspect`, {});
+      setReports((prev) => ({ ...prev, [attId]: rep }));
+    } catch (e) {
+      setError((e as Error).message || "AI 验损失败");
+    } finally {
+      setInspecting("");
+    }
+  }
   async function upload(files: File[]) {
     if (!files.length || busy) return;
     setBusy(true);
@@ -109,17 +138,27 @@ export function Attachments({
             <small title={r.name} className="mt-1 block truncate text-xs text-ink-muted">
               {r.name}
             </small>
-            {!operator && (
+            <div className="mt-0.5 flex items-center gap-2">
               <button
                 type="button"
-                aria-label={"移除图片 " + r.name}
-                disabled={busy}
-                className="text-xs text-ink-muted underline-offset-2 hover:underline disabled:opacity-40"
-                onClick={() => remove(r.id)}
+                disabled={!!inspecting}
+                className="text-xs font-medium text-ink underline-offset-2 hover:underline disabled:opacity-40"
+                onClick={() => void inspect(r.id)}
               >
-                移除
+                {inspecting === r.id ? "验损中…" : reports[r.id] ? "重检" : "AI 验损"}
               </button>
-            )}
+              {!operator && (
+                <button
+                  type="button"
+                  aria-label={"移除图片 " + r.name}
+                  disabled={busy}
+                  className="text-xs text-ink-muted underline-offset-2 hover:underline disabled:opacity-40"
+                  onClick={() => remove(r.id)}
+                >
+                  移除
+                </button>
+              )}
+            </div>
           </div>
         ))}
         {!operator && rows.length < 5 && (
@@ -143,6 +182,13 @@ export function Attachments({
           <p className="care-field-help text-xs text-ink-muted">顾客尚未上传图片</p>
         )}
       </div>
+      {Object.values(reports).length > 0 && (
+        <div className="mt-3 space-y-2">
+          {Object.values(reports).map((rep) => (
+            <VisionInspectCard key={rep.id} report={rep} />
+          ))}
+        </div>
+      )}
       {!operator && (
         <>
           <input

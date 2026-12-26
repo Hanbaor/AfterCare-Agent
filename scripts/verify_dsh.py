@@ -23,7 +23,7 @@ TRACE = []
 def dsh():
     node = shutil.which("node")
     if not node or node.startswith("/mnt/"):
-        raise RuntimeError("需要 WSL Node")
+        raise RuntimeError("需要 Linux Node（含 WSL2）")
     with signed("demo6", "mall") as signed_in:
         issued = signed_in.post("/api/tool-token", json={})
         issued.raise_for_status()
@@ -108,12 +108,16 @@ def main():
         assert catalog["ok"] and catalog["data"]["items"]
         product = use("get_product", product_id=catalog["data"]["items"][0]["id"])
         assert product["ok"] and product["data"]["variants"]
-        comparison = use(
-            "compare_products", product_ids=[p["id"] for p in catalog["data"]["items"]]
-        )
-        assert comparison["ok"] and len(comparison["data"]["items"]) == 2
         ideas = use("browse_shopping_ideas")
         assert ideas["ok"] and ideas["data"]["items"]
+        compare_ids = [p["id"] for p in catalog["data"]["items"]]
+        for candidate in ideas["data"]["items"]:
+            if len(compare_ids) >= 2:
+                break
+            if candidate["id"] not in compare_ids:
+                compare_ids.append(candidate["id"])
+        comparison = use("compare_products", product_ids=compare_ids)
+        assert comparison["ok"] and len(comparison["data"]["items"]) == 2
         for name in ("get_cart_command", "apply_cart_command"):
             unknown = use(name, command_ref=str(uuid4()))
             assert not unknown["ok"] and unknown["error"]["code"] == "NOT_FOUND"

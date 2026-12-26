@@ -13,6 +13,126 @@ import { Composer } from "./Composer";
 import { OrderPicker } from "./OrderPicker";
 import type { TrackingIntent } from "./TrackingCards";
 
+
+function SelfServiceHub({
+  onPick,
+  onHandoff,
+  ctx,
+}: {
+  onPick: () => void;
+  onHandoff: () => void;
+  ctx?: Enquiry;
+}) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<{ clause: string; title: string; body: string }[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+
+  async function searchPolicy(queryText: string) {
+    const clean = queryText.trim();
+    if (!clean) return;
+    setSearching(true);
+    setSearched(true);
+    try {
+      const r = await fetch(
+        "/api/policy-explorer?shop=mall&category=all&limit=3&q=" + encodeURIComponent(clean),
+      );
+      if (r.ok) {
+        const d = await r.json();
+        setHits(d.items || []);
+      }
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  return (
+    <section className="cc-self-service mb-3 rounded-lg border border-hairline bg-surface p-3.5 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <strong className="font-semibold text-ink">CC Shop 乐器自助服务台</strong>
+        <span className="rounded bg-canvas px-2 py-0.5 text-[11px] text-ink-muted">
+          即时政策检索 · 人工工单就绪
+        </span>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+        当前未接入外部大模型 API，可直接通过本地语义引擎即时检索乐器售后规则，或一键选单办理退货与人工服务。
+      </p>
+      <form
+        className="mt-2.5 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void searchPolicy(q);
+        }}
+      >
+        <input
+          className="h-9 min-w-0 flex-1 rounded-md border border-hairline bg-canvas px-2.5 text-xs focus:border-ink focus:outline-none"
+          placeholder="搜政策：如 吉他打品 / 琴弦拆封 / 7天试音 / 耳机单边无声"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <Button type="submit" size="sm" disabled={searching || !q.trim()}>
+          {searching ? "检索中" : "查政策"}
+        </Button>
+      </form>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {["7天试音退货", "琴弦拆封能退吗", "耳机单边无声", "电钢小提琴调校"].map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            onClick={() => {
+              setQ(preset);
+              void searchPolicy(preset);
+            }}
+            className="rounded-full bg-canvas px-2.5 py-1 text-[11px] text-ink-muted transition-colors hover:bg-hairline-soft hover:text-ink"
+          >
+            {preset}
+          </button>
+        ))}
+      </div>
+      {searched && !searching && (
+        <div className="mt-2.5 space-y-2 border-t border-hairline-soft pt-2.5">
+          {hits.length ? (
+            hits.map((h) => (
+              <div key={h.clause} className="rounded-md bg-canvas p-2.5 text-xs">
+                <div className="font-medium text-ink">
+                  <span className="mr-1.5 font-mono text-[10px] text-ink-muted">{h.clause}</span>
+                  {h.title}
+                </div>
+                <p className="mt-1 leading-relaxed text-ink-muted">{h.body}</p>
+              </div>
+            ))
+          ) : (
+            <p className="text-xs text-ink-muted">未匹配到直接条款，可前往完整政策页或提交人工工单。</p>
+          )}
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-hairline-soft pt-2.5">
+        {ctx?.item ? (
+          <a
+            href={"/returns?apply=" + encodeURIComponent(ctx.item)}
+            className="inline-flex h-8 items-center rounded-md bg-ink px-3 text-xs font-medium text-white hover:opacity-90"
+          >
+            直接申请该商品售后
+          </a>
+        ) : (
+          <Button size="sm" variant="secondary" onClick={onPick}>
+            选择我的订单
+          </Button>
+        )}
+        <a
+          href="/returns"
+          className="inline-flex h-8 items-center rounded-md border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+        >
+          售后记录
+        </a>
+        <Button size="sm" variant="ghost" onClick={onHandoff}>
+          联系人工技师/客服
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function Chat({
   api,
   me,
@@ -295,7 +415,7 @@ export function Chat({
     attached &&
     mode !== "shopping" &&
     mode !== "general" &&
-    mode !== "tracking"
+    (mode !== "tracking" || (!!selectedContext.item && lastMode?.order_item_ref === selectedContext.item))
       ? selectedContext
       : undefined;
   const label = ctx
@@ -312,6 +432,7 @@ export function Chat({
     customerIntent?:
       | { kind: string; product_ids: number[]; quantity?: number }
       | TrackingIntent
+      | { kind: "item_after_sales" }
       | { kind: "handoff_request"; product_id?: number; sku?: string },
   ) {
     if (recipient && !customerIntent) {
@@ -346,7 +467,7 @@ export function Chat({
         message: prefix + text.trim(),
         customer_intent:
           customerIntent ||
-          (!chat && ctx?.productId
+          (!chat && ctx?.productId && !ctx.item
             ? {
                 kind: "product_question",
                 product_ids: [ctx.productId],
@@ -418,7 +539,7 @@ export function Chat({
         <div className="chat-controls flex shrink-0 items-center gap-1 border-b border-hairline-soft bg-surface px-3 py-1.5 md:px-4">
           <span className="presence mr-auto flex items-center gap-1.5 text-xs text-ink-muted">
             <i className="size-1.5 rounded-full bg-success" />
-            拾物智能客服
+            CC Shop 智能客服
           </span>
           <button
             className={toolbarButton}
@@ -542,6 +663,7 @@ export function Chat({
           }}
         >
           <div ref={contentFeed}>
+            {!me.model_ready && !events.length && <SelfServiceHub onPick={() => setPicking(true)} onHandoff={handoff} ctx={ctx} />}
             {!events.length && (
               <ChatWelcome
                 ctx={ctx}
@@ -629,6 +751,7 @@ export function Chat({
           mode={mode}
           ctx={ctx}
           onSuggest={(text) => prefill(text, true)}
+          onTrackItem={() => void send("查询这件商品的售后进度", { kind: "item_after_sales" })}
           onToggleDraft={() => {
             setDrafting(!drafting);
             requestId.current = "";
