@@ -26,6 +26,10 @@ def run(owner, operation, payload):
         return browse_products(payload)
     if operation == "shop_counts":
         return shop_counts(payload)
+    if operation == "products_by_ids":
+        return products_by_ids(payload.get("ids") or [])
+    if operation == "store_meta":
+        return store_catalog_meta(payload["store"], bool(payload.get("legacy")))
     if operation == "return_history":
         return buyer_return_history(payload["member"], payload["id"])
     if operation == "buyer_orders":
@@ -695,6 +699,60 @@ def store_ticket_scope(ownership):
         )
         order_items = [str(r[0]) for r in cursor.fetchall()]
         return {"product_ids": product_ids, "order_items": order_items}
+
+
+def products_by_ids(product_ids):
+    clean = [int(i) for i in product_ids if str(i).isdecimal()][:60]
+    if not clean:
+        return {"items": []}
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT p.id, p.name, p.brand_name, p.product_category_name AS productCategoryName,
+                      p.price, p.sub_title, mp.store_id,
+                      COALESCE(st.stock_total, 0) AS stock_total
+               FROM pms_product p
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               LEFT JOIN (
+                   SELECT product_id, SUM(GREATEST(0, stock - COALESCE(lock_stock, 0))) AS stock_total
+                   FROM pms_sku_stock GROUP BY product_id
+               ) st ON st.product_id=p.id
+               WHERE p.id IN %s AND p.delete_status=0 AND p.publish_status=1""",
+            (tuple(clean),),
+        )
+        return {"items": cursor.fetchall()}
+
+
+def store_catalog_meta(store_id, legacy):
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT p.id, p.name, p.brand_name, p.product_category_name AS category
+               FROM pms_product p
+               LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
+               WHERE p.brand_id=%s AND p.publish_status=1 AND p.delete_status=0
+                 AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
+               ORDER BY p.id ASC""",
+            (BRAND, store_id, legacy),
+        )
+        rows = cursor.fetchall()
+    cat_counts = {}
+    brands = []
+    seen_brands = set()
+    names = {}
+    for r in rows:
+        cat = r["category"] or "其他"
+        cat_counts[cat] = cat_counts.get(cat, 0) + 1
+        b = (r["brand_name"] or "").strip()
+        if b and b not in seen_brands:
+            seen_brands.add(b)
+            brands.append(b)
+        names[str(r["id"])] = r["name"]
+    return {
+        "product_ids": [int(r["id"]) for r in rows],
+        "product_names": names,
+        "product_count": len(rows),
+        "category_counts": cat_counts,
+        "brands": brands,
+    }
 
 
 def buyer_purchased_product(member, product_id):

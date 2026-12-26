@@ -335,6 +335,38 @@ export function ProductPage({
   const [selected, S] = useState<string>();
   const [qty, setQty] = useState(1);
   const [notice, N] = useState("");
+  const [savedFav, setSavedFav] = useState(false);
+  const [favBusy, setFavBusy] = useState(false);
+
+  useEffect(() => {
+    if (!me || me.role !== "customer") {
+      setSavedFav(false);
+      return;
+    }
+    fetch("/api/account/favorites", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.product_ids)) setSavedFav(d.product_ids.includes(id));
+      })
+      .catch(() => {});
+  }, [id, me?.owner]);
+
+  async function toggleFav() {
+    if (!me || me.role !== "customer") {
+      openLogin();
+      return;
+    }
+    setFavBusy(true);
+    try {
+      const res = await api("account/favorites", { target_type: "product", target_id: String(id) });
+      setSavedFav(Boolean(res.saved));
+      toast(res.saved ? "已加入收藏" : "已取消收藏");
+    } catch (e) {
+      toast((e as Error).message || "操作失败");
+    } finally {
+      setFavBusy(false);
+    }
+  }
   const [pending, B] = useState(false);
   const [choice, choose] = useState<"" | "add" | "buy">("");
 
@@ -565,7 +597,10 @@ export function ProductPage({
           )}
 
           <div className="product-actions mt-4 flex flex-wrap items-center gap-4">
-            <Button variant="ghost" size="sm" className="-ml-3" onClick={consult}>
+            <Button variant="ghost" size="sm" className="-ml-3" disabled={favBusy} onClick={() => void toggleFav()}>
+              <span>{savedFav ? "★ 已收藏" : "☆ 收藏"}</span>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={consult}>
               <Icon name="help" className="size-4" />
               咨询客服
             </Button>

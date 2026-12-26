@@ -389,7 +389,7 @@ export function App() {
       loginOpen={login}
     />
   ) : (
-    <Store contact={contact} />
+    <Store contact={contact} api={api} me={me} openLogin={openLogin} />
   );
 
   return (

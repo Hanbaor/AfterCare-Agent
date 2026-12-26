@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { INSTRUMENT_CATEGORIES } from "../../app/SiteChrome";
-import { money, type Contact } from "../../lib/types";
+import { money, type Api, type Contact, type Me } from "../../lib/types";
 import {
   Art,
   acousticGuitar,
@@ -16,6 +16,7 @@ import { EmptyState } from "../../ui/States";
 import { Pagination } from "../../ui/Tabs";
 import { RecentlyViewed } from "./RecentlyViewed";
 import { CatalogState, useCatalog, type Product, type ShopSummary } from "./catalog";
+import { ShopPage } from "./ShopPage";
 
 const initialParams = new URLSearchParams(location.search);
 const routeStoreId = location.pathname.startsWith("/shops/") ? location.pathname.split("/")[2] : "";
@@ -56,7 +57,7 @@ const PRICE_RANGES: { id: string; label: string; min?: number; max?: number }[] 
   { id: "8000+", label: "¥8,000 以上", min: 800000 },
 ];
 
-function shopCover(name: string) {
+export function shopCover(name: string) {
   if (name.includes("吉他") || name.includes("贝斯")) return acousticGuitar;
   if (name.includes("合成器") || name.includes("键盘")) return analogSynth;
   if (name.includes("声场") || name.includes("录音") || name.includes("效果器")) return audioInterface;
@@ -66,7 +67,7 @@ function shopCover(name: string) {
   return audioInterface;
 }
 
-function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
+export function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
   const stock = p.stock_total;
   const stockTag =
     stock == null
@@ -699,7 +700,20 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
   );
 }
 
-export function Store({ contact }: { contact: Contact }) {
+export function Store({
+  contact,
+  api,
+  me,
+  openLogin,
+}: {
+  contact: Contact;
+  api?: Api;
+  me?: Me | null;
+  openLogin?: () => void;
+}) {
+  if (routeStoreId) {
+    return <ShopPage storeId={routeStoreId} contact={contact} api={api} me={me} openLogin={openLogin} />;
+  }
   const isHome =
     location.pathname === "/" &&
     !initialParams.has("q") &&

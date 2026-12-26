@@ -444,3 +444,17 @@ def test_order_status_shipping_tracking_and_pickup_copy(monkeypatch):
     assert pickup["tracking_available"] is False
     assert "无快递轨迹" in pickup["tracking_note"]
     assert "本机模拟" not in pickup["tracking_note"]
+
+
+def test_favorite_toggle_validation():
+    import pytest
+    from pydantic import ValidationError
+
+    from aftercare.account import FavoriteToggle
+
+    ok_p = FavoriteToggle(target_type="product", target_id="84200")
+    assert ok_p.target_type == "product"
+    ok_s = FavoriteToggle(target_type="shop", target_id="09e04f8c-795b-443a-90e5-77553d592ca4")
+    assert ok_s.target_type == "shop"
+    with pytest.raises(ValidationError):
+        FavoriteToggle(target_type="invalid", target_id="1")

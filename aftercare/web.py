@@ -16,6 +16,7 @@ from .shopping import router as shopping_router
 from .attachments import router as attachments_router
 from .product_images import router as product_images_router
 from .rate_limit import enforce_rate_limit
+from .account import router as account_router
 from .reviews import router as reviews_router
 from .shipping import router as shipping_router
 from .storefront import router as catalog_router
@@ -35,6 +36,7 @@ app.include_router(merchant_router)
 app.include_router(product_images_router)
 app.include_router(shipping_router)
 app.include_router(reviews_router)
+app.include_router(account_router)
 
 
 @app.exception_handler(BusinessError)

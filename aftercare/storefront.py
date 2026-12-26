@@ -120,15 +120,30 @@ def sellers(product_ids):
 
 
 def list_shops():
+    from .amap import store_location_info
+
     with db() as connection:
         stores = connection.execute(
-            """SELECT s.id,s.name,s.note,s.manages_legacy_catalog,s.agent_enabled,
+            """SELECT s.id,s.owner,s.name,s.note,s.manages_legacy_catalog,s.agent_enabled,
+                      COALESCE(s.pickup_address,'') AS pickup_address,
+                      COALESCE(s.pickup_city,'') AS pickup_city,
+                      COALESCE(s.pickup_location,'') AS pickup_location,
+                      COALESCE(s.pickup_hours,'') AS pickup_hours,
+                      COALESCE(s.pickup_phone,'') AS pickup_phone,
                       COALESCE(array_length(s.permissions, 1), 0) AS permissions_count
                FROM merchant_store s
                JOIN account a ON a.name=s.owner
                WHERE s.shop='mall' AND s.status='APPROVED' AND a.active
                ORDER BY s.created ASC"""
         ).fetchall()
+        followers = {}
+        try:
+            frows = connection.execute(
+                "SELECT target_id, COUNT(*) AS cnt FROM user_favorite WHERE target_type='shop' GROUP BY target_id"
+            ).fetchall()
+            followers = {str(r["target_id"]): int(r["cnt"]) for r in frows}
+        except Exception:
+            followers = {}
     if not stores:
         return []
     counts = merchant_backend(
@@ -141,17 +156,126 @@ def list_shops():
             ]
         },
     ).get("counts", {})
-    return [
-        {
-            "id": str(s["id"]),
-            "name": s["name"],
-            "note": s["note"] or "CC Shop 认证合作乐器行",
-            "agent_enabled": bool(s["agent_enabled"]),
-            "permissions_count": int(s["permissions_count"]),
-            "product_count": int(counts.get(str(s["id"]), 0)),
-        }
-        for s in stores
-    ]
+    out = []
+    for s in stores:
+        sid = str(s["id"])
+        loc = store_location_info(s["owner"], s["name"], db_row=s)
+        out.append(
+            {
+                "id": sid,
+                "name": s["name"],
+                "note": s["note"] or "认证合作琴行",
+                "city": loc.get("city") or "",
+                "agent_enabled": bool(s["agent_enabled"]),
+                "permissions_count": int(s["permissions_count"]),
+                "product_count": int(counts.get(sid, 0)),
+                "follower_count": followers.get(sid, 0),
+            }
+        )
+    return out
+
+
+def shop_profile(store_id: UUID, viewer: str | None = None):
+    from .amap import store_location_info
+    from .time_format import utc_text
+
+    with db() as connection:
+        row = connection.execute(
+            """SELECT s.id, s.owner, s.name, s.note, s.created, s.manages_legacy_catalog, s.agent_enabled,
+                      COALESCE(s.pickup_address,'') AS pickup_address,
+                      COALESCE(s.pickup_city,'') AS pickup_city,
+                      COALESCE(s.pickup_location,'') AS pickup_location,
+                      COALESCE(s.pickup_hours,'') AS pickup_hours,
+                      COALESCE(s.pickup_phone,'') AS pickup_phone
+               FROM merchant_store s
+               JOIN account a ON a.name=s.owner
+               WHERE s.id=%s AND s.shop='mall' AND s.status='APPROVED' AND a.active""",
+            (store_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, "店铺不存在")
+        sid = str(row["id"])
+        follower_count = 0
+        is_followed = False
+        try:
+            follower_count = int(
+                connection.execute(
+                    "SELECT COUNT(*) AS cnt FROM user_favorite WHERE target_type='shop' AND target_id=%s",
+                    (sid,),
+                ).fetchone()["cnt"]
+            )
+            if viewer:
+                is_followed = bool(
+                    connection.execute(
+                        "SELECT 1 FROM user_favorite WHERE owner=%s AND target_type='shop' AND target_id=%s",
+                        (viewer, sid),
+                    ).fetchone()
+                )
+        except Exception:
+            pass
+
+    meta = merchant_backend(
+        "public",
+        "store_meta",
+        {"store": sid, "legacy": bool(row["manages_legacy_catalog"])},
+    )
+    pids = meta.get("product_ids") or []
+    pnames = meta.get("product_names") or {}
+    rating_avg = None
+    review_count = 0
+    reviews = []
+    if pids:
+        with db() as connection:
+            agg = connection.execute(
+                """SELECT ROUND(AVG(rating)::numeric, 1) AS avg, COUNT(*) AS cnt
+                   FROM product_review WHERE product_id = ANY(%s)""",
+                (pids,),
+            ).fetchone()
+            if agg and agg["cnt"]:
+                rating_avg = float(agg["avg"])
+                review_count = int(agg["cnt"])
+            rev_rows = connection.execute(
+                """SELECT id, product_id, owner, rating, variant_label, comment, verified_purchase, created
+                   FROM product_review WHERE product_id = ANY(%s)
+                   ORDER BY verified_purchase DESC, created DESC LIMIT 20""",
+                (pids,),
+            ).fetchall()
+        imgs = cover_images([int(r["product_id"]) for r in rev_rows]) if rev_rows else {}
+        for r in rev_rows:
+            owner_name = r["owner"]
+            masked = owner_name if len(owner_name) <= 3 else owner_name[:2] + "***" + owner_name[-1]
+            pid = int(r["product_id"])
+            reviews.append(
+                {
+                    "id": str(r["id"]),
+                    "product_id": pid,
+                    "product_name": pnames.get(str(pid), f"商品 #{pid}"),
+                    "product_image": imgs.get(pid),
+                    "author": masked,
+                    "rating": int(r["rating"]),
+                    "variant_label": r["variant_label"],
+                    "comment": r["comment"],
+                    "verified_purchase": bool(r["verified_purchase"]),
+                    "created_at": utc_text(r["created"]),
+                }
+            )
+
+    loc = store_location_info(row["owner"], row["name"], db_row=row)
+    return {
+        "id": sid,
+        "name": row["name"],
+        "note": row["note"] or "",
+        "created_at": utc_text(row["created"]),
+        "product_count": int(meta.get("product_count") or 0),
+        "category_counts": meta.get("category_counts") or {},
+        "brands": meta.get("brands") or [],
+        "rating_avg": rating_avg,
+        "review_count": review_count,
+        "follower_count": follower_count,
+        "is_followed": is_followed,
+        "pickup": loc,
+        "reviews": reviews,
+    }
 
 
 def product_specs(data):
@@ -195,6 +319,18 @@ async def products():
 @router.get("/shops")
 async def shops():
     return {"items": await asyncio.to_thread(list_shops)}
+
+
+@router.get("/shops/{store_id}")
+async def shop_detail(store_id: UUID, request: Request):
+    from . import auth
+
+    viewer = None
+    try:
+        viewer = auth.session(request)["owner"]
+    except HTTPException:
+        pass
+    return await asyncio.to_thread(shop_profile, store_id, viewer)
 
 
 @router.get("/browse")
