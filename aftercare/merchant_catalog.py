@@ -30,6 +30,8 @@ def run(owner, operation, payload):
         return products_by_ids(payload.get("ids") or [])
     if operation == "store_meta":
         return store_catalog_meta(payload["store"], bool(payload.get("legacy")))
+    if operation == "first_skus":
+        return first_skus_by_products(payload.get("ids") or [])
     if operation == "return_history":
         return buyer_return_history(payload["member"], payload["id"])
     if operation == "buyer_orders":
@@ -753,6 +755,34 @@ def store_catalog_meta(store_id, legacy):
         "category_counts": cat_counts,
         "brands": brands,
     }
+
+
+def first_skus_by_products(product_ids):
+    clean = [int(i) for i in product_ids if str(i).isdecimal()][:60]
+    if not clean:
+        return {"skus": {}}
+    with connect() as mall, mall.cursor(DictCursor) as cursor:
+        cursor.execute(
+            """SELECT product_id, sku_code, sp_data,
+                      CAST(ROUND(price * 100) AS SIGNED) AS price_cents,
+                      GREATEST(0, stock - COALESCE(lock_stock, 0)) AS avail
+               FROM pms_sku_stock
+               WHERE product_id IN %s AND GREATEST(0, stock - COALESCE(lock_stock, 0)) > 0
+               ORDER BY product_id ASC, price ASC, id ASC""",
+            (tuple(clean),),
+        )
+        rows = cursor.fetchall()
+    out = {}
+    for r in rows:
+        pid = str(r["product_id"])
+        if pid not in out:
+            out[pid] = {
+                "sku": r["sku_code"],
+                "label": variant_label(r.get("sp_data"), r["sku_code"]),
+                "price_cents": int(r["price_cents"] or 0),
+                "stock": int(r["avail"] or 0),
+            }
+    return {"skus": out}
 
 
 def buyer_purchased_product(member, product_id):

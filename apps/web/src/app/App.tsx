@@ -8,6 +8,7 @@ import { cx } from "../ui/cx";
 import { Modal } from "../ui/Modal";
 import { ErrorState, LoadingState } from "../ui/States";
 import { LoginForm } from "./LoginForm";
+import { CompareTray } from "../features/store/CompareTray";
 import { Toaster } from "../ui/Toast";
 import { BottomNav, FloatingHelp, SiteFooter, SiteHeader } from "./SiteChrome";
 
@@ -473,6 +474,7 @@ export function App() {
         !support &&
         path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} />}
       {!loading && !protectedPage && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <SiteFooter />}
+      {!loading && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <CompareTray />}
       <Toaster />
     </>
   );

@@ -8,6 +8,7 @@ import { StatusTag } from "../../ui/StatusTag";
 import { MemberFrame, StatusBanner } from "../aftersales/shared";
 import { orderState, pickupState, type OrderInfo } from "./orderInfo";
 import { ShippingTimeline, type TrackingInfo } from "./ShippingTimeline";
+import { BuyerOrderA2A } from "../aftersales/A2ANegotiationPanel";
 
 export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact; refId: string }) {
   const [order, setOrder] = useState<OrderInfo>();
@@ -139,6 +140,7 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
           ["实付金额", money(order.paid_cents ?? null), "tabular font-semibold"],
         ]} />
       </Card>
+      {[2, 3].includes(order.raw_status) && <BuyerOrderA2A api={api} orderRef={order.order_ref} />}
       <div className="flex justify-end pb-4">
         <Button variant="secondary" onClick={() => contact({ name: "订单咨询", order: order.order_sn })}>联系订单客服</Button>
       </div>

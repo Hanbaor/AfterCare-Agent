@@ -17,6 +17,7 @@ import { Pagination } from "../../ui/Tabs";
 import { RecentlyViewed } from "./RecentlyViewed";
 import { CatalogState, useCatalog, type Product, type ShopSummary } from "./catalog";
 import { ShopPage } from "./ShopPage";
+import { toggleCompareId, useCompareIds } from "./CompareTray";
 
 const initialParams = new URLSearchParams(location.search);
 const routeStoreId = location.pathname.startsWith("/shops/") ? location.pathname.split("/")[2] : "";
@@ -68,6 +69,8 @@ export function shopCover(name: string) {
 }
 
 export function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
+  const compareIds = useCompareIds();
+  const inCompare = compareIds.includes(p.id);
   const stock = p.stock_total;
   const stockTag =
     stock == null
@@ -111,14 +114,25 @@ export function ProductCard({ p, contact }: { p: Product; contact: Contact }) {
         ) : (
           <span>CC Shop 自营</span>
         )}
-        <button
-          className="cc-card-ask"
-          type="button"
-          aria-label={"咨询" + p.name}
-          onClick={() => contact({ name: p.name, productId: p.id })}
-        >
-          咨询
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            className="cc-card-ask"
+            type="button"
+            aria-pressed={inCompare}
+            aria-label={"对比" + p.name}
+            onClick={() => toggleCompareId(p.id)}
+          >
+            {inCompare ? "已对比" : "对比"}
+          </button>
+          <button
+            className="cc-card-ask"
+            type="button"
+            aria-label={"咨询" + p.name}
+            onClick={() => contact({ name: p.name, productId: p.id })}
+          >
+            咨询
+          </button>
+        </div>
       </div>
     </article>
   );

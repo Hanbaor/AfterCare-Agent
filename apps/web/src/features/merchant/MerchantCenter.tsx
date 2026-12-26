@@ -4,6 +4,7 @@ import { Button } from "../../ui/Button";
 import { Field, inputClass, selectClass } from "../../ui/Field";
 import { ErrorState, LoadingState } from "../../ui/States";
 import { MerchantInventory, MerchantOrders } from "./MerchantOperations";
+import { MerchantA2A } from "./MerchantA2A";
 import { MerchantCopilot } from "./MerchantCopilot";
 import { MerchantReturns } from "./MerchantReturns";
 import { MerchantTickets } from "./MerchantTickets";
@@ -144,7 +145,7 @@ function Workspace({ api }: { api: Api }) {
   const [activity, setActivity] = useState<Activity>({ actions: [], audit: [] });
   const [grants, setGrants] = useState<string[]>([]);
   const [enabled, setEnabled] = useState(false);
-  const [tab, setTab] = useState<"overview" | "copilot" | "tickets" | "agent" | "actions" | "inventory" | "orders" | "returns" | "profile">("overview");
+  const [tab, setTab] = useState<"overview" | "copilot" | "a2a" | "tickets" | "agent" | "actions" | "inventory" | "orders" | "returns" | "profile">("overview");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -217,6 +218,7 @@ function Workspace({ api }: { api: Api }) {
               售后审核{overview && overview.pending_returns > 0 ? ` (${overview.pending_returns})` : ""}
             </button>
           </>}
+          {canOperateMall && <button type="button" aria-current={tab === "a2a" ? "page" : undefined} onClick={() => setTab("a2a")}>A2A 协商</button>}
           {canOperateMall && <button type="button" aria-current={tab === "tickets" ? "page" : undefined} onClick={() => setTab("tickets")}>买家工单</button>}
           <button type="button" aria-current={tab === "agent" ? "page" : undefined} onClick={() => setTab("agent")}>买家 Agent 授权</button>
           <button type="button" aria-current={tab === "actions" ? "page" : undefined} onClick={() => setTab("actions")}>授权与操作记录</button>
@@ -301,6 +303,8 @@ function Workspace({ api }: { api: Api }) {
           </section>
         ) : tab === "copilot" ? (
           <MerchantCopilot api={api} storeName={shop.name} />
+        ) : tab === "a2a" ? (
+          <MerchantA2A api={api} />
         ) : tab === "tickets" ? (
           <MerchantTickets api={api} />
         ) : tab === "inventory" ? (

@@ -49,6 +49,14 @@ def grounded_reply(text, evidence, item_question=""):
             if name == "get_cart" and re.search(r"运费|包邮|配送|顺丰|木架|自提", text):
                 continue
             return assistance_reply(name, evidence[name])
+    rig = data("build_instrument_rig")
+    if rig and rig.get("slots"):
+        lines = [f"已按预算 ¥{rig['budget_cents'] // 100:,} 为你配好【{rig['title']}】（当前合计 ¥{rig['total_cents'] / 100:,.2f}）："]
+        for sl in rig["slots"]:
+            top = sl["options"][0]
+            lines.append(f"- {sl['role']}：{top['name']}（¥{top['price_cents'] / 100:,.2f}）")
+        lines.append("你可以在下方交互配单卡中自由替换任意单品，或一键整套加入购物袋。")
+        return "\n".join(lines)
     route = data("plan_pickup_route")
     if route:
         if not route.get("ok"):

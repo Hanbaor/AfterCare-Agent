@@ -21,6 +21,7 @@ const STATE_META: Record<string, { label: string; tone: string }> = {
 
 export function Observability({ api }: { api: Api }) {
   const [data, setData] = useState<Row | null>(null);
+  const [otel, setOtel] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -28,7 +29,12 @@ export function Observability({ api }: { api: Api }) {
     setLoading(true);
     setError("");
     try {
-      setData(await api("ops/metrics"));
+      const [m, t] = await Promise.all([
+        api("ops/metrics"),
+        api("ops/otel-traces?limit=20").catch(() => null),
+      ]);
+      setData(m);
+      setOtel(t);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -230,6 +236,57 @@ export function Observability({ api }: { api: Api }) {
           <p className="mt-4 text-sm text-ink-muted">暂无 MCP 工具调用记录。</p>
         )}
       </section>
+
+      {otel && (
+        <section className={cx(cardClass, "p-5 space-y-4")}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">OpenTelemetry gen_ai.* 遥测与运行时护栏</h2>
+              <p className="mt-0.5 font-mono text-[11px] text-ink-muted">{otel.schema}</p>
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs text-ink-muted">
+              <span>视觉验损 <b className="tabular text-ink">{otel.summary?.vision_inspections ?? 0}</b></span>
+              <span>A2A 协商 <b className="tabular text-ink">{otel.summary?.a2a_negotiations ?? 0}</b></span>
+              <span>护栏拦截 <b className="tabular text-ink">{otel.summary?.guardrails_blocked ?? 0}</b></span>
+            </div>
+          </div>
+
+          {otel.spans?.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-hairline-soft text-ink-muted">
+                    <th className="py-2 pr-3 font-medium">Span</th>
+                    <th className="py-2 pr-3 font-medium">Model / Tool</th>
+                    <th className="py-2 pr-3 font-medium">Tokens / 耗时</th>
+                    <th className="py-2 font-medium">状态</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline-soft">
+                  {otel.spans.slice(0, 12).map((sp: Row) => (
+                    <tr key={sp.span_id}>
+                      <td className="py-2 pr-3 font-mono text-[11px] text-ink">{sp.name}</td>
+                      <td className="py-2 pr-3 font-mono text-[11px] text-ink-muted">
+                        {sp.attributes?.["gen_ai.request.model"] || sp.attributes?.["gen_ai.tool.name"] || "—"}
+                      </td>
+                      <td className="tabular py-2 pr-3 text-ink-2">
+                        {sp.attributes?.["gen_ai.usage.total_tokens"]
+                          ? `${sp.attributes["gen_ai.usage.total_tokens"]} tok`
+                          : sp.duration_ms != null
+                            ? `${sp.duration_ms} ms`
+                            : "—"}
+                      </td>
+                      <td className="py-2">
+                        <span className={sp.status === "OK" ? "text-success" : "text-danger"}>{sp.status}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

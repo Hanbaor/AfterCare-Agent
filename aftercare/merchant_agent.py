@@ -27,23 +27,29 @@ async def _chat_complete(
     task="merchant-copilot",
     max_tokens=900,
     temperature=0.35,
+    model_override=None,
+    is_vision=False,
     db_fn=None,
     http_client=None,
 ):
     db = db_fn or _default_db
     httpx = http_client or _default_httpx
-    base, api_key, model, thinking = _llm_config()
+    base, api_key, default_model, thinking = _llm_config()
+    model = model_override or default_model
     payload = {
         "model": model,
         "messages": messages,
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
-    if not thinking:
+    if not thinking and not is_vision:
         payload["enable_thinking"] = False
-    reserve = len(json.dumps(payload, ensure_ascii=False).encode()) + max_tokens
-    if reserve > 65000:
-        raise ModelContextLimit("当前商家助手上下文超过单次请求限制")
+    if is_vision:
+        reserve = 1800 + max_tokens
+    else:
+        reserve = len(json.dumps(payload, ensure_ascii=False).encode()) + max_tokens
+        if reserve > 65000:
+            raise ModelContextLimit("当前商家助手上下文超过单次请求限制")
     interval = max(0, min(30, float(os.getenv("MODEL_MIN_INTERVAL", "0"))))
     wait_seconds = 0.0
     with db() as c:

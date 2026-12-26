@@ -7,7 +7,7 @@ import secrets
 from fastapi import FastAPI, Header, HTTPException
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-from . import agent, merchant_agent
+from . import a2a, agent, merchant_agent, vision
 from .failures import describe
 from .config import dsn, required
 from .db import db, emit, scope
@@ -112,3 +112,51 @@ async def internal_merchant_copilot(
     except Exception as exc:
         logging.exception("merchant copilot failed")
         raise HTTPException(502, f"商家 AI 助手暂时不可用：{type(exc).__name__}") from exc
+
+
+@app.post("/internal/vision-inspect")
+async def internal_vision_inspect(
+    body: dict,
+    x_internal_secret: str = Header(default=""),
+):
+    from .agent_llm import ModelContextLimit, ModelRateLimited
+
+    expected = required("TOOL_TOKEN_SECRET")
+    if not x_internal_secret or not secrets.compare_digest(x_internal_secret, expected):
+        raise HTTPException(403, "forbidden")
+    try:
+        return await vision.run_vision_inspection(body)
+    except ModelRateLimited as exc:
+        raise HTTPException(429, str(exc)) from exc
+    except ModelContextLimit as exc:
+        raise HTTPException(413, str(exc)) from exc
+    except ValueError as exc:
+        status = 429 if "预算已用尽" in str(exc) else 400
+        raise HTTPException(status, str(exc)) from exc
+    except Exception as exc:
+        logging.exception("vision inspect failed")
+        raise HTTPException(502, f"视觉验损暂时不可用：{type(exc).__name__}") from exc
+
+
+@app.post("/internal/a2a-negotiate")
+async def internal_a2a_negotiate(
+    body: dict,
+    x_internal_secret: str = Header(default=""),
+):
+    from .agent_llm import ModelContextLimit, ModelRateLimited
+
+    expected = required("TOOL_TOKEN_SECRET")
+    if not x_internal_secret or not secrets.compare_digest(x_internal_secret, expected):
+        raise HTTPException(403, "forbidden")
+    try:
+        return await a2a.run_a2a_merchant_agent(body)
+    except ModelRateLimited as exc:
+        raise HTTPException(429, str(exc)) from exc
+    except ModelContextLimit as exc:
+        raise HTTPException(413, str(exc)) from exc
+    except ValueError as exc:
+        status = 429 if "预算已用尽" in str(exc) else 400
+        raise HTTPException(status, str(exc)) from exc
+    except Exception as exc:
+        logging.exception("a2a negotiate failed")
+        raise HTTPException(502, f"A2A 商家 Agent 暂时不可用：{type(exc).__name__}") from exc

@@ -251,6 +251,39 @@ async def handle(job, st, s, selected, read_tool):
         cart_result = await handle_cart(job, st, s, read_tool)
         if cart_result is not None:
             return cart_result
+    if not hint and re.search(r"配一套|组一套|搭一套|配单|整套装备|全套设备|套装方案|设备搭配|rig", text, re.I):
+        m_budget = re.search(r"(\d{3,6})\s*(?:元|块|rmb|以内|左右|预算)?", text, re.I)
+        m_wan = re.search(r"(\d(?:\.\d)?)\s*万", text)
+        if m_wan:
+            budget = int(float(m_wan.group(1)) * 10000)
+        elif m_budget:
+            budget = int(m_budget.group(1))
+        else:
+            budget = 8000
+        result = await read_tool("build_instrument_rig", {"budget_yuan": max(800, min(200000, budget)), "scenario": text[:100]})
+        fresh = {"build_instrument_rig": result}
+        d = result.get("data") or {}
+        if result.get("ok") and d.get("slots"):
+            lines = [f"已按预算 ¥{d['budget_cents'] // 100:,} 为你配好【{d['title']}】（当前合计 ¥{d['total_cents'] / 100:,.2f}）："]
+            for sl in d["slots"]:
+                top = sl["options"][0]
+                lines.append(f"- {sl['role']}：{top['name']}（¥{top['price_cents'] / 100:,.2f}）")
+            lines.append("你可以在下方交互配单卡中自由替换任意单品，或一键整套加入购物袋。")
+            reply = "\n".join(lines)
+        else:
+            reply = "暂时未能生成现货配单方案，请尝试调整预算或直接搜索单品。"
+        with db() as c:
+            emit(c, s, "conversation_mode", {"topic": "shopping"}, job["chat"])
+        return {
+            "item_handled": True,
+            "topic": "shopping",
+            "selection_released": True,
+            "cart_pending": {},
+            "observed": fresh,
+            "evidence": {**st.get("evidence", {}), **fresh},
+            "tools_used": 1,
+            "reply": reply,
+        }
     product_result = await handle_product(job, st, s, read_tool)
     if product_result is not None:
         return product_result

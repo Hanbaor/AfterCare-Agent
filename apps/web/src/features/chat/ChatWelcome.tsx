@@ -74,7 +74,7 @@ export function ChatWelcome({
         <b className="block border-b border-hairline-soft bg-canvas/50 px-4 py-3 text-sm font-medium">
           猜你想问
         </b>
-        {["退货需要满足什么条件？", "从上海静安寺去木鸣吉他工坊自提怎么走？", "配送运费怎么算？支持到店自提吗？"].map((text) => (
+        {["预算 8000 帮我配一套家庭录音和吉他装备", "从上海静安寺去木鸣吉他工坊自提怎么走？", "退货需要满足什么条件？"].map((text) => (
           <button
             key={text}
             onClick={() => onPrefill(text)}

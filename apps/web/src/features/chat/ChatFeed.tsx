@@ -18,6 +18,7 @@ import {
   ServiceOptions,
 } from "./AssistanceCards";
 import { CatalogCards } from "./CatalogCards";
+import { RigBuilderCard } from "./RigBuilderCard";
 import { ChatServiceCase } from "./ChatServiceCase";
 import { ModelRecovery } from "./ModelRecovery";
 import { ResponseFeedback } from "./ResponseFeedback";
@@ -113,6 +114,8 @@ export function ChatFeed({
       }
       if (e.body.name === "compare_products")
         return <ComparisonCard key={e.id} data={d} />;
+      if (e.body.name === "build_instrument_rig" && d?.slots)
+        return <RigBuilderCard key={e.id} data={d} api={api} />;
       if (e.body.name === "apply_cart_command" || e.body.name === "get_cart_command")
         return <CartCommandResult key={e.id} data={d} />;
       if (e.body.name === "get_cart") {

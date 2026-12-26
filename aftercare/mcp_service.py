@@ -521,6 +521,18 @@ def check_delivery_eta_and_weather(
     return estimate_delivery_eta(destination_address, loc)
 
 
+@tool(read=True)
+def build_instrument_rig(
+    budget_yuan: Annotated[int, Field(ge=800, le=200000)] = 8000,
+    scenario: Annotated[str, Field(max_length=120)] = "家庭录音与乐器演奏",
+    style: Annotated[str, Field(max_length=80)] = "",
+) -> Result:
+    """根据买家预算和使用场景（如家庭录音、电吉他练习、编曲合成器、民谣弹唱），从商城实时现货目录组装一套兼容的乐器与音频设备套装（支持自由替换单件与一键加购）。"""
+    from .rig_builder import build_rig
+
+    return build_rig(budget_yuan, scenario, style)
+
+
 async def app(scope, receive, send):
     if scope["type"] != "http":
         async with lifespan(server):

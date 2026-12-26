@@ -16,7 +16,10 @@ from .shopping import router as shopping_router
 from .attachments import router as attachments_router
 from .product_images import router as product_images_router
 from .rate_limit import enforce_rate_limit
+from .a2a import router as a2a_router
 from .account import router as account_router
+from .guardrails import otel_genai_traces
+from .vision import router as vision_router
 from .reviews import router as reviews_router
 from .shipping import router as shipping_router
 from .storefront import router as catalog_router
@@ -37,6 +40,8 @@ app.include_router(product_images_router)
 app.include_router(shipping_router)
 app.include_router(reviews_router)
 app.include_router(account_router)
+app.include_router(vision_router)
+app.include_router(a2a_router)
 
 
 @app.exception_handler(BusinessError)
@@ -625,6 +630,14 @@ def policy_explorer(
 @app.get("/api/ops/metrics")
 def ops_metrics(u=Depends(operator)):
     return observability.metrics()
+
+
+@app.get("/api/ops/otel-traces")
+def ops_otel_traces(
+    limit: int = Query(default=30, ge=5, le=100),
+    u=Depends(operator),
+):
+    return otel_genai_traces(limit=limit)
 
 
 @app.get("/api/ops/actions")

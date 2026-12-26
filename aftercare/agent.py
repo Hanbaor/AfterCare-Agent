@@ -318,6 +318,11 @@ async def run(job, variant="full"):
     approved_ref = (
         intent["action_ref"] if intent.get("kind") == "approved_return_resume" else None
     )
+    from .guardrails import check_and_record
+
+    verdict = check_and_record(job.get("input") or "", surface="buyer_chat", owner=s.owner)
+    if verdict.blocked:
+        return published({"reply": verdict.reply, "status": "DONE"}, job.get("order_item_ref"))
     job, product_hint = _extract_product_hint(job, variant)
     async with (
         client(s.owner, s.shop, agent=True) as sdk,
