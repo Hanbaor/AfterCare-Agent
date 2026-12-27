@@ -44,7 +44,7 @@ def push_notification(
                 conn.execute(
                     """INSERT INTO agent_notification(owner, category, title, body, link_url, dedupe_key)
                        VALUES(%s, %s, %s, %s, %s, %s)
-                       ON CONFLICT (owner, dedupe_key) WHERE dedupe_key <> '' DO NOTHING""",
+                       ON CONFLICT (owner, dedupe_key) WHERE dedupe_key <> '' DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, read_at = CASE WHEN EXCLUDED.category = 'price_alert' THEN NULL ELSE agent_notification.read_at END, created_at = CASE WHEN EXCLUDED.category = 'price_alert' THEN now() ELSE agent_notification.created_at END""",
                     (owner, category, title[:160], body[:500], link_url[:240], dedupe_key[:120]),
                 )
             else:

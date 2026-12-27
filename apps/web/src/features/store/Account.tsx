@@ -102,12 +102,14 @@ export function Account({
   async function loadAll() {
     if (!me || me.role !== "customer") return;
     try {
-      const [sum, addr] = await Promise.all([
+      const [sum, addr, watchesRes] = await Promise.all([
         api("account/summary").catch(() => null),
         api("shipping/addresses").catch(() => ({ items: [] })),
+        api("watches").catch(() => ({ items: [] })),
       ]);
       if (sum) setSummary(sum);
       setAddresses(addr.items || []);
+      setPriceWatches(watchesRes?.items || []);
     } catch {}
   }
 

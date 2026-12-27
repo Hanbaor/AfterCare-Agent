@@ -110,8 +110,8 @@ export function RigBuilderSection({
       const curCart: Record<string, number> = {};
       const cartResp = await authFetch("/api/shopping/cart", { credentials: "same-origin" });
       if (cartResp.ok) {
-        const cartData = (await cartResp.json()) as { items?: Array<{ sku: string; quantity: number }> };
-        for (const line of cartData.items || []) {
+        const cartData = (await cartResp.json()) as { lines?: Array<{ sku: string; quantity: number }> };
+        for (const line of cartData.lines || []) {
           curCart[line.sku] = Number(line.quantity || 0);
         }
       }
@@ -136,6 +136,7 @@ export function RigBuilderSection({
       }
       if (okCount > 0) {
         setAddedMsg(`已将 ${okCount} 件套装商品一键加入购物车`);
+        window.dispatchEvent(new Event("bag-change"));
         onBagChanged?.();
       } else {
         setAddedMsg("加购未成功，请点击商品详情单独加入购物车");

@@ -1,4 +1,4 @@
-import { readCompareList, toggleCompareItem } from "../../app/CompareTray";
+import { toggleCompareId, useCompareIds } from "./CompareTray";
 import { useEffect, useState } from "react";
 import type { Basket } from "./Bag";
 import { QuantityStepper } from "./QuantityStepper";
@@ -433,7 +433,8 @@ export function ProductPage({
   const [favBusy, setFavBusy] = useState(false);
   const [watched, setWatched] = useState(false);
   const [watchBusy, setWatchBusy] = useState(false);
-  const [inCompare, setInCompare] = useState(() => readCompareList().some((x) => String(x.id) === String(id)));
+  const compareIds = useCompareIds();
+  const inCompare = compareIds.includes(Number(id));
 
   useEffect(() => {
     if (!me || me.role !== "customer") {
@@ -463,18 +464,14 @@ export function ProductPage({
       .catch(() => {});
   }, [id, me?.owner]);
 
-  useEffect(() => {
-    const sync = () => setInCompare(readCompareList().some((x) => String(x.id) === String(id)));
-    sync();
-    window.addEventListener("ccshop-compare-change", sync);
-    return () => window.removeEventListener("ccshop-compare-change", sync);
-  }, [id]);
-
   function toggleCompare() {
     if (!p) return;
-    const res = toggleCompareItem({ id: Number(id), name: p.name });
-    setInCompare(res.added);
-    toast(res.added ? `已加入对比清单 (${res.count}/3)` : "已移出对比清单");
+    const added = toggleCompareId(Number(id));
+    if (added) {
+      toast("已加入对比清单");
+    } else if (compareIds.includes(Number(id))) {
+      toast("已移出对比清单");
+    }
   }
 
   async function toggleWatch() {
