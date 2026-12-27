@@ -8,7 +8,8 @@ import {
   celloOutfit,
   condenserMicStudio,
   guitarHardcaseStand,
-  lesPaulGoldtop,
+  hollowbodyJazzGuitar,
+  moogMonosynth,
   stagePianoRed,
   studioMonitorsPair,
 } from "../../ui/Art";
@@ -25,8 +26,8 @@ const routeStoreId = location.pathname.startsWith("/shops/") ? location.pathname
 const categoryUrl = (c: string) => "/categories?category=" + encodeURIComponent(c);
 
 const CATEGORY_TILES = [
-  { name: "吉他与贝斯", img: lesPaulGoldtop },
-  { name: "键盘与合成器", img: stagePianoRed },
+  { name: "吉他与贝斯", img: hollowbodyJazzGuitar },
+  { name: "键盘与合成器", img: moogMonosynth },
   { name: "管弦与打击乐", img: celloOutfit },
   { name: "音频与效果器", img: condenserMicStudio },
   { name: "琴弦与配件", img: guitarHardcaseStand },
@@ -182,14 +183,14 @@ function MallHome({ contact }: { contact: Contact }) {
               </div>
             </div>
             <div className="cc-hero-stage" aria-hidden="true">
-              <a href="/products/84300" className="cc-hero-tile cc-hero-tile-main" tabIndex={-1}>
-                <img src={lesPaulGoldtop} alt="" loading="eager" decoding="async" />
+              <a href="/products/84302" className="cc-hero-tile cc-hero-tile-main" tabIndex={-1}>
+                <img src={hollowbodyJazzGuitar} alt="CC Shop 精选乐器" loading="eager" decoding="async" />
               </a>
-              <a href="/products/84301" className="cc-hero-tile" tabIndex={-1}>
-                <img src={stagePianoRed} alt="" loading="eager" decoding="async" />
+              <a href="/products/84305" className="cc-hero-tile" tabIndex={-1}>
+                <img src={moogMonosynth} alt="CC Shop 精选乐器" loading="eager" decoding="async" />
               </a>
               <a href="/products/84303" className="cc-hero-tile" tabIndex={-1}>
-                <img src={condenserMicStudio} alt="" loading="eager" decoding="async" />
+                <img src={condenserMicStudio} alt="CC Shop 精选乐器" loading="eager" decoding="async" />
               </a>
             </div>
           </div>
