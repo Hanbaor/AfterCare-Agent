@@ -809,13 +809,11 @@
   border-radius: 999px;
   border: 1px solid #e6e3dc;
   background-color: #ffffff;
-  background-image: none !important;
   padding: 0 10px 0 12px;
   line-height: 36px;
   font-size: 13px;
   font-weight: 500;
   color: var(--cc-ink);
-  appearance: auto !important;
   cursor: pointer;
 }
 .cc-compact-select:focus {

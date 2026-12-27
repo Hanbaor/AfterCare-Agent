@@ -541,9 +541,8 @@ export function ProductPage({
           {(() => {
             const tone = resolveToneSample(p.name, p.category);
             return tone ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-canvas px-3 py-2">
-                <span className="text-xs font-medium text-ink-2">{tone.label}</span>
-                <audio controls preload="metadata" src={tone.src} className="h-8 max-w-full" />
+              <div className="mt-3">
+                <ToneSamplePlayer label={tone.label} src={tone.src} />
               </div>
             ) : null;
           })()}

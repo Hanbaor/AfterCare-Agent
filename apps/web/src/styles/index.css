@@ -244,13 +244,8 @@
   }
 
   .select-chevron {
-    -webkit-appearance: none !important;
-    -moz-appearance: none !important;
-    appearance: none !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23626260' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
-    background-position: right 0.75rem center;
-    background-repeat: no-repeat;
-    background-size: 1rem;
+    background-image: none !important;
+    padding-right: 0.75rem;
   }
 
   .scroll-hidden {
@@ -274,18 +269,14 @@
   }
 }
 
-/* Unlayered select chevron fix (eliminates double native+SVG arrow on Chrome/Edge) */
+/* Unlayered single-chevron select fix (eliminates double native+SVG arrow on all browsers) */
 select.select-chevron,
 select.cc-compact-select {
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
-  background-position: right 0.75rem center !important;
-  background-repeat: no-repeat !important;
-  background-size: 0.95rem !important;
+  -webkit-appearance: menulist !important;
+  -moz-appearance: menulist !important;
+  appearance: auto !important;
+  background-image: none !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
-  padding-right: 2.25rem !important;
-  line-height: normal !important;
+  padding-right: 0.75rem !important;
 }

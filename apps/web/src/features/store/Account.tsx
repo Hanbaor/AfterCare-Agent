@@ -213,8 +213,8 @@ export function Account({
             </button>
             <a href="/orders">
               <span>我的订单</span>
-              {(summary?.orders.in_progress || 0) > 0 && (
-                <em className="cc-nav-badge">{summary?.orders.in_progress}</em>
+              {(summary?.orders.total || 0) > 0 && (
+                <em className="cc-nav-count">{summary?.orders.total}</em>
               )}
             </a>
             <button type="button" aria-current={tab === "favorites" ? "page" : undefined} onClick={() => { setTab("favorites"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>

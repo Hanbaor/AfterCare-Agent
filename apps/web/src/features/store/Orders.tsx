@@ -165,7 +165,7 @@ function OrderList({ api, contact, shop }: OrdersProps) {
                 <div className="purchase-description min-w-0 flex-1">
                   <b className="block font-medium">{line.title}</b>
                   <small className="mt-0.5 block text-sm text-ink-muted">
-                    规格 {line.variant_label || (String(line.sku || "").startsWith("AC-SKU-") ? "标准规格" : line.sku)}
+                    规格 {line.variant_label && !/^AC-SKU-/i.test(String(line.variant_label)) ? line.variant_label : (line.sku && !/^AC-SKU-/i.test(String(line.sku)) ? line.sku : "标准规格")}
                   </small>
                   <span className="tabular block text-sm text-ink-muted">数量 {line.quantity}</span>
                 </div>

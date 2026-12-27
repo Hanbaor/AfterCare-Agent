@@ -94,7 +94,7 @@ export function SiteHeader({
             (!me || (me.role === "customer" && me.shop === "mall")) && (
               <a
                 href="/bag"
-                className="cc-icon-link relative hidden md:inline-flex"
+                className="cc-icon-link cc-hide-mobile relative"
                 aria-label={"购物袋 " + bagCount + " 件"}
               >
                 <Icon name="bag" className="size-5" />
