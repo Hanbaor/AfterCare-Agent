@@ -713,3 +713,14 @@ def test_critic_plan_verify_reflect():
     c4 = critic.verify_and_reflect("推荐 Yamaha FG800 ¥1,899，现货可选。", user_query="预算3000以内选吉他")
     assert c4.verdict == "PASS"
     assert c4.issues == []
+
+
+def test_rig_architect_blueprints():
+    from aftercare import rig_architect
+
+    assert len(rig_architect.RIG_BLUEPRINTS) >= 6
+    for key, bp in rig_architect.RIG_BLUEPRINTS.items():
+        assert bp["id"] == key
+        assert len(bp["slots"]) >= 3
+        total_share = sum(slot[3] for slot in bp["slots"])
+        assert 0.99 <= total_share <= 1.01

@@ -426,7 +426,7 @@ export function ReviewQueue({ api, embedded = false }: { api: Api; embedded?: bo
     <section className="merchant-panel merchant-review">
       {!embedded && <a href="/console">← 返回平台控制台</a>}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1>乐器行入驻审核</h1>
+        {embedded ? <h2 className="text-base font-semibold text-ink">乐器行入驻审核</h2> : <h1>乐器行入驻审核</h1>}
         <Button size="sm" variant="secondary" onClick={() => void refresh()}>刷新列表</Button>
       </div>
       {error && <p className="merchant-error" role="alert">{error}</p>}
@@ -434,9 +434,9 @@ export function ReviewQueue({ api, embedded = false }: { api: Api; embedded?: bo
       {rows?.length === 0 && <p>暂无入驻申请。</p>}
       {rows?.map((row) => (
         <article key={row.id} className="merchant-review-item">
-          <div>
+          <div className="flex flex-wrap items-baseline gap-2">
             <b>{row.name}</b>
-            <small>{row.owner} · {stateLabels[row.status]}{row.note ? ` · ${row.note}` : ""}</small>
+            <small className="text-ink-muted">{row.owner} · {stateLabels[row.status]}{row.note ? ` · ${row.note}` : ""}</small>
           </div>
           {row.status === "PENDING" && (
             <form onSubmit={(event) => void review(event, row)}>

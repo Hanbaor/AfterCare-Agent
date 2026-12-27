@@ -61,6 +61,14 @@ import diziBambooFlute from "../media/instruments/dizi_bamboo_flute.webp";
 import melodicaKeytarSynth from "../media/instruments/melodica_keytar_synth.webp";
 import wirelessGuitarSystem from "../media/instruments/wireless_guitar_system.webp";
 import acousticFoamBooth from "../media/instruments/acoustic_foam_booth.webp";
+import kalimbaThumbPiano from "../media/instruments/kalimba_thumb_piano.webp";
+import marimbaXylophoneConcert from "../media/instruments/marimba_xylophone_concert.webp";
+import mixingConsoleAnalog from "../media/instruments/mixing_console_analog.webp";
+import studioSubwooferMonitor from "../media/instruments/studio_subwoofer_monitor.webp";
+import guitarLooperStation from "../media/instruments/guitar_looper_station.webp";
+import metronomeMechanicalWood from "../media/instruments/metronome_mechanical_wood.webp";
+import celloCarbonCase from "../media/instruments/cello_carbon_case.webp";
+import bassUkuleleAcoustic from "../media/instruments/bass_ukulele_acoustic.webp";
 import { cx } from "./cx";
 
 export {
@@ -149,6 +157,14 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
+  [/卡林巴|拇指琴|Kalimba|Hluru|Gecko K17/i, kalimbaThumbPiano],
+  [/马林巴|木琴|颤音琴|Marimba|Vibraphone|Adams Soloist|Adams XS2|YM-4600|YV-2700/i, marimbaXylophoneConcert],
+  [/调音台|CQ-18T|MG12XU|X32 Producer|BiG SiX|Signature 12/i, mixingConsoleAnalog],
+  [/低音炮|低音监听|7050CPM|HS8S|S10\.4|KH 750/i, studioSubwooferMonitor],
+  [/循环.*工作站|循环.*单块|Looper|RC-600|RC-500|RC-5|Ditto\+/i, guitarLooperStation],
+  [/节拍器|Wittner|SQ200|TM-70T/i, metronomeMechanicalWood],
+  [/BAM Newtech|BAM Hightech|GEWA Air|碳纤维.*硬箱|提琴.*硬箱/i, celloCarbonCase],
+  [/贝斯尤克里里|U-BASS|M-Bass/i, bassUkuleleAcoustic],
   [/手风琴|Accordion|Hohner Bravo|Scandalli|FR-4x/i, accordionPianoBlack],
   [/口琴|Harmonica|Super 64|Sirius S-64|Marine Band|Seydel/i, harmonicaChromaticSilver],
   [/邦戈|康加|Bongo|Conga|LP Matador|LP Aspire/i, bongoCongaPercussion],

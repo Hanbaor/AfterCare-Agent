@@ -35,9 +35,20 @@ export function Toaster() {
           role="status"
           className="pointer-events-auto flex animate-drop items-center gap-3 rounded-full bg-ink py-2 pr-4 pl-2 text-sm text-white shadow-overlay"
         >
-          <span className="grid size-6 place-items-center rounded-full bg-agent">
-            <Icon name="check" className="size-3.5" strokeWidth={2.4} />
-          </span>
+          {(() => {
+            const isError = /失败|错误|无法|拒绝|超限/.test(item.message);
+            return (
+              <span
+                className={
+                  isError
+                    ? "grid size-6 place-items-center rounded-full bg-danger text-xs font-bold text-white"
+                    : "grid size-6 place-items-center rounded-full bg-agent"
+                }
+              >
+                {isError ? "!" : <Icon name="check" className="size-3.5" strokeWidth={2.4} />}
+              </span>
+            );
+          })()}
           {item.message}
           {item.href && (
             <a className="font-medium text-agent underline-offset-4 hover:underline" href={item.href}>

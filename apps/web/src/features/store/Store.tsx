@@ -1,3 +1,4 @@
+import { RigBuilderSection } from "./RigBuilderSection";
 import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState } from "react";
 import { INSTRUMENT_CATEGORIES } from "../../app/SiteChrome";
@@ -365,6 +366,7 @@ function MallHome({ contact }: { contact: Contact }) {
       <div className="page-container py-10">
         <RecentlyViewed />
       </div>
+      <RigBuilderSection />
     </main>
   );
 }

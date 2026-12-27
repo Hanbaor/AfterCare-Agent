@@ -22,6 +22,7 @@ const STATE_META: Record<string, { label: string; tone: string }> = {
 export function Observability({ api }: { api: Api }) {
   const [data, setData] = useState<Row | null>(null);
   const [otel, setOtel] = useState<Row | null>(null);
+  const [criticStats, setCriticStats] = useState<{ total: number; passed: number; repaired: number; avg_latency_ms: number } | null>(null);
   const [evalRes, setEvalRes] = useState<Row | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
 
@@ -42,12 +43,14 @@ export function Observability({ api }: { api: Api }) {
     setLoading(true);
     setError("");
     try {
-      const [m, t] = await Promise.all([
+      const [m, t, cr] = await Promise.all([
         api("ops/metrics"),
         api("ops/otel-traces?limit=20").catch(() => null),
+        api("ops/critic").catch(() => null),
       ]);
       setData(m);
       setOtel(t);
+      setCriticStats(cr);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -306,12 +309,19 @@ export function Observability({ api }: { api: Api }) {
           <div>
             <h2 className="text-base font-semibold text-ink">2026 Agent 能力六维自测基准</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
-              零外部模型成本实时核验：pgvector 语义检索 Precision@3、CoALA 记忆引擎、0ms 安全护栏、AP2 密码学防篡改与数据完备度。
+              零外部模型成本实时核验：pgvector 语义检索 Precision@3、CoALA 记忆引擎、0ms 安全护栏、AP2 密码学防篡改、数据完备度与 Plan-Verify-Reflect Critic。
             </p>
           </div>
-          <Button size="sm" disabled={evalBusy} onClick={() => void runEval()}>
-            {evalBusy ? "评测运行中…" : evalRes ? "重新评测" : "运行实时 Agent 评测"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {criticStats && (
+              <span className="tabular rounded-full border border-hairline bg-canvas px-3 py-1 text-xs text-ink-2">
+                Critic 实时核验累计 {criticStats.total} 次 · 自动纠偏 {criticStats.repaired} 次 · 均耗 {criticStats.avg_latency_ms} ms
+              </span>
+            )}
+            <Button size="sm" disabled={evalBusy} onClick={() => void runEval()}>
+              {evalBusy ? "评测运行中…" : evalRes ? "重新评测" : "运行实时 Agent 评测"}
+            </Button>
+          </div>
         </div>
         {evalRes && (
           <div className="mt-4 space-y-3">
@@ -322,7 +332,7 @@ export function Observability({ api }: { api: Api }) {
               </div>
               <span className="tabular text-xs text-ink-muted">耗时 {evalRes.elapsed_ms} ms</span>
             </div>
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-3 md:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3">
               {(evalRes.pillars || []).map((pl: Row) => (
                 <div key={pl.id} className="rounded-xl border border-[#ece9e2] bg-surface p-3.5">
                   <div className="flex items-baseline justify-between gap-1">

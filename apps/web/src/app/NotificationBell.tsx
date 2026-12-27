@@ -20,12 +20,19 @@ const CATEGORY_LABEL: Record<string, string> = {
   memory_insight: "AI 记忆",
 };
 
-export function NotificationBell({ signedIn }: { signedIn: boolean }) {
+export function NotificationBell({
+  signedIn,
+  contextTag,
+}: {
+  signedIn: boolean;
+  contextTag?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotifItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const ctxHeaders = contextTag ? { "X-AfterCare-Context": contextTag } : undefined;
 
   async function refresh() {
     if (!signedIn) return;
@@ -71,6 +78,7 @@ export function NotificationBell({ signedIn }: { signedIn: boolean }) {
         await authFetch(`/api/notifications/${item.id}/read`, {
           method: "POST",
           credentials: "same-origin",
+          headers: ctxHeaders,
         });
         setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, read: true } : x)));
         setUnread((n) => Math.max(0, n - 1));
@@ -89,6 +97,7 @@ export function NotificationBell({ signedIn }: { signedIn: boolean }) {
       await authFetch("/api/notifications/read-all", {
         method: "POST",
         credentials: "same-origin",
+        headers: ctxHeaders,
       });
       setItems((prev) => prev.map((x) => ({ ...x, read: true })));
       setUnread(0);

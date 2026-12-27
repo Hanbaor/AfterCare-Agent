@@ -65,7 +65,7 @@ export function SiteHeader({
               <span>订单</span>
             </a>
           )}
-          {!inMerchantCenter && <NotificationBell signedIn={Boolean(me)} />}
+          {!inMerchantCenter && <NotificationBell signedIn={Boolean(me)} contextTag={me?.context_tag} />}
           {me ? (
             <>
               <a

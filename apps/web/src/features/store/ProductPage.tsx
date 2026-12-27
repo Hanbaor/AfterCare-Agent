@@ -469,7 +469,7 @@ export function ProductPage({
     setWatchBusy(true);
     try {
       if (watched) {
-        const r = await authFetch(`/api/watches/${id}`, { method: "DELETE", credentials: "same-origin" });
+        const r = await authFetch(`/api/watches/${id}`, { method: "DELETE", credentials: "same-origin", headers: { "X-AfterCare-Context": me.context_tag } });
         if (!r.ok) throw new Error("取消提醒失败");
         setWatched(false);
         toast("已取消降价 / 到货提醒");
@@ -477,7 +477,7 @@ export function ProductPage({
         const r = await authFetch("/api/watches", {
           method: "POST",
           credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "X-AfterCare-Context": me.context_tag },
           body: JSON.stringify({
             product_id: Number(id),
             product_name: p?.name || "",

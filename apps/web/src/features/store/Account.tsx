@@ -74,6 +74,7 @@ export function Account({
   const [tab, setTab] = useState<AccountTab>("overview");
   const [summary, setSummary] = useState<AccountSummary | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
+  const [priceWatches, setPriceWatches] = useState<Array<{ id: string; product_id: number; product_name: string; watch_type: string; target_price_cents: number }>>([]);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -148,6 +149,21 @@ export function Account({
     await api(`shipping/addresses/${id}/delete`, {});
     toast("已删除地址");
     await loadAll();
+  }
+
+  async function removeWatch(productId: number) {
+    if (!me) return;
+    const r = await authFetch(`/api/watches/${productId}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+      headers: { "X-AfterCare-Context": me.context_tag },
+    });
+    if (r.ok) {
+      setPriceWatches((prev) => prev.filter((w) => w.product_id !== productId));
+      toast("已取消降价 / 到货提醒");
+    } else {
+      toast("取消提醒失败");
+    }
   }
 
   async function removeFavorite(target_type: "product" | "shop", target_id: string) {

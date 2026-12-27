@@ -147,10 +147,10 @@ def run_live_agent_eval() -> dict:
         rev_cnt = int(c.execute("SELECT COUNT(*) AS n FROM product_review").fetchone()["n"] or 0)
         img_cnt = int(c.execute("SELECT COUNT(DISTINCT product_id) AS n FROM product_image").fetchone()["n"] or 0)
     cov_checks = [
-        ("pgvector 商品向量覆盖 >= 380", pe_cnt >= 380),
+        ("pgvector 商品向量覆盖 >= 450", pe_cnt >= 450),
         ("CoALA 活跃长期记忆 >= 15", mem_cnt >= 15),
-        ("已购验证乐手评价 >= 380", rev_cnt >= 380),
-        ("商品实拍主图覆盖 >= 380", img_cnt >= 380),
+        ("已购验证乐手评价 >= 480", rev_cnt >= 480),
+        ("商品实拍主图覆盖 >= 440", img_cnt >= 440),
     ]
     cov_passed = sum(1 for _, ok in cov_checks if ok)
     pillars.append(
