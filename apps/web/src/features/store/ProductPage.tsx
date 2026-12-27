@@ -452,7 +452,7 @@ export function ProductPage({
         quantity: prior + qty,
       });
       window.dispatchEvent(new Event("bag-change"));
-      toast("已加入购物袋", { href: "/bag", action: "查看购物袋" });
+      toast("已加入购物车", { href: "/bag", action: "查看购物车" });
     } catch (e) {
       N((e as Error).message);
     } finally {
@@ -612,7 +612,7 @@ export function ProductPage({
               disabled={pending || !buyable}
               onClick={() => add("add")}
             >
-              加入购物袋
+              加入购物车
             </Button>
             <Button className={cta} disabled={pending || !buyable} onClick={() => add("buy")}>
               立即购买 →
@@ -623,7 +623,7 @@ export function ProductPage({
             <p className="bag-notice mt-3 rounded-md bg-success-soft px-3 py-2 text-sm text-success" role="status">
               {notice}
               <a className="ml-2 font-medium underline-offset-4 hover:underline" href="/bag">
-                查看购物袋 →
+                查看购物车 →
               </a>
             </p>
           )}

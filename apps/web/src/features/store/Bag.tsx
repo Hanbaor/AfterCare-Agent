@@ -443,10 +443,10 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           商城首页
         </a>
         <Icon name="chevronRight" className="size-3" />
-        {review ? "核对订单" : "购物袋"}
+        {review ? "核对订单" : "购物车"}
       </div>
       <div className="basket-heading mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-headline md:text-title">{reviewing ? "核对订单" : "我的购物袋"}</h1>
+        <h1 className="text-headline md:text-title">{reviewing ? "核对订单" : "我的购物车"}</h1>
         <Stepper
           className="w-full max-w-md"
           steps={["选择商品", "核对订单", "查看订单"]}
@@ -495,8 +495,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
             <div className={cx(cardClass, "empty-bag")}>
               <EmptyState
                 icon="cart"
-                title="购物袋还是空的"
-                description="去逛逛，把喜欢的乐器加入购物袋。"
+                title="购物车还是空的"
+                description="去逛逛，把喜欢的乐器加入购物车。"
                 action={
                   <LinkButton className="care-primary" href="/">
                     去逛逛商品
@@ -789,7 +789,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                   </a>
                 ) : (
                   <Button variant="ghost" className="plain w-full" onClick={() => setReview(false)}>
-                    返回购物袋
+                    返回购物车
                   </Button>
                 ))}
             </div>

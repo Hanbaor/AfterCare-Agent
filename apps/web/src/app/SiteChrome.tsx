@@ -95,10 +95,10 @@ export function SiteHeader({
               <a
                 href="/bag"
                 className="cc-icon-link cc-hide-mobile relative"
-                aria-label={"购物袋 " + bagCount + " 件"}
+                aria-label={"购物车 " + bagCount + " 件"}
               >
                 <Icon name="bag" className="size-5" />
-                <span className="hidden lg:inline">购物袋</span>
+                <span className="hidden lg:inline">购物车</span>
                 {bagCount > 0 && (
                   <b className="tabular absolute -top-0.5 right-0 grid min-w-4 place-items-center rounded-full bg-agent px-1 text-[10px] text-white">
                     {bagCount}
@@ -197,7 +197,7 @@ export function BottomNav({
         客服
       </button>
       {[
-        ["/bag", "购物袋", "cart"],
+        ["/bag", "购物车", "cart"],
         ["/account", "我的", "user"],
       ].map(([href, label, icon]) => (
         <a
@@ -275,7 +275,7 @@ export function SiteFooter() {
             "合作与支持",
             [
               ["商家中心 / 入驻", "/merchant"],
-              ["购物袋", "/bag"],
+              ["购物车", "/bag"],
               ["服务工单", "/support"],
             ],
           ],
