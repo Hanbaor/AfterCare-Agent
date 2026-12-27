@@ -24,7 +24,7 @@ const TABS = {
   quality: "顾客反馈",
 };
 
-const SELF_MANAGED = new Set(["tickets", "quality", "observability", "ledger", "lab"]);
+const SELF_MANAGED = new Set(["tickets", "merchants", "quality", "observability", "ledger", "lab"]);
 
 const KIND_TONE: Record<string, string> = {
   action: "bg-success-soft text-success",

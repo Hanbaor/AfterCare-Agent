@@ -249,17 +249,30 @@ def build_graph(ctx: RunContext) -> StateGraph:
 
 
 def published(state, selected=None):
-    """Project final graph state to an authoritative customer-facing reply."""
+    """Project final graph state to an authoritative customer-facing reply with Critic verification."""
+    from .critic import verify_and_reflect
+
     if state.get("item_handled"):
-        return state["reply"]
-    catalog_result = state.get("observed", {}).get("search_products")
-    if catalog_result:
-        return product_reply(catalog_result, state.get("shopping", {}))
-    return grounded_reply(
-        state.get("reply", ""),
-        state.get("observed", {}),
-        state.get("goal", "") if selected else "",
+        raw = state["reply"]
+    else:
+        catalog_result = state.get("observed", {}).get("search_products")
+        if catalog_result:
+            raw = product_reply(catalog_result, state.get("shopping", {}))
+        else:
+            raw = grounded_reply(
+                state.get("reply", ""),
+                state.get("observed", {}),
+                state.get("goal", "") if selected else "",
+            )
+    verdict = verify_and_reflect(
+        raw,
+        user_query=state.get("goal", ""),
+        evidence=state.get("observed", {}),
+        surface="buyer_chat",
+        owner=str(state.get("owner") or ""),
+        record=bool(state.get("owner")),
     )
+    return verdict.final_reply
 
 
 def _extract_product_hint(job, variant):

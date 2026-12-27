@@ -163,7 +163,7 @@ function MallHome({ contact }: { contact: Contact }) {
   const shops = shopsData?.items || [];
   const catCounts = featuredData?.facets?.category_counts || {};
   const newArrivals = (newArrivalsData?.items || []).slice(0, 8);
-  const totalCount = featuredData?.total ?? 264;
+  const totalCount = featuredData?.total;
 
   return (
     <main className="cc-home">
@@ -174,7 +174,7 @@ function MallHome({ contact }: { contact: Contact }) {
             <div className="cc-hero-copy">
               <h1>CC Shop</h1>
               <p className="cc-hero-sub tabular">
-                {totalCount} 款在售乐器与音频 · {shops.length || 6} 家认证琴行
+                {totalCount ? `${totalCount} 款在售乐器与音频` : "精选在售乐器与音频"} · {shops.length || 6} 家认证琴行
               </p>
               <div className="cc-hero-actions">
                 <a className="cc-hero-btn-primary" href="/categories">

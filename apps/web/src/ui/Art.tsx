@@ -51,6 +51,16 @@ import paActiveSpeaker from "../media/instruments/pa_active_speaker.webp";
 import pipaChineseLute from "../media/instruments/pipa_chinese_lute.webp";
 import tromboneTenorBrass from "../media/instruments/trombone_tenor_brass.webp";
 import wirelessMicSystem from "../media/instruments/wireless_mic_system.webp";
+import accordionPianoBlack from "../media/instruments/accordion_piano_black.webp";
+import harmonicaChromaticSilver from "../media/instruments/harmonica_chromatic_silver.webp";
+import bongoCongaPercussion from "../media/instruments/bongo_conga_percussion.webp";
+import studioOutboardPreamp from "../media/instruments/studio_outboard_preamp.webp";
+import djTurntableDirect from "../media/instruments/dj_turntable_direct.webp";
+import doubleBassUpright from "../media/instruments/double_bass_upright.webp";
+import diziBambooFlute from "../media/instruments/dizi_bamboo_flute.webp";
+import melodicaKeytarSynth from "../media/instruments/melodica_keytar_synth.webp";
+import wirelessGuitarSystem from "../media/instruments/wireless_guitar_system.webp";
+import acousticFoamBooth from "../media/instruments/acoustic_foam_booth.webp";
 import { cx } from "./cx";
 
 export {
@@ -139,6 +149,16 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
+  [/手风琴|Accordion|Hohner Bravo|Scandalli|FR-4x/i, accordionPianoBlack],
+  [/口琴|Harmonica|Super 64|Sirius S-64|Marine Band|Seydel/i, harmonicaChromaticSilver],
+  [/邦戈|康加|Bongo|Conga|LP Matador|LP Aspire/i, bongoCongaPercussion],
+  [/1073SPX|WA-2A|WA76|LA-610|PURE DRIVE|话筒放大器|光电压缩|FET 压缩/i, studioOutboardPreamp],
+  [/SL-1200|PLX-1000|AT-LP120|黑胶.*唱盘/i, djTurntableDirect],
+  [/低音提琴|Double Bass|SLB300|VB305|SB150/i, doubleBassUpright],
+  [/笛子|洞箫|苦竹|紫竹|董雪华|湛文兵/i, diziBambooFlute],
+  [/肩背|Keytar|AX-Edge|SHS-500|Vortex Wireless/i, melodicaKeytarSynth],
+  [/GLXD16|WL-50|WL-20L|Relay G10|XSW-D|吉他无线/i, wirelessGuitarSystem],
+  [/Aston Halo|RF-X|Kaotica|Primacoustic|防反射|吸音板/i, acousticFoamBooth],
   [/古筝|敦煌牌 69|朱雀牌|龙凤牌/i, guzhengTraditional],
   [/琵琶|595D|591D/i, pipaChineseLute],
   [/二胡|虎丘牌|万其兴/i, erhuRosewood],

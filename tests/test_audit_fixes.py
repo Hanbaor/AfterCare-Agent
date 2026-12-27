@@ -688,3 +688,28 @@ def test_agent_eval_offline_pillars():
     ext = memory.extract_memories("记住回复简洁。我预算1万到2万，喜欢Gibson和Fender，在宿舍深夜练琴怕扰民，偏好上海自提。")
     slots = {e["slot_key"] for e in ext}
     assert {"budget_range", "brand_affinity", "usage_context", "fulfillment_pref"}.issubset(slots)
+
+
+def test_critic_plan_verify_reflect():
+    from aftercare import critic
+
+    assert critic.extract_budget_ceiling_yuan("预算6000以内推荐无线话筒") == 6000
+    assert critic.extract_budget_ceiling_yuan("1.5万以内推荐合成器") == 15000
+
+    c1 = critic.verify_and_reflect("您的退款已成功到账，请查收。", user_query="退货")
+    assert c1.verdict == "REPAIRED"
+    assert "UNGROUNDED_REFUND_SETTLEMENT_CLAIM" in c1.issues
+    assert "已成功到账" not in c1.final_reply
+
+    c2 = critic.verify_and_reflect("请打开 https://phish.example.com/pay 付款", user_query="吉他")
+    assert c2.verdict == "REPAIRED"
+    assert "UNGROUNDED_EXTERNAL_URL" in c2.issues
+    assert "phish.example.com" not in c2.final_reply
+
+    c3 = critic.verify_and_reflect("推荐 Gibson ¥21,800。", user_query="预算5000以内选吉他")
+    assert c3.verdict == "REPAIRED"
+    assert "BUDGET_DRIFT_ABOVE_5000" in c3.issues
+
+    c4 = critic.verify_and_reflect("推荐 Yamaha FG800 ¥1,899，现货可选。", user_query="预算3000以内选吉他")
+    assert c4.verdict == "PASS"
+    assert c4.issues == []

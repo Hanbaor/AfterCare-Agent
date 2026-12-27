@@ -287,31 +287,35 @@ export function ShopPage({
             {/* Compact Shop Filter & Sort Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-hairline bg-surface px-4 py-3">
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategory("全部");
-                    setPage(1);
-                  }}
-                  aria-pressed={category === "全部"}
-                  className="cc-pill-filter"
-                >
-                  全部
-                </button>
-                {shopCategories.map(([cat, cnt]) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => {
-                      setCategory(cat);
-                      setPage(1);
-                    }}
-                    aria-pressed={category === cat}
-                    className="cc-pill-filter"
-                  >
-                    {cat} <span className="tabular opacity-70">{cnt}</span>
-                  </button>
-                ))}
+                {shopCategories.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategory("全部");
+                        setPage(1);
+                      }}
+                      aria-pressed={category === "全部"}
+                      className="cc-pill-filter"
+                    >
+                      全部
+                    </button>
+                    {shopCategories.map(([cat, cnt]) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          setCategory(cat);
+                          setPage(1);
+                        }}
+                        aria-pressed={category === cat}
+                        className="cc-pill-filter"
+                      >
+                        {cat} <span className="tabular opacity-70">{cnt}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
                 {shopBrands.length > 1 && (
                   <select
                     aria-label="按品牌筛选"

@@ -18,6 +18,7 @@ from .product_images import router as product_images_router
 from .rate_limit import enforce_rate_limit
 from .a2a import router as a2a_router
 from .memory import router as memory_router
+from .notifications import router as notifications_router
 from .mobile_auth import router as mobile_auth_router
 from .semantic_catalog import router as semantic_catalog_router
 from .account import router as account_router
@@ -48,6 +49,7 @@ app.include_router(vision_router)
 app.include_router(a2a_router)
 app.include_router(mobile_auth_router)
 app.include_router(memory_router)
+app.include_router(notifications_router)
 
 
 @app.exception_handler(BusinessError)
@@ -681,6 +683,13 @@ def policy_explorer(
 @app.get("/api/ops/metrics")
 def ops_metrics(u=Depends(operator)):
     return observability.metrics()
+
+
+@app.get("/api/ops/critic")
+def ops_critic(u=Depends(operator)):
+    from .critic import critic_summary
+
+    return critic_summary()
 
 
 @app.post("/api/ops/run-eval")

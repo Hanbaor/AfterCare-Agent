@@ -144,9 +144,10 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   const [shipName, setShipName] = useState("");
   const [shipPhone, setShipPhone] = useState("");
   const [shipAddress, setShipAddress] = useState("");
+  const [shipLabel, setShipLabel] = useState("常用");
   const [shipNote, setShipNote] = useState("");
   type StoreLoc = { store_id: string; name: string; city: string; address: string; hours: string; phone: string; amap_nav_url: string };
-  type EtaInfo = { ok: boolean; distance_km?: number; eta_text?: string; origin_city?: string; destination_city?: string; weather?: { weather?: string; temperature_c?: string; humidity_pct?: number | null; care_tip?: string } | null };
+  type EtaInfo = { ok: boolean; distance_km?: number; eta_text?: string; estimated_days?: string; origin_city?: string; destination_city?: string; destination_district?: string; weather?: { weather?: string; temperature_c?: string; humidity_pct?: number | null; care_tip?: string } | null };
   type RouteInfo = { ok: boolean; mode?: string; distance_km?: number; duration_min?: number; summary?: string; amap_nav_url?: string };
   const [storeLocs, setStoreLocs] = useState<StoreLoc[]>([]);
   const [etaInfo, setEtaInfo] = useState<EtaInfo | null>(null);
@@ -258,7 +259,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     setError("");
     try {
       const created: SavedAddress = await api("shipping/addresses", {
-        label: "常用",
+        label: shipLabel || "常用",
         receiver_name: shipName.trim(),
         receiver_phone: shipPhone.trim(),
         detail: shipAddress.trim(),
@@ -604,6 +605,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={shippingMethod === opt.id}
                     onClick={() => setShippingMethod(opt.id)}
                     className={cx(
                       "rounded-lg border p-3 text-left transition-colors",
@@ -616,7 +618,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                         {opt.fee_cents === 0 ? "免运费" : money(opt.fee_cents)}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-ink-muted">{opt.eta} · {opt.note}</p>
+                    <p className="mt-1 text-xs text-ink-muted">{opt.id === "standard_express" && etaInfo?.ok && etaInfo.estimated_days ? `预计 ${etaInfo.estimated_days}` : opt.eta} · {opt.note}</p>
                   </button>
                 ))}
               </div>
@@ -648,6 +650,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                         <button
                           key={addr.id}
                           type="button"
+                          aria-pressed={selectedAddrId === addr.id}
                           onClick={() => pickAddress(addr)}
                           className={cx(
                             "rounded-lg border p-3 text-left text-xs transition-colors",
@@ -676,6 +679,23 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                         <Field label="收货地址" className="sm:col-span-2">
                           <AddressSuggestInput value={shipAddress} onChange={setShipAddress} required />
                         </Field>
+                        <div className="sm:col-span-2 flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="text-ink-muted mr-1">地址标签：</span>
+                          {["常用", "家里", "工作室", "排练房"].map((lbl) => (
+                            <button
+                              key={lbl}
+                              type="button"
+                              aria-pressed={shipLabel === lbl}
+                              onClick={() => setShipLabel(lbl)}
+                              className={cx(
+                                "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                                shipLabel === lbl ? "border-ink bg-ink text-white" : "border-hairline bg-surface text-ink-2 hover:border-ink",
+                              )}
+                            >
+                              {lbl}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                       <div className="flex justify-end">
                         <Button type="button" size="sm" variant="secondary" disabled={savingAddr} onClick={() => void saveNewAddress()}>
@@ -691,7 +711,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                 <div className="rounded-lg border border-hairline-soft bg-canvas px-3.5 py-2.5 text-xs text-ink-2 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      高德测距：{etaInfo.origin_city} → {etaInfo.destination_city || "收货地"} 约 <b className="tabular text-ink">{etaInfo.distance_km} km</b>
+                      高德测距：{etaInfo.origin_city} → {etaInfo.destination_city || "收货地"}{(etaInfo as { destination_district?: string }).destination_district || ""} 约 <b className="tabular text-ink">{etaInfo.distance_km} km</b>
                     </span>
                     <span className="font-medium text-ink">{etaInfo.eta_text}</span>
                   </div>

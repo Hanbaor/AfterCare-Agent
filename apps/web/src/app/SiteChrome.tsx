@@ -2,6 +2,7 @@ import type { Me } from "../lib/types";
 import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { AgentMark, BrandMark, Icon } from "../ui/Icon";
+import { NotificationBell } from "./NotificationBell";
 import { SearchBox } from "./SearchBox";
 import "../styles/marketplace.css";
 
@@ -64,6 +65,7 @@ export function SiteHeader({
               <span>订单</span>
             </a>
           )}
+          {!inMerchantCenter && <NotificationBell signedIn={Boolean(me)} />}
           {me ? (
             <>
               <a

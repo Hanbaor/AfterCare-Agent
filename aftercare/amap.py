@@ -323,12 +323,26 @@ def geocode_address(address: str, city: str = "") -> dict[str, Any] | None:
     city_val = g.get("city")
     if isinstance(city_val, list):
         city_val = g.get("province") or ""
+    level = str(g.get("level") or "")
+    loc = str(g.get("location") or "")
+    district_val = g.get("district")
+    if isinstance(district_val, list):
+        district_val = ""
+    # If geocode only resolved to coarse city/district centroid, refine with street/POI tips
+    if level in ("省", "市", "区县", "") and len(addr) >= 6:
+        tips = suggest_addresses(addr, str(city_val or city or ""))
+        for t in tips:
+            if t.get("location") and "," in t["location"]:
+                loc = t["location"]
+                if not district_val and t.get("district"):
+                    district_val = t["district"]
+                break
     return {
         "formatted_address": str(g.get("formatted_address") or addr),
         "province": str(g.get("province") or ""),
         "city": str(city_val or g.get("province") or ""),
-        "district": str(g.get("district") or ""),
-        "location": str(g.get("location") or ""),
+        "district": str(district_val or ""),
+        "location": loc,
         "adcode": str(g.get("adcode") or ""),
     }
 
@@ -559,6 +573,7 @@ def estimate_delivery_eta(destination_address: str, store_info: dict[str, Any] |
         "origin_city": store["city"],
         "destination": geo["formatted_address"],
         "destination_city": geo.get("city") or geo.get("province") or "",
+        "destination_district": geo.get("district") or "",
         "distance_km": dist_km,
         "estimated_days": days,
         "eta_text": eta_text,

@@ -304,7 +304,7 @@ export function Observability({ api }: { api: Api }) {
       <section className={cx(cardClass, "p-5")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-ink">2026 Agent 能力五维自测基准</h2>
+            <h2 className="text-base font-semibold text-ink">2026 Agent 能力六维自测基准</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
               零外部模型成本实时核验：pgvector 语义检索 Precision@3、CoALA 记忆引擎、0ms 安全护栏、AP2 密码学防篡改与数据完备度。
             </p>

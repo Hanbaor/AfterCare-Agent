@@ -430,6 +430,8 @@ export function ProductPage({
   const [notice, N] = useState("");
   const [savedFav, setSavedFav] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
+  const [watched, setWatched] = useState(false);
+  const [watchBusy, setWatchBusy] = useState(false);
 
   useEffect(() => {
     if (!me || me.role !== "customer") {
@@ -443,6 +445,56 @@ export function ProductPage({
       })
       .catch(() => {});
   }, [id, me?.owner]);
+
+  useEffect(() => {
+    if (!me || me.role !== "customer") {
+      setWatched(false);
+      return;
+    }
+    authFetch("/api/watches", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.items)) {
+          setWatched(d.items.some((it: { product_id: number }) => String(it.product_id) === String(id)));
+        }
+      })
+      .catch(() => {});
+  }, [id, me?.owner]);
+
+  async function toggleWatch() {
+    if (!me || me.role !== "customer") {
+      openLogin();
+      return;
+    }
+    setWatchBusy(true);
+    try {
+      if (watched) {
+        const r = await authFetch(`/api/watches/${id}`, { method: "DELETE", credentials: "same-origin" });
+        if (!r.ok) throw new Error("取消提醒失败");
+        setWatched(false);
+        toast("已取消降价 / 到货提醒");
+      } else {
+        const r = await authFetch("/api/watches", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            product_id: Number(id),
+            product_name: p?.name || "",
+            watch_type: p?.variants?.length && p.variants.every((v) => v.stock <= 0) ? "restock" : "price_drop",
+            target_price_cents: p?.price_cents ?? 0,
+          }),
+        });
+        if (!r.ok) throw new Error("订阅失败");
+        setWatched(true);
+        toast("已开启降价 / 到货提醒");
+      }
+    } catch (e) {
+      toast((e as Error).message || "操作失败");
+    } finally {
+      setWatchBusy(false);
+    }
+  }
 
   async function toggleFav() {
     if (!me || me.role !== "customer") {
@@ -691,6 +743,9 @@ export function ProductPage({
           <div className="product-actions mt-4 flex flex-wrap items-center gap-4">
             <Button variant="ghost" size="sm" className="-ml-3" disabled={favBusy} onClick={() => void toggleFav()}>
               <span>{savedFav ? "★ 已收藏" : "☆ 收藏"}</span>
+            </Button>
+            <Button variant="ghost" size="sm" disabled={watchBusy} onClick={() => void toggleWatch()}>
+              <span>{watched ? "✓ 已设提醒" : "降价/到货提醒"}</span>
             </Button>
             <Button variant="ghost" size="sm" onClick={consult}>
               <Icon name="help" className="size-4" />
