@@ -878,3 +878,22 @@ def test_merchant_asos_visibility_schema():
     assert empty["share_pct"] == 0.0
     assert empty["intents_total"] == len(merchant_intel.ASOS_BUYER_INTENTS)
     assert len(empty["opportunity_intents"]) >= 1
+
+
+def test_visual_search_normalization():
+    from aftercare import vision
+
+    norm = vision._normalize_visual_search(
+        {
+            "instrument_type": "电吉他",
+            "brand_guess": "Fender",
+            "category": "吉他与贝斯",
+            "visual_traits": ["日落色", "单单单拾音器"],
+            "confidence": 0.91,
+        }
+    )
+    assert norm["instrument_type"] == "电吉他"
+    assert norm["brand_guess"] == "Fender"
+    assert norm["category"] == "吉他与贝斯"
+    assert "Fender" in norm["search_query"]
+    assert norm["confidence"] == 0.91

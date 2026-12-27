@@ -1,4 +1,5 @@
 import { AragFeedSection } from "./AragFeedSection";
+import { VisualSearchModal } from "./VisualSearchModal";
 import { RigBuilderSection } from "./RigBuilderSection";
 import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState } from "react";
@@ -384,6 +385,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
   const [sort, setSort] = useState("featured");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(query);
+  const [visualSearchOpen, setVisualSearchOpen] = useState(false);
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [storeLoc, setStoreLoc] = useState<{ address: string; hours: string; phone: string; amap_nav_url: string } | null>(null);
@@ -762,6 +764,18 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
+              <button
+                type="button"
+                onClick={() => setVisualSearchOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink"
+                title="上传乐器照片，Qwen3-VL 自动搜同款"
+              >
+                <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span>拍照识琴</span>
+              </button>
               <select
                 aria-label="排序方式"
                 className="cc-compact-select"
@@ -819,6 +833,15 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
           )}
         </section>
       </div>
+      <VisualSearchModal
+        open={visualSearchOpen}
+        onClose={() => setVisualSearchOpen(false)}
+        onApplyKeyword={(kw) => {
+          setQuery(kw);
+          setSearch(kw);
+          setPage(1);
+        }}
+      />
     </main>
   );
 }

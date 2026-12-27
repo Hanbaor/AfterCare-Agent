@@ -17,6 +17,7 @@ import psycopg
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from . import auth, critic, gear_kg, memory, semantic_catalog
+from .contracts import BusinessError
 from .db import db
 from .product_images import cover_images
 
@@ -228,7 +229,7 @@ def build_arag_feed(owner: str, *, limit: int = 8) -> dict[str, Any]:
                     }
                 )
                 sem_count += 1
-        except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
+        except (BusinessError, OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
             logger.debug("arag semantic path skipped: %s", exc)
 
     # Stage 2B: HippoRAG 2 multi-hop companion expansion from user's watched/favorited/trial anchors
@@ -251,7 +252,7 @@ def build_arag_feed(owner: str, *, limit: int = 8) -> dict[str, Any]:
                     }
                 )
                 kg_count += 1
-        except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
+        except (BusinessError, OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
             logger.debug("arag kg expansion skipped for %s: %s", anchor_pid, exc)
 
     ranked = score_and_rank_arag_candidates(candidates, profile, limit=limit)

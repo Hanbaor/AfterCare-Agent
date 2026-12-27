@@ -117,8 +117,25 @@ def sellers(product_ids):
         names[seller["id"]] = seller
         if row["manages_legacy_catalog"]:
             names[None] = seller
-    result = merchant_backend("public", "public", {"ids": product_ids})
-    return {row["id"]: names.get(row["store_id"]) for row in result["items"]}
+    int_ids = [int(pid) for pid in product_ids if str(pid).isdecimal()]
+    pg_store_map: dict[int, str] = {}
+    if int_ids:
+        with db() as connection:
+            p_rows = connection.execute(
+                """SELECT DISTINCT product_id, store_id::text AS sid
+                   FROM product_image
+                   WHERE product_id = ANY(%s) AND store_id IS NOT NULL""",
+                (int_ids,),
+            ).fetchall()
+        for pr in p_rows:
+            pg_store_map[int(pr["product_id"])] = str(pr["sid"])
+    resolved = {pid: names.get(sid) for pid, sid in pg_store_map.items() if sid in names}
+    missing = [pid for pid in int_ids if pid not in resolved]
+    if missing:
+        result = merchant_backend("public", "public", {"ids": missing})
+        for row in result["items"]:
+            resolved[row["id"]] = names.get(row["store_id"])
+    return resolved
 
 
 def list_shops():

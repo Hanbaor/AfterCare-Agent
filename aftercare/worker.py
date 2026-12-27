@@ -160,3 +160,29 @@ async def internal_a2a_negotiate(
     except Exception as exc:
         logging.exception("a2a negotiate failed")
         raise HTTPException(502, f"A2A 商家 Agent 暂时不可用：{type(exc).__name__}") from exc
+
+
+@app.post("/internal/vision-search")
+async def internal_vision_search(
+    body: dict,
+    x_internal_secret: str = Header(default=""),
+):
+    from .agent_llm import ModelContextLimit, ModelRateLimited
+
+    expected = required("TOOL_TOKEN_SECRET")
+    if not x_internal_secret or not secrets.compare_digest(x_internal_secret, expected):
+        raise HTTPException(403, "forbidden")
+    try:
+        return await vision.run_visual_instrument_search(body)
+    except ModelRateLimited as exc:
+        raise HTTPException(429, str(exc)) from exc
+    except ModelContextLimit as exc:
+        raise HTTPException(413, str(exc)) from exc
+    except ValueError as exc:
+        status = 429 if "预算已用尽" in str(exc) else 400
+        raise HTTPException(status, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except Exception as exc:
+        logging.exception("vision visual search failed")
+        raise HTTPException(502, f"拍照识琴暂时不可用：{type(exc).__name__}") from exc

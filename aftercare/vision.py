@@ -6,18 +6,20 @@ import json
 import logging
 import os
 import re
+import time
 from typing import Annotated
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 
-from . import auth, policy, service_cases
+from . import auth, gear_kg, policy, semantic_catalog, service_cases
 from .config import required
 from .db import db
 from .image_uploads import read_image
 from .merchant_agent import _chat_complete
 from .merchants import merchant_backend
+from .product_images import cover_images
 from .rate_limit import enforce_rate_limit
 from .time_format import utc_text
 
@@ -348,3 +350,147 @@ async def quick_inspect_photo(
             ),
         ).fetchone()
     return _row_to_dict(saved)
+
+
+VALID_VISUAL_CATEGORIES = {
+    "吉他与贝斯",
+    "键盘与合成器",
+    "音频与效果器",
+    "管弦与打击乐",
+    "声乐与监听",
+    "乐器配件与周边",
+}
+
+
+def _normalize_visual_search(raw: dict) -> dict:
+    inst_type = str(raw.get("instrument_type") or "乐器设备").strip()[:40]
+    brand = str(raw.get("brand_guess") or "").strip()[:32]
+    cat = str(raw.get("category") or "").strip()
+    if cat not in VALID_VISUAL_CATEGORIES:
+        cat = ""
+    traits = raw.get("visual_traits")
+    if not isinstance(traits, list):
+        traits = [str(traits)] if traits else []
+    clean_traits = [str(t).strip()[:28] for t in traits if str(t).strip()][:4]
+    query = str(raw.get("search_query") or "").strip()[:100]
+    if not query:
+        query = " ".join(p for p in [brand, inst_type, *clean_traits[:2]] if p).strip() or inst_type
+    try:
+        conf = max(0.0, min(1.0, float(raw.get("confidence", 0.82))))
+    except (TypeError, ValueError):
+        conf = 0.82
+    return {
+        "instrument_type": inst_type,
+        "brand_guess": brand,
+        "category": cat,
+        "visual_traits": clean_traits or ["实拍外观特征识别"],
+        "search_query": query,
+        "confidence": round(conf, 2),
+    }
+
+
+async def run_visual_instrument_search(payload: dict) -> dict:
+    """Executed inside `worker` (which owns LLM_API_KEY) for Multimodal Visual Search."""
+    image_b64 = payload.get("image_b64") or ""
+    mime = payload.get("mime") or "image/jpeg"
+    if not image_b64:
+        raise ValueError("缺少待识别图片数据")
+
+    vision_model = os.getenv("VISION_MODEL") or DEFAULT_VISION_MODEL
+    data_uri = f"data:{mime};base64,{image_b64}"
+    system_prompt = '你是 CC Shop 专业乐器与音频设备视觉识别专家。请观察图片中的乐器或录音设备，严格只输出一个合法 JSON 对象：\n- "instrument_type": string（精准中文乐器品类，如"电吉他"、"民谣吉他"、"大振膜电容话筒"、"古筝"、"模拟合成器"、"监听耳机"、"电子鼓"等）\n- "brand_guess": string（若外观特征明显可推测品牌如 Fender/Gibson/Neumann/Yamaha/Roland，否则留空 ""）\n- "category": "吉他与贝斯" | "键盘与合成器" | "音频与效果器" | "管弦与打击乐" | "声乐与监听" | "乐器配件与周边"\n- "visual_traits": string[]（2-4个简洁视觉特征，如琴体漆面、拾音器、琴头/振膜结构、配色）\n- "search_query": string（最适合中文乐器商城检索的关键词组合，不超过40字）\n- "confidence": 0.0-1.0'
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {
+            "role": "user",
+            "content": [
+                {"type": "image_url", "image_url": {"url": data_uri}},
+                {"type": "text", "text": "请识别图中的乐器或专业音频设备，并给出商城同款检索词。"},
+            ],
+        },
+    ]
+    content, used_model = await _chat_complete(
+        messages,
+        task="vision-search",
+        model_override=vision_model,
+        is_vision=True,
+        temperature=0.1,
+        max_tokens=360,
+    )
+    try:
+        parsed = _normalize_visual_search(_extract_json(content))
+    except (ValueError, json.JSONDecodeError, KeyError, TypeError):
+        parsed = _normalize_visual_search({"instrument_type": "专业乐器", "search_query": content[:40] or "吉他 合成器 话筒"})
+    return {**parsed, "model": used_model}
+
+
+@router.post("/visual-search")
+async def visual_instrument_search(
+    request: Request,
+    file: Annotated[UploadFile, File(...)],
+):
+    """2026 Multimodal Visual Search: Qwen3-VL image understanding -> pgvector + HippoRAG 2 retrieval."""
+    t0 = time.perf_counter()
+    enforce_rate_limit(request, "vision_visual_search", 10)
+    raw = await file.read()
+    if not raw or len(raw) > 5 * 1024 * 1024:
+        raise HTTPException(400, "请上传 5 MB 以内的有效乐器图片（JPG/PNG/WebP）")
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(raw)) as im:
+            im.verify()
+    except (OSError, ValueError) as exc:
+        raise HTTPException(400, "图片格式无效，请上传 JPG/PNG/WebP 图片") from exc
+
+    image_b64, mime = _shrink_image(raw, file.content_type or "image/jpeg")
+    try:
+        async with httpx.AsyncClient(trust_env=False, timeout=60) as client:
+            resp = await client.post(
+                "http://127.0.0.1:18782/internal/vision-search",
+                headers={"X-Internal-Secret": required("TOOL_TOKEN_SECRET")},
+                json={"image_b64": image_b64, "mime": mime},
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "视觉识琴服务暂时不可用，请稍后重试") from exc
+    if resp.status_code != 200:
+        detail = None
+        try:
+            detail = resp.json().get("detail")
+        except (ValueError, AttributeError):
+            detail = None
+        raise HTTPException(resp.status_code, detail or "拍照识琴暂时不可用，请稍后重试")
+
+    rec = resp.json()
+    search_q = str(rec.get("search_query") or rec.get("instrument_type") or "乐器").strip()
+    sem = semantic_catalog.hybrid_product_search(search_q, limit=6)
+    items = sem.get("items") or []
+    pids = [int(it["id"]) for it in items]
+    covers = cover_images(pids) if pids else {}
+    matches = [
+        {
+            "id": int(it["id"]),
+            "name": it["name"],
+            "brand": it.get("brand") or "CC Shop",
+            "category": it.get("category") or "",
+            "price_cents": int(it.get("price_cents") or 0),
+            "image_url": it.get("image_url") or covers.get(int(it["id"]), ""),
+            "product_url": f"/products/{it['id']}",
+            "semantic_score": float(it.get("semantic_score") or 0.0),
+        }
+        for it in items
+    ]
+    companions = []
+    if matches:
+        try:
+            kg = gear_kg.get_product_kg_recommendations(matches[0]["id"], companion_limit=3)
+            companions = kg.get("companions") or []
+        except (OSError, RuntimeError, ValueError, KeyError):
+            companions = []
+
+    return {
+        "recognition": rec,
+        "matches": matches,
+        "companions": companions,
+        "elapsed_ms": int((time.perf_counter() - t0) * 1000),
+    }

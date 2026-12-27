@@ -8,6 +8,7 @@ from typing import Any
 import psycopg
 
 from . import semantic_catalog
+from .contracts import BusinessError
 from .db import db
 
 logger = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ def compute_agentic_share_of_search(store_product_ids: set[int]) -> dict[str, An
         try:
             res = semantic_catalog.hybrid_product_search(query, limit=5)
             items = res.get("items") or []
-        except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error):
+        except (BusinessError, OSError, RuntimeError, ValueError, KeyError, psycopg.Error):
             items = []
         hits = []
         for idx, it in enumerate(items, start=1):
