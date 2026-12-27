@@ -71,8 +71,11 @@ export function VisualSearchModal({
     setError("");
     setResult(null);
     setBusy(true);
-    const url = URL.createObjectURL(file);
-    setPreview(url);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setPreview(reader.result);
+    };
+    reader.readAsDataURL(file);
 
     try {
       const headers: Record<string, string> = {};
@@ -133,7 +136,7 @@ export function VisualSearchModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-hairline bg-surface p-5 shadow-xl space-y-4">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overflow-x-hidden rounded-2xl border border-hairline bg-surface p-4 sm:p-5 shadow-xl space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
@@ -272,12 +275,12 @@ export function VisualSearchModal({
         {result && result.companions.length > 0 && (
           <div className="space-y-2 border-t border-hairline-soft pt-3">
             <p className="text-xs font-semibold text-ink">HippoRAG 2 图谱推荐搭配</p>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {result.companions.map((c) => (
                 <a
                   key={c.id}
                   href={c.product_url}
-                  className="flex items-center gap-2 rounded-lg border border-[#ece9e2] bg-[#faf9f6] p-2 text-xs hover:border-ink"
+                  className="flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-[#ece9e2] bg-[#faf9f6] p-2 text-xs hover:border-ink"
                 >
                   <div className="size-10 shrink-0 overflow-hidden rounded bg-[#f4f1eb]">
                     <Art name={c.name} src={c.image_url || undefined} className="h-full w-full object-cover" />

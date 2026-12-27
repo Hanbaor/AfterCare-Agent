@@ -10,9 +10,11 @@ from . import (
     a2a,
     a2ui,
     ace_playbook,
+    context_engineering,
     critic,
     gear_kg,
     guardrails,
+    mcp_streamable,
     memory,
     rig_architect,
     semantic_catalog,
@@ -350,6 +352,21 @@ def run_live_agent_eval() -> dict[str, Any]:
         ("模糊选购触发 MCP Elicitation 双字段", (w_elicit.get("widget") or {}).get("type") == "a2ui.mcp_elicitation"),
         ("套装意图触发 A2UI 预算内信号链配单", (w_rig.get("widget") or {}).get("type") == "a2ui.rig_bundle" and bool((w_rig.get("widget") or {}).get("within_budget"))),
         ("τ²-Bench 售后流零导购弹窗干扰", w_ret.get("widget") is None),
+        (
+            "2026 Stateless Streamable HTTP MCP 就绪",
+            mcp_streamable.mcp_discovery_manifest().get("transport") == "streamable-http"
+            and len(mcp_streamable.handle_mcp_rpc({"method": "tools/list"})[0].get("tools") or []) >= 4,
+        ),
+        (
+            "Context Engineering 观测掩码与前缀缓存分层",
+            context_engineering.mask_stale_observations(
+                [
+                    {"role": "tool", "content": '{"ok": true, "data": {"items": [' + '"x",' * 300 + '"y"]}}'},
+                    {"role": "tool", "content": '{"ok": true, "data": {"latest": 1}}'},
+                    {"role": "tool", "content": '{"ok": true, "data": {"latest": 2}}'},
+                ]
+            )[1]["masked_count"] == 1,
+        ),
     ]
     proto_passed = sum(1 for _, ok in proto_checks if ok)
     pillars.append(

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 import httpx as _default_httpx
 
 from .config import required
+from .context_engineering import layer_prefix_cache_messages, mask_stale_observations
 from .db import db as _default_db
 
 model_task = ContextVar("model_task", default="preflight")
@@ -140,9 +141,11 @@ async def completion(messages, tools, *, db_fn=None, http_client=None):
     base = required("LLM_BASE_URL").rstrip("/")
     model = required("LLM_MODEL")
     key = required("LLM_API_KEY")
+    compacted_messages, _ctx_stats = mask_stale_observations(messages, keep_recent_tools=2, min_chars=700)
+    layered_messages = layer_prefix_cache_messages(compacted_messages, static_prefix=SYSTEM)
     body = {
         "model": model,
-        "messages": messages,
+        "messages": layered_messages,
         **(
             {"tools": tools}
             if tools is not None

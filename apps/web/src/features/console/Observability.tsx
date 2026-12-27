@@ -467,7 +467,7 @@ export function Observability({ api }: { api: Api }) {
             </span>
           )}
         </div>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 text-xs">
           <a
             href="/.well-known/agent.json"
             target="_blank"
@@ -503,6 +503,15 @@ export function Observability({ api }: { api: Api }) {
           >
             <div className="font-semibold text-ink">HippoRAG 2 图谱指标</div>
             <div className="mt-0.5 font-mono text-[11px] text-ink-muted">/api/kg/stats</div>
+          </a>
+          <a
+            href="/.well-known/mcp.json"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-[#ece9e2] bg-surface p-3 hover:border-ink transition-colors"
+          >
+            <div className="font-semibold text-ink">MCP Streamable HTTP</div>
+            <div className="mt-0.5 font-mono text-[11px] text-ink-muted">/.well-known/mcp.json</div>
           </a>
         </div>
       </section>

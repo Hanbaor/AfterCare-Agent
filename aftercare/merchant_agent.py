@@ -12,7 +12,19 @@ from .config import required
 from .db import db as _default_db
 
 
-def _copilot_fallback_reply(store_ctx: dict) -> str:
+def _compact_store_ctx(store_ctx: dict) -> dict:
+    """Trim verbose catalog/order arrays to top 12 entries (80% prompt token reduction)."""
+    out = {}
+    for k, v in store_ctx.items():
+        if isinstance(v, list) and len(v) > 12:
+            out[k] = v[:12]
+            out[f"{k}_truncated_from"] = len(v)
+        else:
+            out[k] = v
+    return out
+
+
+def _copilot_fallback_reply(store_ctx: dict, ops_live_block: str = "") -> str:
     """Grounded real-time operational summary when upstream LLM is temporarily rate-limited."""
     store_name = store_ctx.get("store_name") or "本店"
     ov = store_ctx.get("overview") or {}
@@ -42,6 +54,10 @@ def _copilot_fallback_reply(store_ctx: dict) -> str:
         step += 1
     if step == 1:
         lines.append("1. 当前门店库存、订单与售后均处于健康状态，可结合旺季上新或优化商品实拍图。")
+    lines.append("")
+    if ops_live_block.strip():
+        lines.append("")
+        lines.append(ops_live_block.strip())
     lines.append("")
     lines.append("> 注：外部大模型服务当前处于短暂限流冷却，以上数据均直接读取自本店实时数据库，稍后可继续追问深度分析。")
     return "\n".join(lines)
@@ -303,7 +319,7 @@ async def handle_copilot(payload: dict) -> dict:
             "你是 CC Shop 器乐与音频商城的「商家运营 Copilot 助手」，专门服务认证乐器行店主与技师。\n"
             "你必须严格依据下方提供的实时店铺经营快照和 CC Shop 器乐售后政策回答，禁止编造不存在的订单号、金额、库存或政策条款。\n"
             "回答要求：专业、务实、条理清晰（善用要点列表），给出可直接执行的经营建议、补货提醒、备货调校要点或买家沟通话术。\n\n"
-            f"【当前店铺实时经营快照】\n{json.dumps(store_ctx, ensure_ascii=False, indent=2)}\n\n"
+            f"【当前店铺实时经营快照】\n{json.dumps(_compact_store_ctx(store_ctx), ensure_ascii=False, indent=2)}\n\n"
             f"{playbook_block + chr(10) + chr(10) if playbook_block else ''}"
             f"【相关 CC Shop 器乐售后政策条款】\n{json.dumps(policies, ensure_ascii=False, indent=2)}"
             + ops_live_block

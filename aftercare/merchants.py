@@ -731,6 +731,7 @@ def merchant_copilot_chat(data: CopilotChatRequest, user: MerchantUser):
     pol = policy.search_explained("mall", last_q, category="all", limit=4)
     policies = [{"clause": p["clause"], "title": p["title"], "body": p["body"]} for p in pol.get("items", [])]
     context = {
+        "owner": user["owner"],
         "store_name": store["name"],
         "agent_enabled": bool(store["agent_enabled"]),
         "granted_permissions": store["permissions"],

@@ -897,3 +897,41 @@ def test_visual_search_normalization():
     assert norm["category"] == "吉他与贝斯"
     assert "Fender" in norm["search_query"]
     assert norm["confidence"] == 0.91
+
+
+def test_context_engineering_and_streamable_mcp():
+    from aftercare import context_engineering, mcp_streamable
+
+    # 1. Observation masking compresses stale bulky tool output while keeping latest 2 verbatim
+    big_payload = '{"ok": true, "data": {"items": [' + '"guitar",' * 150 + '"amp"]}}'
+    msgs = [
+        {"role": "system", "content": "STATIC_SYS\n\nVOLATILE_TIME_2026"},
+        {"role": "user", "content": "推荐吉他"},
+        {"role": "tool", "tool_call_id": "t1", "content": big_payload},
+        {"role": "tool", "tool_call_id": "t2", "content": '{"ok": true, "data": {"recent": 1}}'},
+        {"role": "tool", "tool_call_id": "t3", "content": '{"ok": true, "data": {"recent": 2}}'},
+    ]
+    compacted, stats = context_engineering.mask_stale_observations(msgs, keep_recent_tools=2, min_chars=500)
+    assert stats["masked_count"] == 1
+    assert stats["chars_saved"] > 400
+    assert "_masked_observation" in compacted[2]["content"]
+    assert compacted[3]["content"] == msgs[3]["content"]
+    assert compacted[4]["content"] == msgs[4]["content"]
+
+    # 2. Prefix-cache layering separates immutable system prefix from volatile tail
+    layered = context_engineering.layer_prefix_cache_messages(compacted, static_prefix="STATIC_SYS")
+    assert layered[0]["content"] == "STATIC_SYS"
+    assert layered[1]["role"] == "system" and "VOLATILE_TIME_2026" in layered[1]["content"]
+
+    # 3. 2026 Stateless Streamable HTTP MCP JSON-RPC initialize / tools / resources / prompts
+    init_res, _ = mcp_streamable.handle_mcp_rpc({"method": "initialize"})
+    assert init_res["stateless"] is True
+    assert init_res["protocolVersion"] == "2026-07-28"
+    tools_res, _ = mcp_streamable.handle_mcp_rpc({"method": "tools/list"})
+    assert len(tools_res["tools"]) == 4
+    res_list, _ = mcp_streamable.handle_mcp_rpc({"method": "resources/list"})
+    assert all("ttlMs" in r["annotations"] for r in res_list["resources"])
+    prompt_res, _ = mcp_streamable.handle_mcp_rpc(
+        {"method": "prompts/get", "params": {"name": "design_instrument_rig", "arguments": {"scene": "stage_guitar", "budget_yuan": 10000}}}
+    )
+    assert "stage_guitar" in prompt_res["messages"][0]["content"]["text"]
