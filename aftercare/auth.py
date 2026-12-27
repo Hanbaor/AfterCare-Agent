@@ -59,6 +59,29 @@ def login(name, password, shop, previous=None):
 
 
 def session(request: Request):
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.startswith("Bearer "):
+        from .mobile_auth import verify_access_token
+
+        claims = verify_access_token(auth_header[7:].strip())
+        with db() as c:
+            acct = c.execute(
+                "SELECT name, role FROM account WHERE name=%s AND active",
+                (claims["owner"],),
+            ).fetchone()
+        if not acct:
+            raise HTTPException(401, "账号已停用或不存在")
+        row = {
+            "owner": acct["name"],
+            "shop": claims["shop"],
+            "role": acct["role"],
+            "csrf": "",
+            "auth_mode": "bearer",
+        }
+        row["context_tag"] = digest(row["owner"] + "/" + row["shop"] + "/bearer")
+        request.state.aftercare_context = row["context_tag"]
+        return row
+
     with db() as c:
         row = c.execute(
             "SELECT s.owner,s.shop,s.csrf,a.role FROM session s JOIN account a ON a.name=s.owner WHERE digest=%s AND expires>now() AND active",

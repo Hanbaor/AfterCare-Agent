@@ -17,6 +17,7 @@ from .attachments import router as attachments_router
 from .product_images import router as product_images_router
 from .rate_limit import enforce_rate_limit
 from .a2a import router as a2a_router
+from .mobile_auth import router as mobile_auth_router
 from .account import router as account_router
 from .guardrails import otel_genai_traces
 from .vision import router as vision_router
@@ -42,6 +43,7 @@ app.include_router(reviews_router)
 app.include_router(account_router)
 app.include_router(vision_router)
 app.include_router(a2a_router)
+app.include_router(mobile_auth_router)
 
 
 @app.exception_handler(BusinessError)
@@ -52,16 +54,61 @@ async def business(request, exc):
     )
 
 
+NATIVE_APP_ORIGINS = {
+    "capacitor://localhost",
+    "ionic://localhost",
+    "tauri://localhost",
+    "https://tauri.localhost",
+    "http://tauri.localhost",
+    "http://localhost",
+    "https://localhost",
+    "http://127.0.0.1",
+    "http://localhost:5173",
+    "http://localhost:1420",
+}
+
+
+def _is_native_app_cors_allowed(req, origin: str | None) -> bool:
+    if not origin or origin not in NATIVE_APP_ORIGINS:
+        return False
+    if req.method == "OPTIONS":
+        return True
+    if req.url.path.startswith("/api/v1/auth/") or req.url.path == "/api/v1/app/version":
+        return True
+    if req.headers.get("authorization", "").startswith("Bearer "):
+        return True
+    if req.method in ("GET", "HEAD") and req.url.path.startswith("/api/catalog"):
+        return True
+    return False
+
+
 @app.middleware("http")
 async def trusted_origin(req, next_handler):
     origin = req.headers.get("origin")
+    native_cors = _is_native_app_cors_allowed(req, origin)
+    if req.method == "OPTIONS" and native_cors:
+        return Response(
+            status_code=204,
+            headers={
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+                "Access-Control-Allow-Headers": "Authorization, Content-Type, X-AfterCare-Context",
+                "Access-Control-Max-Age": "600",
+                "Vary": "Origin",
+            },
+        )
     if (
         req.method not in ("GET", "HEAD")
         and origin
         and origin != os.getenv("PUBLIC_ORIGIN", "http://localhost:8780")
+        and not native_cors
     ):
         return JSONResponse({"detail": "请求来源不匹配"}, status_code=403)
     response = await next_handler(req)
+    if native_cors and origin:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Expose-Headers"] = "X-AfterCare-Context"
+        response.headers["Vary"] = "Origin"
     context = getattr(req.state, "aftercare_context", None)
     if context:
         response.headers["X-AfterCare-Context"] = context
@@ -706,6 +753,25 @@ app.mount(
 app.mount(
     "/samples", StaticFiles(directory=dist / "samples", check_dir=False), name="samples"
 )
+app.mount(
+    "/icons", StaticFiles(directory=dist / "icons", check_dir=False), name="icons"
+)
+
+
+@app.get("/manifest.webmanifest")
+def pwa_manifest():
+    f = dist / "manifest.webmanifest"
+    if not f.exists():
+        raise HTTPException(404)
+    return FileResponse(f, media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def pwa_sw():
+    f = dist / "sw.js"
+    if not f.exists():
+        raise HTTPException(404)
+    return FileResponse(f, media_type="application/javascript")
 
 
 @app.get("/")

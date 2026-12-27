@@ -1,0 +1,25 @@
+{
+  "name": "CC Shop · 器乐与音频商城",
+  "short_name": "CC Shop",
+  "description": "专业乐器与音频设备旗舰商城，支持到店自提、物流追踪与智能客服。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#171513",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

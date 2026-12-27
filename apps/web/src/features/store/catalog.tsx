@@ -8,6 +8,7 @@ export type ShopSummary = {
   id: string;
   name: string;
   note: string;
+  city?: string;
   agent_enabled: boolean;
   permissions_count: number;
   product_count: number;

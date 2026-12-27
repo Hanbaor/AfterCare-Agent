@@ -555,3 +555,39 @@ def test_shipping_address_deduplicates_municipality_prefix():
     )
     assert formatted["full_address"] == "上海市徐汇区衡山路199号"
     assert not formatted["full_address"].startswith("上海市上海市")
+
+
+def test_mobile_auth_jwt_roundtrip(monkeypatch):
+    monkeypatch.setenv("TOOL_TOKEN_SECRET", "test-secret-key-32-bytes-minimum!!")
+    import pytest
+    from fastapi import HTTPException
+
+    from aftercare import mobile_auth
+
+    tok = mobile_auth.issue_access_token("buyer_test", "mall", "customer")
+    claims = mobile_auth.verify_access_token(tok)
+    assert claims == {"owner": "buyer_test", "shop": "mall", "role": "customer"}
+
+    with pytest.raises(HTTPException) as exc:
+        mobile_auth.verify_access_token("not.a.valid.jwt")
+    assert exc.value.status_code == 401
+
+    ver = mobile_auth.app_version()
+    assert ver["app"] == "CC Shop"
+    assert ver["force_update"] is False
+    assert "ios" in ver["platforms"] and "desktop" in ver["platforms"]
+
+
+def test_mobile_auth_protects_demo_accounts():
+    import pytest
+    from fastapi import HTTPException, Response
+
+    from aftercare import mobile_auth
+
+    with pytest.raises(HTTPException) as exc:
+        mobile_auth.delete_own_account(
+            mobile_auth.AccountDeleteRequest(password="ccshop2026"),
+            Response(),
+            user={"owner": "demo1", "role": "customer", "shop": "mall"},
+        )
+    assert exc.value.status_code == 403

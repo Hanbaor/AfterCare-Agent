@@ -1,35 +1,67 @@
 import { useState } from "react";
+import acousticDrumKit from "../media/instruments/acoustic_drum_kit.webp";
 import acousticGuitar from "../media/instruments/acoustic_guitar.webp";
+import altoSaxophoneBrass from "../media/instruments/alto_saxophone_brass.webp";
 import analogSynth from "../media/instruments/analog_synth.webp";
 import audioInterface from "../media/instruments/audio_interface.webp";
+import celloOutfit from "../media/instruments/cello_outfit.webp";
 import classicalGuitar from "../media/instruments/classical_guitar.webp";
+import condenserMicStudio from "../media/instruments/condenser_mic_studio.webp";
 import digitalPiano from "../media/instruments/digital_piano.webp";
 import electricGuitar from "../media/instruments/electric_guitar.webp";
 import electronicDrums from "../media/instruments/electronic_drums.webp";
+import guitarHardcaseStand from "../media/instruments/guitar_hardcase_stand.webp";
 import guitarPedal from "../media/instruments/guitar_pedal.webp";
 import heroAtelier from "../media/instruments/hero_atelier.webp";
+import hollowbodyJazzGuitar from "../media/instruments/hollowbody_jazz_guitar.webp";
 import instrumentAccessories from "../media/instruments/instrument_accessories.webp";
 import jazzBass from "../media/instruments/jazz_bass.webp";
+import lesPaulGoldtop from "../media/instruments/les_paul_goldtop.webp";
 import midiController from "../media/instruments/midi_controller.webp";
+import moogMonosynth from "../media/instruments/moog_monosynth.webp";
+import multiEffectsBoard from "../media/instruments/multi_effects_board.webp";
+import precisionBassBlack from "../media/instruments/precision_bass_black.webp";
+import stagePianoRed from "../media/instruments/stage_piano_red.webp";
 import studioHeadphones from "../media/instruments/studio_headphones.webp";
+import studioMonitorsPair from "../media/instruments/studio_monitors_pair.webp";
+import telecasterButterscotch from "../media/instruments/telecaster_butterscotch.webp";
+import tubeGuitarAmp from "../media/instruments/tube_guitar_amp.webp";
+import ukuleleKoa from "../media/instruments/ukulele_koa.webp";
 import violinOutfit from "../media/instruments/violin_outfit.webp";
+import wirelessIemMonitors from "../media/instruments/wireless_iem_monitors.webp";
 import { cx } from "./cx";
 
 export {
+  acousticDrumKit,
   acousticGuitar,
+  altoSaxophoneBrass,
   analogSynth,
   audioInterface,
+  celloOutfit,
   classicalGuitar,
+  condenserMicStudio,
   digitalPiano,
   electricGuitar,
   electronicDrums,
+  guitarHardcaseStand,
   guitarPedal,
   heroAtelier,
+  hollowbodyJazzGuitar,
   instrumentAccessories,
   jazzBass,
+  lesPaulGoldtop,
   midiController,
+  moogMonosynth,
+  multiEffectsBoard,
+  precisionBassBlack,
+  stagePianoRed,
   studioHeadphones,
+  studioMonitorsPair,
+  telecasterButterscotch,
+  tubeGuitarAmp,
+  ukuleleKoa,
   violinOutfit,
+  wirelessIemMonitors,
 };
 
 export const range = [
@@ -63,19 +95,35 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
-  [/古典|尼龙弦|雪松|Cordoba|Alhambra|Savarez/i, classicalGuitar],
-  [/贝斯|Bass|Precision/i, jazzBass],
-  [/电吉他|Stratocaster|Telecaster|Les Paul|SG|PRS|Ibanez|Fender|Gibson/i, electricGuitar],
-  [/民谣|原声吉他|单板|尤克里里|Martin|Taylor|Kala|吉他支架/i, acousticGuitar],
-  [/电钢琴|钢琴|舞台电钢|Nord|CP88|FP-|P-225|88键/i, digitalPiano],
-  [/合成器|Minilogue|Moog|Sequential|Prophet|MiniFreak|模拟/i, analogSynth],
-  [/MIDI|编曲键盘|Launchkey|KeyLab|Arturia|控制器/i, midiController],
-  [/小提琴|中提琴|大提琴|提琴|松香|Eastman|V5SC|Thomastik|弦乐/i, violinOutfit],
-  [/电鼓|鼓棒|电子鼓|爵士鼓|军鼓|镲片|卡洪|TD-|DTX|Pearl|Zildjian|Meinl|打击/i, electronicDrums],
-  [/效果器|混响|延迟|过载|综合效果|BigSky|Strymon|Boss|Line 6|Helix|单块|调音表/i, guitarPedal],
-  [/耳机|耳罩|HD 600|Sennheiser|Beyerdynamic|Audio-Technica|ATH-|监听/i, studioHeadphones],
-  [/声卡|音频接口|话筒|麦克风|Scarlett|Focusrite|Apollo|Universal Audio|RME|SSL|Neumann|Shure|防喷罩|音频线|Mogami/i, audioInterface],
-  [/琴弦|变调夹|调音器|背带|护理油|调湿|琴包|琴架|配件|Elixir|Addario|Mono|Hercules|Shubb|Boveda/i, instrumentAccessories],
+  [/Les Paul|金面|Goldtop/i, lesPaulGoldtop],
+  [/Telecaster|Tele/i, telecasterButterscotch],
+  [/ES-335|半空心|空心|Gretsch|Casino/i, hollowbodyJazzGuitar],
+  [/Precision|StingRay|P-Bass/i, precisionBassBlack],
+  [/贝斯|Bass/i, jazzBass],
+  [/尤克里里|Ukulele|Kamaka|Kala/i, ukuleleKoa],
+  [/古典|尼龙弦|雪松|Cordoba|Alhambra|弗拉门戈/i, classicalGuitar],
+  [/电吉他|Stratocaster|SG|PRS|Ibanez|Fender|Gibson/i, electricGuitar],
+  [/民谣|原声吉他|单板|Martin|Taylor|LL16/i, acousticGuitar],
+  [/Nord|舞台电钢|Stage/i, stagePianoRed],
+  [/Moog|Subsequent|Grandmother|波表/i, moogMonosynth],
+  [/电钢琴|钢琴|数码钢琴|CP88|FP-|P-225|RD-88|ES920|PX-S|88键/i, digitalPiano],
+  [/合成器|Minilogue|Sequential|Prophet|MiniFreak|Prologue|模拟/i, analogSynth],
+  [/MIDI|编曲键盘|Launchkey|KeyLab|Arturia|OP-1|控制器/i, midiController],
+  [/监听音箱|HS8|8030|A7V|Genelec|ADAM/i, studioMonitorsPair],
+  [/电子管|吉他音箱|Twin Reverb|DSL40|AC15|Marshall|VOX/i, tubeGuitarAmp],
+  [/综合效果器|Quad Cortex|Helix|HX Stomp|GX-100|效果器板|Pedaltrain/i, multiEffectsBoard],
+  [/话筒|麦克风|Neumann|U 87|SM7|C414|Shure SM|电容/i, condenserMicStudio],
+  [/入耳|耳返|SE846|IE 400|IEM/i, wirelessIemMonitors],
+  [/耳机|耳罩|HD 600|HD 660|DT 1990|Sennheiser|Beyerdynamic|ATH-/i, studioHeadphones],
+  [/声卡|音频接口|Scarlett|Focusrite|Apollo|Universal Audio|RME|SSL/i, audioInterface],
+  [/效果器|混响|延迟|过载|BigSky|Strymon|Boss|Cioks|单块|调音表/i, guitarPedal],
+  [/大提琴|Cello|VC200|VC405|SVC-/i, celloOutfit],
+  [/萨克斯|长笛|小号|管乐|Selmer|Yanagisawa|YAS-|YTS-|YFL-/i, altoSaxophoneBrass],
+  [/小提琴|中提琴|提琴|松香|VL305|V5SC|V7SG|Dominant|弦乐/i, violinOutfit],
+  [/原声爵士鼓|爵士鼓|原声鼓|铜镲|镲片|Ludwig|Pearl|TAMA|Zildjian|军鼓/i, acousticDrumKit],
+  [/电鼓|鼓棒|电子鼓|TD-|DTX|卡洪|打击/i, electronicDrums],
+  [/硬箱|琴箱|琴包|琴架|支架|Gator|MONO|Hercules/i, guitarHardcaseStand],
+  [/琴弦|变调夹|调音器|背带|护理油|调湿|配件|Elixir|Addario|Shubb|Boveda|Mogami/i, instrumentAccessories],
 ];
 
 export function resolveStudioPhoto(name: string): string {
@@ -117,7 +165,7 @@ export function Art({
         if (src && failed !== src) setFailed(src);
       }}
       className={cx(
-        "product-art aspect-square shrink-0 bg-[#f5f5f5] object-cover",
+        "product-art aspect-square shrink-0 bg-[#f4f1eb] object-cover",
         !/\b(size-|w-)/.test(className ?? "") && "w-full",
         rounded,
         className,

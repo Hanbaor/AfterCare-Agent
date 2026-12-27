@@ -76,6 +76,25 @@ export function Account({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [addrDetail, setAddrDetail] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePwd, setDeletePwd] = useState("");
+  const [deleteMsg, setDeleteMsg] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  async function deleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (!deletePwd.trim()) return;
+    setDeleteBusy(true);
+    setDeleteMsg("");
+    try {
+      await api("/api/v1/account", { method: "DELETE", body: { password: deletePwd } });
+      location.href = "/";
+    } catch (err: unknown) {
+      setDeleteMsg(err instanceof Error ? err.message : "注销失败，请检查密码");
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
 
   async function loadAll() {
     if (!me || me.role !== "customer") return;
@@ -353,6 +372,38 @@ export function Account({
               </div>
 
               <RecentlyViewed />
+
+              <section className={cx(cardClass, "p-5")}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink">账号安全与注销</h2>
+                    <p className="mt-0.5 text-xs text-ink-muted">注销后账号将永久停用并清除登录会话。</p>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => { setDeleteOpen((v) => !v); setDeleteMsg(""); }}>
+                    {deleteOpen ? "取消" : "注销账号"}
+                  </Button>
+                </div>
+                {deleteOpen && (
+                  <form onSubmit={(e) => void deleteAccount(e)} className="mt-3 flex flex-wrap items-end gap-2 border-t border-hairline-soft pt-3">
+                    <div className="min-w-[200px] flex-1">
+                      <Field label="输入当前登录密码确认注销">
+                        <input
+                          type="password"
+                          className={inputClass}
+                          value={deletePwd}
+                          onChange={(e) => setDeletePwd(e.target.value)}
+                          placeholder="请输入登录密码"
+                          required
+                        />
+                      </Field>
+                    </div>
+                    <Button size="sm" variant="danger" type="submit" disabled={deleteBusy}>
+                      {deleteBusy ? "处理中…" : "确认注销"}
+                    </Button>
+                    {deleteMsg && <p className="w-full text-xs text-danger">{deleteMsg}</p>}
+                  </form>
+                )}
+              </section>
             </>
           )}
 
