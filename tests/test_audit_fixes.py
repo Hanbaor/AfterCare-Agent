@@ -591,3 +591,14 @@ def test_mobile_auth_protects_demo_accounts():
             user={"owner": "demo1", "role": "customer", "shop": "mall"},
         )
     assert exc.value.status_code == 403
+
+
+def test_product_image_content_etag():
+    from aftercare import product_images
+
+    e1 = product_images.content_etag("a" * 64, False)
+    e2 = product_images.content_etag("b" * 64, False)
+    e1_thumb = product_images.content_etag("a" * 64, True)
+    assert e1 != e2
+    assert e1 != e1_thumb
+    assert e1.startswith('"') and e1.endswith('"')

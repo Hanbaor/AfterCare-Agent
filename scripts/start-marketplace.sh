@@ -48,6 +48,9 @@ if not accounts and not catalog:
 elif not accounts or not catalog:
     raise SystemExit("两处数据库的初始化状态不一致，请先核对数据卷和备份。")
 PY
+if [[ "${EXPAND_CATALOG:-0}" == "1" ]]; then
+  uv run --locked python scripts/expand_catalog_v2.py
+fi
 curl --fail --silent --show-error --max-time 20 http://127.0.0.1:8780/api/catalog/browse \
   | uv run --locked python -c 'import json, sys; print("在售商品", json.load(sys.stdin)["total"])'
 printf 'CC Shop %s\n' "${PUBLIC_ORIGIN:-http://localhost:8780}"

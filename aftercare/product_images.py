@@ -136,20 +136,34 @@ def save_image(store, product_id, actor, picture):
         return private_gallery(connection, store, product_id)
 
 
+def content_etag(sha256: str, thumbnail: bool) -> str:
+    return f'"{sha256[:24]}{"-thumb" if thumbnail else ""}"'
+
+
 def image_response(product_id, ref, thumbnail, request, store=None):
-    etag = f'"{ref}{"-thumb" if thumbnail else ""}"'
-    revalidated = store is None and request.headers.get("if-none-match") == etag
+    inm = request.headers.get("if-none-match", "") if store is None else ""
     with db() as connection:
-        row = connection.execute(
-            """SELECT CASE WHEN %s THEN NULL::bytea WHEN %s THEN i.thumbnail
-                           ELSE i.full_image END AS content
+        meta = connection.execute(
+            """SELECT i.sha256
                FROM product_image i JOIN merchant_store s ON s.id=i.store_id
                JOIN account a ON a.name=s.owner
                WHERE i.product_id=%s AND i.id=%s AND (%s::uuid IS NULL OR i.store_id=%s)
                  AND s.status='APPROVED' AND s.shop='mall' AND a.active""",
-            (revalidated, thumbnail, product_id, ref, store, store),
+            (product_id, ref, store, store),
         ).fetchone()
-    if not row:
+        if not meta:
+            raise HTTPException(404, "商品图片不存在")
+        etag = content_etag(meta["sha256"], thumbnail)
+        revalidated = store is None and inm == etag
+        content = None
+        if not revalidated:
+            row = connection.execute(
+                """SELECT CASE WHEN %s THEN i.thumbnail ELSE i.full_image END AS content
+                   FROM product_image i WHERE i.id=%s""",
+                (thumbnail, ref),
+            ).fetchone()
+            content = row["content"] if row else None
+    if not revalidated and content is None:
         raise HTTPException(404, "商品图片不存在")
     headers = {"X-Content-Type-Options": "nosniff",
                "Content-Security-Policy": "default-src 'none'; sandbox"}
@@ -157,7 +171,7 @@ def image_response(product_id, ref, thumbnail, request, store=None):
         headers.update({"ETag": etag, "Cache-Control": "public, no-cache"})
     if revalidated:
         return Response(status_code=304, headers=headers)
-    return Response(row["content"], media_type="image/webp", headers=headers)
+    return Response(content, media_type="image/webp", headers=headers)
 
 
 @router.get("/{product_id}/images")

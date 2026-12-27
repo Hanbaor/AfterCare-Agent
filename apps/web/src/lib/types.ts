@@ -8,6 +8,7 @@ export type Me = {
   bound: string[];
   model_ready: boolean;
 };
+export type ApiOptions = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown };
 export type Api = (path: string, body?: unknown) => Promise<any>;
 export type Enquiry = {
   name: string;

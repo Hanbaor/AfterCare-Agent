@@ -157,15 +157,46 @@ export function SiteHeader({
   );
 }
 
-export function BottomNav({ path, count }: { path: string; count: number }) {
+export function BottomNav({
+  path,
+  count,
+  onContact,
+}: {
+  path: string;
+  count: number;
+  onContact?: () => void;
+}) {
   return (
     <nav
-      className="bottom-nav fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-4 border-t border-hairline-soft bg-surface md:hidden"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-5 border-t border-hairline-soft bg-surface/95 backdrop-blur md:hidden"
       aria-label="手机主导航"
     >
       {[
         ["/", "首页", "home"],
         ["/categories", "分类", "category"],
+      ].map(([href, label, icon]) => (
+        <a
+          key={href}
+          href={href}
+          aria-current={path === href ? "page" : undefined}
+          className="flex flex-col items-center justify-center gap-0.5 text-[11px] text-ink-muted aria-[current=page]:font-medium aria-[current=page]:text-ink"
+        >
+          <Icon name={icon} />
+          {label}
+        </a>
+      ))}
+      <button
+        type="button"
+        onClick={onContact}
+        className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink"
+        aria-label="乐器客服"
+      >
+        <span className="grid size-6 place-items-center rounded-full bg-ink text-white">
+          <AgentMark />
+        </span>
+        客服
+      </button>
+      {[
         ["/bag", "购物袋", "cart"],
         ["/account", "我的", "user"],
       ].map(([href, label, icon]) => (
@@ -201,13 +232,13 @@ export function FloatingHelp({
     <button
       onClick={onClick}
       className={cx(
-        "floating-help fixed right-3 bottom-20 z-30 h-11 w-11 items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold text-white shadow-overlay ring-1 ring-white/15 md:right-6 md:bottom-6 md:w-auto md:pr-4 md:pl-2",
-        hiddenOnSmall ? "hidden lg:flex" : "flex",
+        "floating-help fixed right-6 bottom-6 z-30 h-11 items-center justify-center gap-2 rounded-full bg-ink pr-4 pl-2 text-xs font-semibold text-white shadow-overlay ring-1 ring-white/15 transition-transform hover:scale-[1.03]",
+        hiddenOnSmall ? "hidden lg:flex" : "hidden md:flex",
       )}
       aria-label="乐器客服"
     >
       <AgentMark />
-      <span className="hidden md:inline">乐器客服</span>
+      <span>乐器客服</span>
     </button>
   );
 }

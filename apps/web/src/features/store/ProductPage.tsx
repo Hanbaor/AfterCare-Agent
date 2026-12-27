@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Basket } from "./Bag";
 import { QuantityStepper } from "./QuantityStepper";
+import { authFetch } from "../../lib/nativeAuth";
 import { money, type Api, type Contact, type Enquiry, type Me } from "../../lib/types";
 import { Art, captions, range } from "../../ui/Art";
 import { toast } from "../../ui/Toast";
@@ -17,7 +18,7 @@ function ProductGallery({ product }: { product: Product }) {
   const photos = product.images?.length
     ? product.images.map((image, index) => ({
         ...image,
-        label: index ? `细节实拍 ${index + 1}` : "商品主图",
+        label: index === 0 ? "商品主图" : index === 1 ? "工艺细节" : `角度实拍 ${index + 1}`,
         ratio: Math.max(1, Math.min(2, image.width / image.height)),
       }))
     : [
@@ -34,7 +35,7 @@ function ProductGallery({ product }: { product: Product }) {
     <div className="gallery md:sticky md:top-24">
       <div
         key={current.id}
-        className="gallery-main group relative overflow-hidden rounded-xl border border-hairline-soft bg-[#f5f3ee]"
+        className="gallery-main group relative overflow-hidden rounded-2xl bg-[#f4f1eb]"
         style={ratio ? { aspectRatio: ratio } : undefined}
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
@@ -60,7 +61,7 @@ function ProductGallery({ product }: { product: Product }) {
           )}
         />
         {photos.length > 1 && (
-          <span className="tabular absolute right-3 bottom-3 rounded-xs bg-scrim px-2 py-0.5 text-xs text-white">
+          <span className="tabular absolute right-3.5 bottom-3.5 rounded-full bg-ink/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
             {selected + 1} / {photos.length}
           </span>
         )}
@@ -74,7 +75,7 @@ function ProductGallery({ product }: { product: Product }) {
               aria-pressed={current.id === image.id}
               aria-label={image.label}
               onClick={() => select(index)}
-              className="size-14 shrink-0 overflow-hidden rounded-md border-2 border-transparent transition-colors aria-pressed:border-ink md:size-16"
+              className="size-16 shrink-0 overflow-hidden rounded-xl bg-[#f4f1eb] ring-2 ring-transparent transition-all hover:opacity-90 aria-pressed:ring-ink md:size-20"
             >
               <Art name={product.name} src={image.thumbnail_url} className="rounded-none" />
             </button>
@@ -139,7 +140,7 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
 
   async function load() {
     try {
-      const res = await fetch(`/api/catalog/${productId}/reviews`, { credentials: "same-origin" });
+      const res = await authFetch(`/api/catalog/${productId}/reviews`, { credentials: "same-origin" });
       if (!res.ok) return;
       const body: ReviewBundle = await res.json();
       setData(body);
@@ -160,9 +161,9 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
     setBusy(true);
     setFeedback("");
     try {
-      const meRes = await fetch("/api/me", { credentials: "same-origin" });
+      const meRes = await authFetch("/api/me", { credentials: "same-origin" });
       const me = meRes.ok ? await meRes.json() : null;
-      const res = await fetch(`/api/catalog/${productId}/reviews`, {
+      const res = await authFetch(`/api/catalog/${productId}/reviews`, {
         method: "POST",
         credentials: "same-origin",
         headers: {
@@ -192,9 +193,9 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
     setBusy(true);
     setFeedback("");
     try {
-      const meRes = await fetch("/api/me", { credentials: "same-origin" });
+      const meRes = await authFetch("/api/me", { credentials: "same-origin" });
       const me = meRes.ok ? await meRes.json() : null;
-      const res = await fetch(`/api/catalog/${productId}/reviews/mine`, {
+      const res = await authFetch(`/api/catalog/${productId}/reviews/mine`, {
         method: "DELETE",
         credentials: "same-origin",
         headers: me?.csrf ? { "X-CSRF": me.csrf } : {},
@@ -343,7 +344,7 @@ export function ProductPage({
       setSavedFav(false);
       return;
     }
-    fetch("/api/account/favorites", { credentials: "same-origin" })
+    authFetch("/api/account/favorites", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && Array.isArray(d.product_ids)) setSavedFav(d.product_ids.includes(id));

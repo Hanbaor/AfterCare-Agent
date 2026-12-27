@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Basket } from "../features/store/Bag";
 import { Store } from "../features/store/Store";
+import { authFetch, isNativeShell, nativeLogin, nativeLogout } from "../lib/nativeAuth";
 import type { Api, Enquiry, Me } from "../lib/types";
 import { Button, LinkButton, textLink } from "../ui/Button";
 import { cardClass } from "../ui/Card";
@@ -116,15 +117,37 @@ export function App() {
     const generation = epoch.current;
     if (me?.context_tag !== meRef.current?.context_tag)
       throw new Error("会话已切换");
-    const payload = body instanceof Blob ? body : JSON.stringify(body);
-    const r = await fetch("/api/" + path, {
-      method: body === undefined ? "GET" : "POST",
+    const isReqObj =
+      body !== null &&
+      typeof body === "object" &&
+      !(body instanceof Blob) &&
+      "method" in (body as Record<string, unknown>) &&
+      typeof (body as Record<string, unknown>).method === "string" &&
+      ["GET", "POST", "PUT", "PATCH", "DELETE"].includes((body as Record<string, string>).method);
+    const method = isReqObj
+      ? (body as { method: string }).method
+      : body === undefined
+        ? "GET"
+        : "POST";
+    const rawBody = isReqObj ? (body as { body?: unknown }).body : body;
+    const payload =
+      rawBody === undefined
+        ? undefined
+        : rawBody instanceof Blob
+          ? rawBody
+          : JSON.stringify(rawBody);
+    const urlPath = path.startsWith("/api/") ? path : "/api/" + path;
+    const r = await authFetch(urlPath, {
+      method,
       headers: {
-        "Content-Type": payload instanceof Blob ? payload.type || "application/octet-stream" : "application/json",
-        "X-CSRF": me?.csrf ?? "",
+        "Content-Type":
+          payload instanceof Blob
+            ? payload.type || "application/octet-stream"
+            : "application/json",
+        ...(isNativeShell() ? {} : { "X-CSRF": me?.csrf ?? "" }),
         ...(me ? { "X-AfterCare-Context": me.context_tag } : {}),
       },
-      ...(body === undefined ? {} : { body: payload }),
+      ...(payload === undefined ? {} : { body: payload }),
     });
     const d = await r.json();
     if (generation !== epoch.current) throw new Error("会话已切换");
@@ -179,7 +202,7 @@ export function App() {
     }
     const generation = epoch.current;
     try {
-      const response = await fetch("/api/me", { cache: "no-store" });
+      const response = await authFetch("/api/me", { cache: "no-store" });
       if (!response.ok && response.status !== 401)
         throw new Error("暂时无法核对登录状态，请刷新重试");
       const next: Me | null = response.ok ? await response.json() : null;
@@ -230,7 +253,7 @@ export function App() {
   };
   const logout = async () => {
     try {
-      await api("logout", {});
+      if (isNativeShell()) { await nativeLogout(); } else { await api("logout", {}); }
       notifyAuthChange();
       epoch.current++;
       S(null);
@@ -254,7 +277,14 @@ export function App() {
     authChanging.current = true;
     err("");
     try {
-      await api(register ? "shopping/register" : "login", values);
+      if (isNativeShell() && !register) {
+        await nativeLogin(String(values.name || ""), String(values.password || ""), String(values.shop || "mall"));
+      } else {
+        await api(register ? "shopping/register" : "login", values);
+        if (isNativeShell() && register) {
+          await nativeLogin(String(values.name || ""), String(values.password || ""), "mall");
+        }
+      }
       const next = await api("me");
       epoch.current++;
       setMe(next);
@@ -472,7 +502,7 @@ export function App() {
         !productId &&
         !confirmId &&
         !support &&
-        path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} />}
+        path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} onContact={() => contact()} />}
       {!loading && !protectedPage && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <SiteFooter />}
       {!loading && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <CompareTray />}
       <Toaster />

@@ -9,8 +9,8 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "CC Shop · 器乐与音频商城",
-        "url": "https://aftercare.ccatelier.top",
         "width": 1280,
         "height": 840,
         "minWidth": 960,
@@ -26,7 +26,8 @@
     "active": true,
     "targets": "all",
     "icon": [
-      "../../web/public/icons/icon-512.png"
+      "icons/icon.png",
+      "icons/icon.ico"
     ]
   }
 }
