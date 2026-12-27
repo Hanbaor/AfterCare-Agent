@@ -42,6 +42,8 @@ def run(owner, operation, payload):
         return set_order_fulfillment(payload["member"], payload["id"], payload)
     if operation == "confirm_receipt":
         return confirm_receipt(payload["member"], payload["id"])
+    if operation == "buyer_pending_returns":
+        return buyer_pending_returns(payload["member"])
     if operation == "buyer_purchased_product":
         return buyer_purchased_product(payload["member"], payload["product_id"])
     with db() as connection:
@@ -802,6 +804,19 @@ def buyer_purchased_product(member, product_id):
     if not row:
         return {"purchased": False, "variant_label": ""}
     return {"purchased": True, "variant_label": variant_label(row["product_attr"], row["product_sku_code"])}
+
+
+
+
+def buyer_pending_returns(member):
+    with connect() as mall, mall.cursor() as cursor:
+        cursor.execute(
+            """SELECT COUNT(*) FROM oms_order_return_apply a
+               JOIN oms_order o ON o.id=a.order_id
+               WHERE o.member_id=%s AND o.delete_status=0 AND a.status IN (0, 1)""",
+            (int(member),),
+        )
+        return {"count": int(cursor.fetchone()[0] or 0)}
 
 
 if __name__ == "__main__":

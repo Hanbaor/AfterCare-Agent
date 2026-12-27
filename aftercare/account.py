@@ -118,17 +118,9 @@ def _build_summary(owner: str):
         )
     if bind:
         try:
-            from .dataset import connect as mall_connect
-
-            with mall_connect() as mall, mall.cursor() as cur:
-                cur.execute(
-                    """SELECT COUNT(*) FROM oms_order_return_apply a
-                       JOIN oms_order o ON o.id=a.order_id
-                       WHERE o.member_id=%s AND o.delete_status=0 AND a.status IN (0, 1)""",
-                    (int(bind["member"]),),
-                )
-                returns_pending = max(returns_pending, int(cur.fetchone()[0] or 0))
-        except (OSError, ValueError, TypeError) as exc:
+            res = merchant_backend("buyer", "buyer_pending_returns", {"member": int(bind["member"])})
+            returns_pending = max(returns_pending, int(res.get("count") or 0))
+        except (HTTPException, OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
             logger.warning("account summary returns count failed: %s", exc)
 
     fav_pids = [int(r["target_id"]) for r in fav_rows if r["target_type"] == "product" and str(r["target_id"]).isdecimal()]
