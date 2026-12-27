@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { authFetch } from "../../lib/nativeAuth";
 import { dateText, money, type Api, type Me, type Row } from "../../lib/types";
 import { Art } from "../../ui/Art";
 import { Button, LinkButton } from "../../ui/Button";
@@ -155,7 +156,7 @@ export function Account({
   }
 
   async function deleteReview(productId: number) {
-    const res = await fetch(`/api/catalog/${productId}/reviews/mine`, {
+    const res = await authFetch(`/api/catalog/${productId}/reviews/mine`, {
       method: "DELETE",
       credentials: "same-origin",
       headers: me?.csrf ? { "X-CSRF": me.csrf } : {},
@@ -206,8 +207,8 @@ export function Account({
             </div>
           </div>
 
-          <nav className="cc-account-nav" aria-label="个人中心导航">
-            <button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => setTab("overview")}>
+          <nav className="cc-account-nav scroll-hidden" aria-label="个人中心导航">
+            <button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => { setTab("overview"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
               <span>个人总览</span>
             </button>
             <a href="/orders">
@@ -216,15 +217,15 @@ export function Account({
                 <em className="cc-nav-badge">{summary?.orders.in_progress}</em>
               )}
             </a>
-            <button type="button" aria-current={tab === "favorites" ? "page" : undefined} onClick={() => setTab("favorites")}>
+            <button type="button" aria-current={tab === "favorites" ? "page" : undefined} onClick={() => { setTab("favorites"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
               <span>我的收藏</span>
               {favTotal > 0 && <em className="cc-nav-count">{favTotal}</em>}
             </button>
-            <button type="button" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => setTab("reviews")}>
+            <button type="button" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => { setTab("reviews"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
               <span>我的评价</span>
               {(summary?.reviews_count || 0) > 0 && <em className="cc-nav-count">{summary?.reviews_count}</em>}
             </button>
-            <button type="button" aria-current={tab === "addresses" ? "page" : undefined} onClick={() => setTab("addresses")}>
+            <button type="button" aria-current={tab === "addresses" ? "page" : undefined} onClick={() => { setTab("addresses"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
               <span>收货地址</span>
               {addresses.length > 0 && <em className="cc-nav-count">{addresses.length}</em>}
             </button>
@@ -250,25 +251,25 @@ export function Account({
             <>
               {/* 5-Stat Overview Grid */}
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <a href="/orders" className="cc-acct-stat">
+                  <strong className="tabular">{summary ? summary.orders.total : "…"}</strong>
+                  <span>全部订单</span>
+                </a>
                 <a href="/orders?status=pickup" className="cc-acct-stat">
-                  <strong className="tabular">{summary?.orders.in_progress ?? "—"}</strong>
+                  <strong className="tabular">{summary ? summary.orders.in_progress : "…"}</strong>
                   <span>待收货 / 自提</span>
                 </a>
                 <a href="/orders?status=completed" className="cc-acct-stat">
-                  <strong className="tabular">{summary?.orders.completed ?? "—"}</strong>
-                  <span>已完成订单</span>
+                  <strong className="tabular">{summary ? summary.orders.completed : "…"}</strong>
+                  <span>已完成</span>
                 </a>
                 <a href="/returns" className="cc-acct-stat">
-                  <strong className="tabular">{summary?.returns_pending ?? "—"}</strong>
+                  <strong className="tabular">{summary ? summary.returns_pending : "…"}</strong>
                   <span>处理中售后</span>
                 </a>
-                <button type="button" className="cc-acct-stat" onClick={() => setTab("favorites")}>
-                  <strong className="tabular">{favTotal}</strong>
+                <button type="button" className="cc-acct-stat col-span-2 sm:col-span-1" onClick={() => { setTab("favorites"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                  <strong className="tabular">{summary ? favTotal : "…"}</strong>
                   <span>收藏与关注</span>
-                </button>
-                <button type="button" className="cc-acct-stat col-span-2 sm:col-span-1" onClick={() => setTab("reviews")}>
-                  <strong className="tabular">{summary?.reviews_count ?? "—"}</strong>
-                  <span>已发评价</span>
                 </button>
               </section>
 
@@ -280,7 +281,7 @@ export function Account({
                     全部订单 ({summary?.orders.total ?? 0}) ›
                   </a>
                 </div>
-                {summary?.orders.recent && summary.orders.recent.length > 0 ? (
+                {!summary ? (<div className="px-5 py-8 text-center text-xs text-ink-muted">正在加载订单…</div>) : summary.orders.recent.length > 0 ? (
                   <div className="divide-y divide-hairline-soft">
                     {summary.orders.recent.map((o) => {
                       const first = (o.items || [])[0];
@@ -327,7 +328,7 @@ export function Account({
                 <section className={cx(cardClass, "space-y-3 p-5")}>
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-ink">默认收货地址</h2>
-                    <button type="button" onClick={() => setTab("addresses")} className="text-xs text-ink-muted hover:text-ink">
+                    <button type="button" onClick={() => { setTab("addresses"); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="text-xs text-ink-muted hover:text-ink">
                       管理地址 ›
                     </button>
                   </div>
@@ -348,7 +349,7 @@ export function Account({
                 <section className={cx(cardClass, "space-y-3 p-5")}>
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-ink">关注的琴行</h2>
-                    <button type="button" onClick={() => setTab("favorites")} className="text-xs text-ink-muted hover:text-ink">
+                    <button type="button" onClick={() => { setTab("favorites"); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="text-xs text-ink-muted hover:text-ink">
                       查看全部 ›
                     </button>
                   </div>

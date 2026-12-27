@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useRef, useState } from "react";
 import { VisionInspectCard, type VisionReport } from "./VisionInspectCard";
 import { type Api, type Row } from "../../lib/types";
@@ -64,7 +65,7 @@ export function Attachments({
           );
         if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
           throw Error("请选择 JPG、PNG 或 WebP 图片。");
-        const response = await fetch(
+        const response = await authFetch(
           "/api/tickets/" + ticket + "/attachments",
           {
             method: "POST",

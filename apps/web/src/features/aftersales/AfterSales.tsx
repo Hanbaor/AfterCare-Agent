@@ -26,11 +26,9 @@ export function AfterSales({
     <>
       <SalesList api={api} />
       {me.shop === "mall" && (
-        <div className="page-container pb-16">
-          <div className="mx-auto max-w-4xl">
-            <QuickVisionInspect api={api} />
-          </div>
-        </div>
+        <section className="page-container pb-24">
+          <QuickVisionInspect api={api} />
+        </section>
       )}
     </>
   );

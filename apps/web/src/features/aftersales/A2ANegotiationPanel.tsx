@@ -58,18 +58,22 @@ const STATE_LABEL: Record<string, { text: string; tone: "neutral" | "warning" | 
   MERCHANT_CONFIRMED: { text: "商家已确认执行", tone: "success" },
 };
 
-export function A2ATranscript({ neg }: { neg: A2ANegotiation }) {
+export function A2ATranscript({ neg, hideStoreName = false }: { neg: A2ANegotiation; hideStoreName?: boolean }) {
   const st = STATE_LABEL[neg.state] || STATE_LABEL.COUNTERED;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline-soft bg-canvas px-3 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <StatusTag tone={st.tone}>{st.text}</StatusTag>
-          <span className="font-mono text-[11px] text-ink-muted">
-            {neg.mandate.protocol} · {neg.mandate.verified ? "HMAC 验签通过" : "验签异常"} ({neg.mandate.signature_prefix}…)
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
+            {neg.mandate.verified ? "✓ 授权凭证已核验" : "凭证待核验"}
           </span>
+          <details className="text-[11px] text-ink-subtle">
+            <summary className="cursor-pointer select-none hover:text-ink-muted">协议详情</summary>
+            <span className="ml-1 font-mono">{neg.mandate.protocol} · {neg.mandate.signature_prefix}…</span>
+          </details>
         </div>
-        <span className="text-ink-muted">{neg.store_name}</span>
+        {!hideStoreName && <span className="text-ink-muted">{neg.store_name}</span>}
       </div>
 
       <div className="space-y-2.5">
@@ -88,8 +92,8 @@ export function A2ATranscript({ neg }: { neg: A2ANegotiation }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <strong className="font-semibold text-ink">{m.sender_name}</strong>
-                  <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-                    {m.protocol} · R{m.round}
+                  <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] text-ink-muted">
+                    第 {m.round} 轮
                   </span>
                   <span className="rounded bg-canvas px-1.5 py-0.5 text-[11px] font-medium text-ink">
                     {m.offer_label}

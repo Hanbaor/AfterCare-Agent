@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState } from "react";
 import { money } from "../../lib/types";
 import { Art } from "../../ui/Art";
@@ -66,7 +67,7 @@ export function CompareTray() {
     setLoading(true);
     Promise.all(
       ids.map((id) =>
-        fetch(`/api/catalog/${id}`)
+        authFetch(`/api/catalog/${id}`)
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
       ),

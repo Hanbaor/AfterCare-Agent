@@ -31,6 +31,7 @@ type TicketDetail = {
 const statusMap: Record<string, { label: string; tone: "warning" | "neutral" | "success" }> = {
   OPEN: { label: "待回复", tone: "warning" },
   IN_PROGRESS: { label: "跟进中", tone: "neutral" },
+  IN_REVIEW: { label: "跟进中", tone: "neutral" },
   RESOLVED: { label: "已解决", tone: "success" },
 };
 

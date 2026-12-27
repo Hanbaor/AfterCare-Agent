@@ -429,9 +429,13 @@ def store_overview_stats(ownership):
         cursor.execute(
             """SELECT COUNT(DISTINCT a.id) AS pending_returns
                FROM oms_order_return_apply a
-               JOIN pms_product p ON a.product_id=p.id
+               JOIN ai_return_item_link link ON link.application_id=a.id
+               JOIN oms_order_item i ON i.id=link.order_item_id AND i.order_id=a.order_id
+                   AND i.product_id=a.product_id
+               JOIN oms_order o ON o.id=i.order_id
+               JOIN pms_product p ON p.id=i.product_id
                LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
-               WHERE a.status IN (0, 1) AND p.brand_id=%s
+               WHERE o.delete_status=0 AND a.status IN (0, 1) AND p.brand_id=%s
                  AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))""",
             (brand_id, store_id, legacy),
         )

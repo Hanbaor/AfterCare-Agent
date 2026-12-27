@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useRef, useState } from "react";
 import { inputClass } from "../../ui/Field";
 
@@ -34,7 +35,7 @@ export function AddressSuggestInput({
     }
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
-      fetch("/api/shipping/amap/suggest?" + new URLSearchParams({ q }), { signal: ctrl.signal })
+      authFetch("/api/shipping/amap/suggest?" + new URLSearchParams({ q }), { signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : { items: [] }))
         .then((d) => setTips(d.items || []))
         .catch(() => {});

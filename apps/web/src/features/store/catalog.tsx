@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState } from "react";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
@@ -48,7 +49,7 @@ export function useCatalog<T>(path: string) {
     const abort = new AbortController();
     setError("");
     setData(undefined);
-    fetch("/api/catalog" + path, { signal: abort.signal })
+    authFetch("/api/catalog" + path, { signal: abort.signal })
       .then(async (r) => {
         if (!r.ok) throw Error((await r.json()).detail);
         return r.json();

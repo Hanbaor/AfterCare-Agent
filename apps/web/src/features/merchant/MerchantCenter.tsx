@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState, type FormEvent } from "react";
 import { dateText, type Api, type Me } from "../../lib/types";
 import { Button } from "../../ui/Button";
@@ -97,7 +98,7 @@ function Registration({ login }: { login: () => void }) {
     setPending(true);
     setError("");
     try {
-      const response = await fetch("/api/merchant/register", {
+      const response = await authFetch("/api/merchant/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -196,16 +197,7 @@ function Workspace({ api }: { api: Api }) {
         <span>CC Shop 商家中心</span>
         <b>{shop.name}</b>
         <small>{stateLabels[shop.status]}</small>
-        {canOperateMall && (
-          <a
-            href={"/shops/" + shop.id}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 inline-flex items-center justify-center rounded-md border border-hairline bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface-2"
-          >
-            预览我的公开店铺 ↗
-          </a>
-        )}
+        
         <nav aria-label="商家中心分区">
           <button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => setTab("overview")}>经营概览</button>
           {canOperateMall && <button type="button" aria-current={tab === "copilot" ? "page" : undefined} onClick={() => setTab("copilot")}>经营 AI 助手</button>}

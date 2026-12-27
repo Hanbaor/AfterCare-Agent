@@ -1,3 +1,4 @@
+import { authFetch } from "../lib/nativeAuth";
 import { useEffect, useRef, useState } from "react";
 import { money } from "../lib/types";
 import { Art } from "../ui/Art";
@@ -28,7 +29,7 @@ export function SearchBox() {
     const abort = new AbortController();
     setBusy(true);
     const timer = window.setTimeout(() => {
-      fetch(
+      authFetch(
         "/api/catalog/browse?" +
           new URLSearchParams({ keyword, category: "全部", sort: "featured", page: "1" }),
         { signal: abort.signal },

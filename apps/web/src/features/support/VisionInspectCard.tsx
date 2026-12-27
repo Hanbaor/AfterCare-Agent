@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useRef, useState } from "react";
 import { type Api } from "../../lib/types";
 import { Button } from "../../ui/Button";
@@ -92,7 +93,7 @@ export function QuickVisionInspect({ api }: { api: Api }) {
       const qs = new URLSearchParams();
       if (productName.trim()) qs.set("product_name", productName.trim());
       if (issue.trim()) qs.set("issue", issue.trim());
-      const resp = await fetch("/api/vision/quick-inspect?" + qs.toString(), {
+      const resp = await authFetch("/api/vision/quick-inspect?" + qs.toString(), {
         method: "POST",
         credentials: "same-origin",
         headers: {

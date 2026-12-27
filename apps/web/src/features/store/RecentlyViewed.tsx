@@ -30,7 +30,7 @@ export function RecentlyViewed({ exclude }: { exclude?: number }) {
   return (
     <section>
       <h2 className="mb-3 text-card">最近看过</h2>
-      <div className="scroll-hidden -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <div className="scroll-hidden -mx-4 flex gap-3 overflow-x-auto scroll-hidden max-w-full px-4 md:mx-0 md:px-0">
         {items.map((item) => (
           <a
             key={item.id}

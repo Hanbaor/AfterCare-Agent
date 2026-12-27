@@ -165,7 +165,7 @@ function OrderList({ api, contact, shop }: OrdersProps) {
                 <div className="purchase-description min-w-0 flex-1">
                   <b className="block font-medium">{line.title}</b>
                   <small className="mt-0.5 block text-sm text-ink-muted">
-                    规格 {line.variant_label || line.sku}
+                    规格 {line.variant_label || (String(line.sku || "").startsWith("AC-SKU-") ? "标准规格" : line.sku)}
                   </small>
                   <span className="tabular block text-sm text-ink-muted">数量 {line.quantity}</span>
                 </div>
@@ -173,14 +173,16 @@ function OrderList({ api, contact, shop }: OrdersProps) {
                   {typeof line.amount_cents === "number" && (
                     <b className="tabular mr-auto font-semibold sm:mr-3">{money(line.amount_cents)}</b>
                   )}
-                  <LinkButton
-                    size="sm"
-                    variant="secondary"
-                    className="care-outline"
-                    href={"/returns?apply=" + encodeURIComponent(line.order_item_ref)}
-                  >
-                    申请售后
-                  </LinkButton>
+                  {!["待付款", "待发货", "备货中", "已关闭", "已取消", "无效"].includes(o.status) && (
+                    <LinkButton
+                      size="sm"
+                      variant="secondary"
+                      className="care-outline"
+                      href={"/returns?apply=" + encodeURIComponent(line.order_item_ref)}
+                    >
+                      申请售后
+                    </LinkButton>
+                  )}
                   <Button
                     size="sm"
                     variant="secondary"

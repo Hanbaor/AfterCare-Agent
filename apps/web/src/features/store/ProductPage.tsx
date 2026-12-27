@@ -87,6 +87,47 @@ function ProductGallery({ product }: { product: Product }) {
 }
 
 
+
+function ToneSamplePlayer({ label, src }: { label: string; src: string }) {
+  const [playing, setPlaying] = useState(false);
+  const [el] = useState(() => (typeof Audio !== "undefined" ? new Audio(src) : null));
+  useEffect(() => {
+    if (!el) return;
+    el.src = src;
+    const onEnd = () => setPlaying(false);
+    el.addEventListener("ended", onEnd);
+    return () => {
+      el.pause();
+      el.removeEventListener("ended", onEnd);
+    };
+  }, [el, src]);
+  function toggle() {
+    if (!el) return;
+    if (playing) {
+      el.pause();
+      setPlaying(false);
+    } else {
+      el.currentTime = 0;
+      void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    }
+  }
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-[#ece9e2] bg-[#faf9f6] px-4 py-2.5">
+      <div className="min-w-0">
+        <span className="block text-xs font-semibold text-ink">{label}</span>
+        <span className="block text-[11px] text-ink-muted">录音室参考音色片段</span>
+      </div>
+      <button
+        type="button"
+        onClick={toggle}
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+      >
+        <span>{playing ? "■ 停止" : "▶ 试听"}</span>
+      </button>
+    </div>
+  );
+}
+
 function resolveToneSample(name: string, category: string): { label: string; src: string } | null {
   if (/琴包|吉他架|支架|背带|调湿|护理油|松香|耳罩|防喷罩|变调夹|调音器|调音表|音频线|连接线/.test(name)) {
     return null;
@@ -224,9 +265,9 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
             <span className="tabular text-sm text-ink-2">
               <b className="text-ink">★ {data.average_rating?.toFixed(1)}</b> · {data.review_count} 条评价
             </span>
-          ) : (
+          ) : data ? (
             <span className="text-sm text-ink-muted">暂无评价</span>
-          )}
+          ) : null}
         </div>
         {data && !data.can_review && (
           <span className="text-xs text-ink-muted">登录后可评价</span>
@@ -411,7 +452,7 @@ export function ProductPage({
         quantity: prior + qty,
       });
       window.dispatchEvent(new Event("bag-change"));
-      toast("已加入购物车", { href: "/bag", action: "查看购物车" });
+      toast("已加入购物袋", { href: "/bag", action: "查看购物袋" });
     } catch (e) {
       N((e as Error).message);
     } finally {
@@ -572,7 +613,7 @@ export function ProductPage({
               disabled={pending || !buyable}
               onClick={() => add("add")}
             >
-              加入购物车
+              加入购物袋
             </Button>
             <Button className={cta} disabled={pending || !buyable} onClick={() => add("buy")}>
               立即购买 →
@@ -583,7 +624,7 @@ export function ProductPage({
             <p className="bag-notice mt-3 rounded-md bg-success-soft px-3 py-2 text-sm text-success" role="status">
               {notice}
               <a className="ml-2 font-medium underline-offset-4 hover:underline" href="/bag">
-                查看购物车 →
+                查看购物袋 →
               </a>
             </p>
           )}

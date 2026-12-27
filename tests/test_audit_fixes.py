@@ -602,3 +602,34 @@ def test_product_image_content_etag():
     assert e1 != e2
     assert e1 != e1_thumb
     assert e1.startswith('"') and e1.endswith('"')
+
+
+def test_storefront_derived_specs():
+    from aftercare import storefront
+
+    specs = storefront.derived_specs(
+        {
+            "name": "Gibson Les Paul Standard '50s P90 金面电吉他",
+            "brandName": "Gibson",
+            "productCategoryName": "吉他与贝斯",
+            "subTitle": "枫木贴面配纯正桃花芯木琴身，经典双 P90 拾音器。",
+        },
+        [{"skuCode": "AC-PUBLIC-84300-01", "spData": '[{"key":"规格","value":"复古金面 · 含硬箱"}]'}],
+    )
+    names = [s["name"] for s in specs]
+    assert "品牌" in names and "出货调校" in names and "履约与售后" in names
+    assert len(specs) >= 5
+
+
+def test_merchant_copilot_fallback_reply():
+    from aftercare import merchant_agent
+
+    reply = merchant_agent._copilot_fallback_reply(
+        {
+            "store_name": "木鸣吉他与贝斯工坊",
+            "overview": {"published_count": 32, "product_count": 32, "pending_orders": 2, "pending_returns": 1, "low_stock_skus": 3},
+        }
+    )
+    assert "木鸣吉他与贝斯工坊" in reply
+    assert "32 / 32" in reply
+    assert "售后审核" in reply

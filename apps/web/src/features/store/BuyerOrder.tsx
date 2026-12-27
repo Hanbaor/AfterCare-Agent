@@ -47,6 +47,7 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
   return <MemberFrame title="订单详情" current="orders" back="/orders">
     {error && <ErrorState message={error} retry={() => void load()} />}
     {!order ? !error && <LoadingState>正在读取订单详情</LoadingState> : <>
+      <div className="mb-1"><a href="/orders" className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink">← 返回订单列表</a></div>
       <StatusBanner title={current} icon="orders"
         tone={order.raw_status === 3 ? "success" : "neutral"}
         action={<div className="flex flex-wrap gap-2">

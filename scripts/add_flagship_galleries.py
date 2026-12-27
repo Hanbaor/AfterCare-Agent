@@ -72,20 +72,20 @@ def make_detail_crops(stem: str):
     base = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
     w, h = base.size
 
-    # Crop 1: Center-lower craftsmanship macro (pickups / body / keys / cones / bell)
-    side1 = int(w * 0.62)
+    # Crop 1: Tight lower-center craftsmanship macro (pickups / bridge / keys / cones / bell)
+    side1 = int(w * 0.46)
     left1 = (w - side1) // 2
-    top1 = min(h - side1, int(h * 0.28))
+    top1 = min(h - side1 - 60, int(h * 0.42))
     detail1 = (
         base.crop((left1, top1, left1 + side1, top1 + side1))
         .resize((900, 900), Image.Resampling.LANCZOS)
-        .filter(ImageFilter.UnsharpMask(radius=1.1, percent=115, threshold=2))
+        .filter(ImageFilter.UnsharpMask(radius=1.2, percent=125, threshold=2))
     )
 
-    # Crop 2: Upper-center / control-panel / headstock detail
-    side2 = int(w * 0.60)
+    # Crop 2: Tight upper-center headstock / control panel / neck inlay macro
+    side2 = int(w * 0.44)
     left2 = (w - side2) // 2
-    top2 = max(0, int(h * 0.08))
+    top2 = max(12, int(h * 0.07))
     detail2 = (
         base.crop((left2, top2, left2 + side2, top2 + side2))
         .resize((900, 900), Image.Resampling.LANCZOS)
@@ -106,7 +106,7 @@ def main():
                 continue
             store_id: UUID = rows[0]["store_id"]
             # Clean any older non-featured rows if we are refreshing the 3 regenerated stems
-            if stem in ("les_paul_goldtop", "precision_bass_black", "stage_piano_red"):
+            if True:
                 c.execute(
                     "DELETE FROM product_image WHERE product_id=%s AND NOT featured",
                     (pid,),

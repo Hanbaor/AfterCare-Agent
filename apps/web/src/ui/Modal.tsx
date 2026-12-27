@@ -47,6 +47,8 @@ export function Modal({
   }, []);
   return (
     <dialog
+      role="dialog"
+      aria-modal="true"
       aria-label={name}
       ref={ref}
       tabIndex={-1}

@@ -62,13 +62,13 @@ export function MerchantA2A({ api }: { api: Api }) {
                   <strong className="text-sm text-ink">{neg.product_name}</strong>
                   <span className="ml-2 tabular text-ink-muted">订单 {neg.order_sn} · 买家 {neg.owner}</span>
                 </div>
-                {neg.state === "ACCEPTED" && (
+                {["PROPOSED", "COUNTERED", "ACCEPTED"].includes(neg.state) && (
                   <Button size="sm" disabled={busyId === neg.id} onClick={() => void confirm(neg.id)}>
                     {busyId === neg.id ? "确认中…" : "确认执行方案"}
                   </Button>
                 )}
               </div>
-              <A2ATranscript neg={neg} />
+              <A2ATranscript neg={neg} hideStoreName />
             </article>
           ))}
         </div>

@@ -436,6 +436,43 @@ def variant_label(raw, fallback):
         return fallback
 
 
+
+def derived_specs(product: dict, skus: list[dict]) -> list[dict]:
+    """Build structured technical specifications for catalog products lacking legacy MySQL attribute rows."""
+    name = (product.get("name") or "").strip()
+    brand = (product.get("brandName") or product.get("brand_name") or "CC Shop").strip()
+    cat = (product.get("productCategoryName") or product.get("product_category_name") or "专业乐器").strip()
+    sub = (product.get("subTitle") or product.get("sub_title") or "").strip()
+    labels = [
+        variant_label(s.get("spData"), s.get("skuCode", ""))
+        for s in skus
+        if s.get("skuCode")
+    ]
+    specs = [
+        {"name": "品牌", "value": brand},
+        {"name": "乐器品类", "value": cat},
+    ]
+    if labels:
+        specs.append({"name": "可选规格", "value": " / ".join(labels[:4])})
+    # Extract concrete musical hardware highlight from subtitle
+    if sub:
+        first_clause = sub.split("。")[0].split("，")[0].strip()
+        if first_clause:
+            specs.append({"name": "核心结构与配置", "value": first_clause[:64]})
+    if any(k in name for k in ("吉他", "贝斯", "尤克里里", "提琴")):
+        specs.append({"name": "出货调校", "value": "技师出库前校准弦距、八度音准与琴颈曲度"})
+    elif any(k in name for k in ("钢琴", "合成器", "键盘", "MIDI")):
+        specs.append({"name": "供电与质保", "value": "国行 220V 适配电源 · 品牌官方联保"})
+    elif any(k in name for k in ("鼓", "镲")):
+        specs.append({"name": "包装保护", "value": "加厚防震瓦楞 / 定制木架安全发运"})
+    elif any(k in name for k in ("话筒", "监听", "耳机", "声卡", "效果器", "音箱")):
+        specs.append({"name": "品控检定", "value": "原厂防伪序列号可查 · 棚测频响检定"})
+    else:
+        specs.append({"name": "正品保障", "value": "品牌授权行货 · 含原厂包装及配件"})
+    specs.append({"name": "履约与售后", "value": "支持顺丰保价专递或门店自提试音 · 签收 7 天无理由退货"})
+    return specs
+
+
 @router.get("/{product_id}")
 async def detail(product_id: int):
     data = await fetch(f"/product/detail/{product_id}")
@@ -451,7 +488,7 @@ async def detail(product_id: int):
         "images": gallery,
         "brand": (public["brand"] if public else None) or p.get("brandName") or "CC Shop",
         "description": (public.get("description") if public else None) or (p.get("subTitle") or "").strip() or None,
-        "specifications": public["specifications"] if public else product_specs(data),
+        "specifications": (public["specifications"] if public else product_specs(data)) or derived_specs(p, data.get("skuStockList") or []),
         "source": public.get("source") if public else None,
         "market_source": public.get("market_source") if public else None,
         "image_source": public.get("image_source") if public else None,

@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState } from "react";
 import { dateText, type Api, type Contact, type Me } from "../../lib/types";
 import { Art } from "../../ui/Art";
@@ -77,7 +78,7 @@ export function ShopPage({
   async function loadProfile() {
     setProfileError("");
     try {
-      const res = await fetch(`/api/catalog/shops/${encodeURIComponent(storeId)}`, {
+      const res = await authFetch(`/api/catalog/shops/${encodeURIComponent(storeId)}`, {
         credentials: "same-origin",
       });
       if (!res.ok) {

@@ -413,7 +413,7 @@ function MerchantOrderDetails({ api, refId, onClose, updated }: {
     </div>
     {error && <ErrorState message={error} retry={() => void load().catch((err) => setError(err.message))} />}
     {notice && <p className="merchant-notice" role="status">{notice}</p>}
-    {!order ? !error && <LoadingState>正在读取本店商品</LoadingState> : <>
+    {!order ? !error && <LoadingState>正在读取订单明细…</LoadingState> : <>
       <div className="merchant-table-wrap">
         <table className="merchant-table">
           <thead><tr><th>商品</th><th>规格</th><th>数量</th><th>商品小计</th></tr></thead>

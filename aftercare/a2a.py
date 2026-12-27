@@ -498,6 +498,13 @@ def merchant_confirm_negotiation(neg_id: UUID, body: MerchantConfirmBody, user: 
         if not row:
             raise HTTPException(404, "未找到本店的 A2A 协商记录")
         res = dict(row["resolution"] or {})
+        if not res.get("offer_title"):
+            msgs = list(row["messages"] or [])
+            last_m = next((m for m in reversed(msgs) if m.get("sender") == "merchant_agent"), msgs[-1] if msgs else {})
+            res.setdefault("offer_label", last_m.get("offer_label") or "商家直认方案")
+            res.setdefault("offer_title", last_m.get("offer_title") or "门店已确认执行售后方案")
+            res.setdefault("offer_detail", last_m.get("offer_detail") or "门店已复核订单并安排处理。")
+            res.setdefault("value_cents", int(last_m.get("value_cents") or 0))
         res["merchant_confirmed_at"] = utc_text(datetime.now(UTC))
         res["merchant_note"] = body.note.strip() or "商家已确认执行 A2A 协商方案"
         updated = conn.execute(

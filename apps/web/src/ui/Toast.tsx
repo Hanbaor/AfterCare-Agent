@@ -28,7 +28,7 @@ export function Toaster() {
     return () => window.removeEventListener("shiwu-toast", add);
   }, []);
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-20 z-50 flex flex-col items-center gap-2 px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-20 z-[60] flex flex-col items-center gap-2 px-4">
       {items.map((item) => (
         <div
           key={item.id}

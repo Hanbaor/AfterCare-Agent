@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Markdown from "react-markdown";
 import type { Api } from "../../lib/types";
 import { Button } from "../../ui/Button";
@@ -19,7 +19,18 @@ const QUICK_PROMPTS: { label: string; prompt: string }[] = [
 ];
 
 export function MerchantCopilot({ api, storeName }: { api: Api; storeName: string }) {
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("cc-merchant-copilot-turns") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("cc-merchant-copilot-turns", JSON.stringify(turns.slice(-20)));
+    } catch {}
+  }, [turns]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -98,12 +109,12 @@ export function MerchantCopilot({ api, storeName }: { api: Api; storeName: strin
             key={idx}
             className={
               t.role === "user"
-                ? "ml-auto max-w-[82%] rounded-xl bg-ink px-4 py-2.5 text-sm text-white"
+                ? "ml-auto w-fit max-w-[78%] rounded-2xl bg-[#181614] px-4 py-2.5 text-sm text-white"
                 : "mr-auto max-w-[92%] rounded-xl border border-hairline bg-surface p-4 text-sm text-ink"
             }
           >
             {t.role === "user" ? (
-              <p className="whitespace-pre-wrap">{t.content}</p>
+              <p className="whitespace-pre-wrap" style={{ color: "#ffffff", margin: 0 }}>{t.content}</p>
             ) : (
               <div className="chat-answer">
                 <Markdown>{t.content}</Markdown>

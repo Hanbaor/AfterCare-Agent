@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState } from "react";
 import { INSTRUMENT_CATEGORIES } from "../../app/SiteChrome";
 import { money, type Api, type Contact, type Me } from "../../lib/types";
@@ -362,7 +363,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
   const [storeLoc, setStoreLoc] = useState<{ address: string; hours: string; phone: string; amap_nav_url: string } | null>(null);
   useEffect(() => {
     if (!routeStoreId) return;
-    fetch("/api/shipping/stores").then((r) => (r.ok ? r.json() : { items: [] })).then((d) => {
+    authFetch("/api/shipping/stores").then((r) => (r.ok ? r.json() : { items: [] })).then((d) => {
       const found = (d.items || []).find((s: { store_id: string }) => s.store_id === routeStoreId);
       if (found) setStoreLoc(found);
     }).catch(() => {});

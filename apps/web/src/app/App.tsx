@@ -87,7 +87,7 @@ export function App() {
   const [experience, experienceTo] = useState(false);
   const [bagCount, countTo] = useState(0);
   useEffect(() => {
-    fetch("/api/shopping/experience")
+    authFetch("/api/shopping/experience")
       .then((r) => r.json())
       .then((d) => experienceTo(d.enabled))
       .catch(() => {});
@@ -167,7 +167,7 @@ export function App() {
     return d;
   };
   useEffect(() => {
-    fetch("/api/default-shop")
+    authFetch("/api/default-shop")
       .then((r) => r.json())
       .then((r) => defaultTo(r.shop))
       .catch(() => {});
@@ -503,7 +503,7 @@ export function App() {
         !confirmId &&
         !support &&
         path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} onContact={() => contact()} />}
-      {!loading && !protectedPage && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <SiteFooter />}
+      {!loading && !legacy && !confirmId && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <SiteFooter />}
       {!loading && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <CompareTray />}
       <Toaster />
     </>

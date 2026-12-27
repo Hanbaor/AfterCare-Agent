@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useRef, useState } from "react";
 import type { Api, Enquiry, Me, Row } from "../../lib/types";
 import { Art, range } from "../../ui/Art";
@@ -34,7 +35,7 @@ function SelfServiceHub({
     setSearching(true);
     setSearched(true);
     try {
-      const r = await fetch(
+      const r = await authFetch(
         "/api/policy-explorer?shop=mall&category=all&limit=3&q=" + encodeURIComponent(clean),
       );
       if (r.ok) {

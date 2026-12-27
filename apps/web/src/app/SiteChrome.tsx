@@ -94,8 +94,8 @@ export function SiteHeader({
             (!me || (me.role === "customer" && me.shop === "mall")) && (
               <a
                 href="/bag"
-                className="cc-icon-link relative"
-                aria-label={"购物车 " + bagCount + " 件"}
+                className="cc-icon-link relative hidden md:inline-flex"
+                aria-label={"购物袋 " + bagCount + " 件"}
               >
                 <Icon name="bag" className="size-5" />
                 <span className="hidden lg:inline">购物袋</span>
@@ -110,7 +110,7 @@ export function SiteHeader({
       </div>
 
       {!inMerchantCenter && (
-        <nav className="cc-nav-strip" aria-label="器乐分类导航">
+        <nav className="cc-nav-strip hidden md:block" aria-label="器乐分类导航">
           <div className="cc-nav-inner page-container scroll-hidden">
             <a href="/" aria-current={here("/")}>
               商城首页
@@ -245,7 +245,7 @@ export function FloatingHelp({
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-hairline bg-canvas pb-20 text-ink md:pb-0">
+    <footer className="border-t border-hairline bg-canvas pb-20 text-ink md:pb-16">
       <div className="page-container grid grid-cols-2 gap-6 py-8 md:grid-cols-4">
         <div>
           <span className="text-sm font-bold text-ink">CC Shop</span>
@@ -275,7 +275,7 @@ export function SiteFooter() {
             "合作与支持",
             [
               ["商家中心 / 入驻", "/merchant"],
-              ["购物车", "/bag"],
+              ["购物袋", "/bag"],
               ["服务工单", "/support"],
             ],
           ],

@@ -12,6 +12,42 @@ from .config import required
 from .db import db as _default_db
 
 
+
+def _copilot_fallback_reply(store_ctx: dict) -> str:
+    """Grounded real-time operational summary when upstream LLM is temporarily rate-limited."""
+    store_name = store_ctx.get("store_name") or "本店"
+    ov = store_ctx.get("overview") or {}
+    low = store_ctx.get("low_stock_skus") or store_ctx.get("low_stock_items") or []
+    pending_orders = ov.get("pending_orders", 0)
+    pending_returns = ov.get("pending_returns", 0)
+    published = ov.get("published_count", 0)
+    total_prods = ov.get("product_count", 0)
+    low_cnt = ov.get("low_stock_skus", len(low) if isinstance(low, list) else 0)
+    lines = [
+        f"### {store_name} · 实时经营简报",
+        f"- **在售商品**：{published} / {total_prods} 款在售，低库存预警 SKU **{low_cnt}** 个",
+        f"- **待处理订单**：**{pending_orders}** 笔待调校备货/发运",
+        f"- **待审售后退货**：**{pending_returns}** 笔待审核或收货确认",
+        "",
+        "**优先处理建议**：",
+    ]
+    step = 1
+    if pending_returns:
+        lines.append(f"{step}. 前往「售后审核」核验退回乐器状态与序列号，及时完成审批或收货确认。")
+        step += 1
+    if pending_orders:
+        lines.append(f"{step}. 前往「订单与备货」完成出库前弦距/音准检查并录入顺丰或备货状态。")
+        step += 1
+    if low_cnt:
+        lines.append(f"{step}. 前往「乐器与库存」为低库存热销型号补足库存，避免缺货流失。")
+        step += 1
+    if step == 1:
+        lines.append("1. 当前门店库存、订单与售后均处于健康状态，可结合旺季上新或优化商品实拍图。")
+    lines.append("")
+    lines.append("> 注：外部大模型服务当前处于短暂限流冷却，以上数据均直接读取自本店实时数据库，稍后可继续追问深度分析。")
+    return "\n".join(lines)
+
+
 def _llm_config():
     return (
         required("LLM_BASE_URL").rstrip("/"),
@@ -206,7 +242,10 @@ async def handle_copilot(payload: dict) -> dict:
             content = str(item.get("content") or "").strip()
             if role in ("user", "assistant") and content:
                 msgs.append({"role": role, "content": content[:2000]})
-        reply, model = await _chat_complete(msgs, task="merchant-copilot:chat", max_tokens=1000, temperature=0.3)
+        try:
+            reply, model = await _chat_complete(msgs, task="merchant-copilot:chat", max_tokens=1000, temperature=0.3)
+        except ModelRateLimited:
+            reply, model = _copilot_fallback_reply(store_ctx), "live-snapshot-fallback"
         return {"reply": reply, "model": model}
 
     if action == "review_return":
