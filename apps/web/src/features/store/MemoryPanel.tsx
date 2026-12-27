@@ -32,6 +32,7 @@ type MemoryResponse = {
     episodic_count: number;
     procedural_count: number;
     superseded_count: number;
+    zettelkasten_links?: number;
   };
   items: MemoryItem[];
 };
@@ -171,7 +172,7 @@ export function MemoryPanel({
               防记忆投毒准入护栏已开启
             </span>
             <span className="rounded bg-canvas px-2 py-0.5 text-[10px] text-ink-muted">
-              支持自然语言遗忘（LongMemEval）
+              A-MEM 卡片盒联想图谱（{data?.stats.zettelkasten_links ?? 0} 条关联）· 支持自然语言遗忘
             </span>
           </div>
           <p className="mt-0.5 text-xs text-ink-muted">

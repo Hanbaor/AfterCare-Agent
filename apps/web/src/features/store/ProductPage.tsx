@@ -7,6 +7,7 @@ import { QuantityStepper } from "./QuantityStepper";
 import { authFetch } from "../../lib/nativeAuth";
 import { money, type Api, type Contact, type Enquiry, type Me } from "../../lib/types";
 import { Art, captions, range } from "../../ui/Art";
+import { hapticTap, shareLink } from "../../lib/nativeBridge";
 import { toast } from "../../ui/Toast";
 import { rememberProduct, RecentlyViewed } from "./RecentlyViewed";
 import { Button, textLink } from "../../ui/Button";
@@ -782,6 +783,21 @@ export function ProductPage({
             <Button variant="ghost" size="sm" onClick={consult}>
               <Icon name="help" className="size-4" />
               咨询客服
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                hapticTap("LIGHT");
+                const mode = await shareLink({
+                  title: `${p.name} · CC Shop`,
+                  text: `${p.brand || "CC Shop"} ${p.name}`,
+                  url: location.href,
+                });
+                if (mode === "clipboard") toast("商品链接已复制，可直接分享给乐友");
+              }}
+            >
+              分享
             </Button>
             <a className={textLink + " text-xs"} href="/policy">
               售后政策 ›

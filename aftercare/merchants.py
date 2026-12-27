@@ -522,7 +522,22 @@ def decide_return(ref: int, data: ReturnDecision, user: MerchantUser):
 def update_inventory(data: Inventory, user: MerchantUser):
     if data.price_cents is not None and "expected_price_cents" not in data.model_fields_set:
         raise HTTPException(422, "请核对当前售价后再保存")
-    return merchant_backend(user["owner"], "update", data.model_dump())
+    result = merchant_backend(user["owner"], "update", data.model_dump())
+    try:
+        from . import notifications, semantic_cache
+
+        semantic_cache.invalidate_all()
+        notifications.notify_watchers_on_inventory_change(
+            product_id=data.id,
+            stock=data.stock,
+            expected_stock=data.expected_stock,
+            price_cents=data.price_cents,
+            expected_price_cents=data.expected_price_cents,
+            product_name=str((result or {}).get("name") or ""),
+        )
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+        pass
+    return result
 
 
 @router.post("/products", status_code=201)

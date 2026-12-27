@@ -6,7 +6,7 @@ import time
 
 from langgraph.graph import END
 
-from . import model_context, service_dialogue
+from . import camel_security, model_context, service_dialogue
 from .agent_grounding import grounded_reply
 from .agent_llm import system_context
 from .assistant_tasks import reply_for as assistance_reply
@@ -343,6 +343,24 @@ async def execute(ctx, st):
             )
             count += 1
             ctx.emit("protocol_error", {"code": "INVALID_TOOL_ARGUMENTS"})
+            continue
+        camel_dec = camel_security.check_tool_capability(
+            name,
+            args,
+            owner=str(ctx.job.get("owner") or ""),
+            record=True,
+        )
+        if not camel_dec.allowed:
+            msgs.append(
+                _tool_error_msg(
+                    call["id"],
+                    camel_dec.code,
+                    camel_dec.reason,
+                    retryable=False,
+                )
+            )
+            count += 1
+            ctx.emit("camel_blocked", {"tool": name, "code": camel_dec.code, "violations": camel_dec.violations})
             continue
         if name == "apply_cart_command":
             msgs.append(

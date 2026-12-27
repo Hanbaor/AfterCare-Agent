@@ -315,6 +315,16 @@ async def handle_copilot(payload: dict) -> dict:
                     ops_live_block = "\n\n" + "\n\n".join(parts)
             except (OSError, ValueError, RuntimeError, KeyError, TypeError, psycopg.Error):
                 ops_live_block = ""
+        from .speculative_router import route_merchant_tier0
+
+        tier0_hit = route_merchant_tier0(
+            last_user,
+            store_name=str(store_ctx.get("store_name") or "本店"),
+            ops_live_block=ops_live_block,
+            store_ctx=store_ctx,
+        )
+        if tier0_hit is not None:
+            return tier0_hit
         system_prompt = (
             "你是 CC Shop 器乐与音频商城的「商家运营 Copilot 助手」，专门服务认证乐器行店主与技师。\n"
             "你必须严格依据下方提供的实时店铺经营快照和 CC Shop 器乐售后政策回答，禁止编造不存在的订单号、金额、库存或政策条款。\n"
@@ -334,7 +344,7 @@ async def handle_copilot(payload: dict) -> dict:
         try:
             reply, model = await _chat_complete(msgs, task="merchant-copilot:chat", max_tokens=1000, temperature=0.3)
         except ModelRateLimited:
-            reply, model = _copilot_fallback_reply(store_ctx), "live-snapshot-fallback"
+            reply, model = _copilot_fallback_reply(store_ctx, ops_live_block), "live-snapshot-fallback"
         return {"reply": reply, "model": model}
 
     if action == "review_return":

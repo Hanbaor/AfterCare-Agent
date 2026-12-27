@@ -2,7 +2,9 @@ import type { Me } from "../lib/types";
 import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { AgentMark, BrandMark, Icon } from "../ui/Icon";
+import { AppInstallBanner } from "./AppInstallBanner";
 import { NotificationBell } from "./NotificationBell";
+import { hapticTap } from "../lib/nativeBridge";
 import { SearchBox } from "./SearchBox";
 import "../styles/marketplace.css";
 
@@ -40,6 +42,7 @@ export function SiteHeader({
 
   return (
     <header className="cc-header">
+      {!inMerchantCenter && <AppInstallBanner />}
       <div
         className={cx(
           "cc-main-bar page-container",
@@ -193,7 +196,7 @@ export function BottomNav({
       ))}
       <button
         type="button"
-        onClick={onContact}
+        onClick={() => { hapticTap("LIGHT"); onContact?.(); }}
         className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink"
         aria-label="乐器客服"
       >

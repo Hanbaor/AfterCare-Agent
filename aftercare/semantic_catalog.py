@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from typing import Literal
 
 from fastapi import APIRouter, Query
@@ -10,6 +11,7 @@ from .db import db
 from .policy import terms as jieba_terms
 from .policy import vector as bge_vector
 from .product_images import cover_images
+from .semantic_cache import SEARCH_CACHE
 from .storefront import rating_summaries, sellers
 
 logger = logging.getLogger(__name__)
@@ -72,6 +74,12 @@ def hybrid_product_search(
     max_price_cents: int | None = None,
 ) -> dict:
     """Fuse pgvector cosine similarity + Jieba lexical overlap via Reciprocal Rank Fusion (k=60)."""
+    _t0 = time.perf_counter()
+    _cache_key = f"{(query or '').strip().lower()}|{limit}|{category}|{max_price_cents}"
+    _cached = SEARCH_CACHE.get(_cache_key)
+    if _cached is not None:
+        return _cached
+
     q = (query or "").strip()
     if not q:
         return {"query": "", "mode": "hybrid_rrf", "items": []}
@@ -160,7 +168,9 @@ def hybrid_product_search(
                 "lexical_hits": hits,
             }
         )
-    return {"query": q, "mode": "hybrid_rrf", "terms": q_terms[:8], "items": items}
+    _out = {"query": q, "mode": "hybrid_rrf", "terms": q_terms[:8], "items": items}
+    SEARCH_CACHE.put(_cache_key, _out, ttl_seconds=120.0, compute_ms=(time.perf_counter() - _t0) * 1000)
+    return _out
 
 
 

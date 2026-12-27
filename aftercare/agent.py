@@ -23,6 +23,7 @@ from langgraph.graph import END, START, StateGraph
 from . import agent_context as _context
 from . import agent_llm as _llm
 from . import agent_loop as _loop
+from . import speculative_router
 from .agent_grounding import compact_evidence, grounded_reply
 from .agent_llm import (
     SYSTEM,
@@ -323,6 +324,8 @@ def _load_history(snap, job, s, chat):
 
 async def run(job, variant="full"):
     """Run one customer turn through the persistent LangGraph workflow."""
+    _prefetch = asyncio.create_task(speculative_router.run_speculative_prefetch(str(job.get("input") or "")))
+    _prefetch.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
     s = scope(job["owner"], job["shop"])
     chat = job["chat"]
     model_task.set(str(chat))

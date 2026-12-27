@@ -703,6 +703,20 @@ def ops_metrics(u=Depends(operator)):
     return observability.metrics()
 
 
+@app.get("/api/ops/camel-audit")
+def ops_camel_audit(u=Depends(operator)):
+    from .camel_security import camel_audit_summary
+
+    return camel_audit_summary()
+
+
+@app.get("/api/ops/cache-stats")
+def ops_cache_stats(u=Depends(operator)):
+    from .semantic_cache import cache_stats
+
+    return cache_stats()
+
+
 @app.get("/api/ops/critic")
 def ops_critic(u=Depends(operator)):
     from .critic import critic_summary

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CC Shop</string>
+    <string name="title_activity_main">CC Shop</string>
+    <string name="package_name">top.ccatelier.ccshop</string>
+    <string name="custom_url_scheme">top.ccatelier.ccshop</string>
+</resources>

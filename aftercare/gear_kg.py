@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 
 from .db import db
 from .product_images import cover_images
+from .semantic_cache import KG_CACHE
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["gear-knowledge-graph"])
@@ -200,6 +201,10 @@ def run_personalized_pagerank(
 def get_product_kg_recommendations(product_id: int, *, companion_limit: int = 4) -> dict[str, Any]:
     """Run HippoRAG 2 multi-hop PPR from a product node to surface compatible gear & same-role upgrades."""
     t0 = time.perf_counter()
+    _ck = f"{product_id}:{companion_limit}"
+    _hit = KG_CACHE.get(_ck)
+    if _hit is not None:
+        return _hit
     with db() as c:
         prod = c.execute(
             "SELECT product_id, title, brand, category, price_cents FROM product_embedding WHERE product_id = %s",
@@ -342,7 +347,7 @@ def get_product_kg_recommendations(product_id: int, *, companion_limit: int = 4)
         )
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-    return {
+    _res = {
         "product_id": product_id,
         "role": src_role,
         "role_label": ROLE_LABELS.get(src_role, src_role),
@@ -351,6 +356,8 @@ def get_product_kg_recommendations(product_id: int, *, companion_limit: int = 4)
         "companions": companions,
         "alternatives": alternatives,
     }
+    KG_CACHE.put(_ck, _res, ttl_seconds=180.0, compute_ms=(time.perf_counter() - t0) * 1000)
+    return _res
 
 
 @router.get("/api/kg/product/{product_id}")

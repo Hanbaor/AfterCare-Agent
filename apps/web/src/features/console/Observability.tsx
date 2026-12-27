@@ -27,6 +27,7 @@ export function Observability({ api }: { api: Api }) {
   const [sleepBusy, setSleepBusy] = useState(false);
   const [ucpInfo, setUcpInfo] = useState<Row | null>(null);
   const [kgStats, setKgStats] = useState<Row | null>(null);
+  const [cacheStats, setCacheStats] = useState<Row | null>(null);
   const [evalRes, setEvalRes] = useState<Row | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
 
@@ -76,6 +77,7 @@ export function Observability({ api }: { api: Api }) {
       setAceData(ace);
       fetch("/.well-known/ucp").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setUcpInfo(d); }).catch(() => {});
       fetch("/api/kg/stats").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setKgStats(d); }).catch(() => {});
+      api("ops/cache-stats").then((d) => { if (d) setCacheStats(d); }).catch(() => {});
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -463,7 +465,7 @@ export function Observability({ api }: { api: Api }) {
           </div>
           {kgStats && (
             <span className="tabular rounded-full border border-hairline bg-canvas px-3 py-1 text-xs font-medium text-ink">
-              KG 图谱 {String(kgStats.edges || 0)} 边 · {String(kgStats.nodes || 0)} 节点 · UCP 商品 {String(ucpInfo?.merchant?.active_catalog_count || 0)}
+              KG {String(kgStats.edges || 0)} 边 · UCP {String(ucpInfo?.merchant?.active_catalog_count || 0)} 商品{cacheStats ? ` · 语义缓存命中率 ${String(cacheStats.overall_hit_rate_pct ?? 0)}%（省 ${String(cacheStats.total_saved_ms ?? 0)}ms）` : ""}
             </span>
           )}
         </div>

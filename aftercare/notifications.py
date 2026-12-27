@@ -227,3 +227,69 @@ def delete_watch(product_id: int, user: SessionUser):
             (user["owner"], product_id),
         )
     return {"ok": True, "product_id": product_id}
+
+
+def notify_watchers_on_inventory_change(
+    *,
+    product_id: int,
+    stock: int,
+    expected_stock: int,
+    price_cents: int | None = None,
+    expected_price_cents: int | None = None,
+    product_name: str = "",
+) -> int:
+    """Event-driven proactive agent hook: notify subscribed buyers immediately on restock or price drop."""
+    is_restock = stock > 0 and expected_stock == 0
+    is_price_drop = (
+        price_cents is not None
+        and expected_price_cents is not None
+        and expected_price_cents > 0
+        and price_cents < expected_price_cents
+    )
+    if not is_restock and not is_price_drop:
+        return 0
+
+    sent = 0
+    with db() as conn:
+        rows = conn.execute(
+            """SELECT owner, product_name, watch_type, target_price_cents
+               FROM price_stock_watch
+               WHERE product_id = %s AND active = TRUE""",
+            (product_id,),
+        ).fetchall()
+        for r in rows:
+            buyer = str(r["owner"])
+            pname = product_name or str(r["product_name"] or f"乐器 #{product_id}")
+            wtype = str(r["watch_type"] or "both")
+            target = r["target_price_cents"]
+            if is_restock and wtype in ("restock", "both"):
+                push_notification(
+                    conn,
+                    owner=buyer,
+                    kind="restock",
+                    title=f"到货提醒 · 《{pname[:22]}》已补货",
+                    body=f"你关注的乐器已补货至 {stock} 件，可随时前往商品页下单或预约到店试音。",
+                    link=f"/products/{product_id}",
+                    dedupe_key=f"restock:{buyer}:{product_id}:{stock}",
+                )
+                sent += 1
+            if (
+                is_price_drop
+                and wtype in ("price_drop", "both")
+                and price_cents is not None
+                and expected_price_cents
+                and (target is None or price_cents <= int(target))
+            ):
+                drop_yuan = (expected_price_cents - price_cents) / 100.0
+                now_yuan = price_cents / 100.0
+                push_notification(
+                    conn,
+                    owner=buyer,
+                    kind="price_drop",
+                    title=f"降价提醒 · 《{pname[:22]}》直降 ¥{drop_yuan:,.0f}",
+                    body=f"现价 ¥{now_yuan:,.2f}（原价 ¥{expected_price_cents / 100:,.2f}），已触发你的心愿降价订阅。",
+                    link=f"/products/{product_id}",
+                    dedupe_key=f"price_drop:{buyer}:{product_id}:{price_cents}",
+                )
+                sent += 1
+    return sent

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
+import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -99,6 +100,107 @@ _FORGET_SLOT_MAP = [
     ("music_style", re.compile(r"风格|爵士|摇滚|古典|指弹")),
     ("procedural", re.compile(r"规则|习惯|要求|回复风格|SOP")),
 ]
+
+
+
+_AMEM_TAG_TERMS = [
+    "吉他", "电吉他", "民谣吉他", "贝斯", "钢琴", "电钢琴", "合成器", "话筒", "声卡", "监听",
+    "耳机", "电子鼓", "爵士鼓", "小提琴", "大提琴", "古筝", "古琴", "萨克斯", "静音", "宿舍",
+    "卧室", "录音", "翻唱", "舞台", "演出", "预算", "自提", "顺丰", "指弹", "爵士", "摇滚",
+    "古典", "SOP", "调音", "补货", "恒湿",
+]
+
+
+def extract_memory_keywords(text: str) -> list[str]:
+    """A-MEM Zettelkasten keyword/tag extractor for structured memory notes."""
+    raw = (text or "").strip()
+    tags = [t for t in _AMEM_TAG_TERMS if t.lower() in raw.lower()]
+    for b in KNOWN_BRANDS:
+        if b.lower() in raw.lower() and b not in tags:
+            tags.append(b)
+    return tags[:6]
+
+
+def _link_and_evolve_zettelkasten(
+    conn,
+    *,
+    owner: str,
+    scope: str,
+    mem_id,
+    content: str,
+    vec: str | None,
+    keywords: list[str],
+) -> int:
+    """A-MEM Zettelkasten linking & neighbor context evolution."""
+    linked = 0
+    try:
+        conn.execute(
+            "UPDATE agent_memory SET keywords = %s WHERE id = %s",
+            (keywords, mem_id),
+        )
+        if vec:
+            neighbors = conn.execute(
+                """SELECT id, content, tier, keywords,
+                          1 - (embedding <=> %s::vector) AS sim
+                   FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND valid_to IS NULL AND id <> %s AND embedding IS NOT NULL
+                   ORDER BY embedding <=> %s::vector ASC
+                   LIMIT 3""",
+                (vec, owner, scope, mem_id, vec),
+            ).fetchall()
+        else:
+            neighbors = []
+        for nb in neighbors:
+            sim = float(nb["sim"] or 0.0)
+            shared_kw = set(keywords) & set(nb.get("keywords") or [])
+            if sim < 0.42 and not shared_kw:
+                continue
+            rel = "SHARED_CONTEXT" if shared_kw else "SEMANTIC_ASSOCIATION"
+            weight = round(min(1.0, max(sim, 0.55 if shared_kw else sim)), 3)
+            conn.execute(
+                """INSERT INTO agent_memory_link(owner, scope, src_id, dst_id, relation, weight)
+                   VALUES (%s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (src_id, dst_id) DO UPDATE SET weight = GREATEST(agent_memory_link.weight, EXCLUDED.weight)""",
+                (owner, scope, mem_id, nb["id"], rel, weight),
+            )
+            conn.execute(
+                """INSERT INTO agent_memory_link(owner, scope, src_id, dst_id, relation, weight)
+                   VALUES (%s, %s, %s, %s, %s, %s)
+                   ON CONFLICT (src_id, dst_id) DO UPDATE SET weight = GREATEST(agent_memory_link.weight, EXCLUDED.weight)""",
+                (owner, scope, nb["id"], mem_id, rel, weight),
+            )
+            # Memory Evolution: enrich neighbor context_note with latest linked context
+            evo_note = f"关联演化：{content[:48]}"
+            conn.execute(
+                "UPDATE agent_memory SET context_note = %s WHERE id = %s",
+                (evo_note, nb["id"]),
+            )
+            linked += 1
+    except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
+        logger.debug("a-mem zettelkasten linking skipped: %s", exc)
+    return linked
+
+
+def backfill_zettelkasten_links() -> int:
+    """Build A-MEM Zettelkasten links across all existing active memories."""
+    total_links = 0
+    with db() as c:
+        rows = c.execute(
+            """SELECT id, owner, scope, content, embedding::text AS vec
+               FROM agent_memory WHERE valid_to IS NULL ORDER BY last_accessed DESC LIMIT 120"""
+        ).fetchall()
+        for r in rows:
+            kws = extract_memory_keywords(r["content"])
+            total_links += _link_and_evolve_zettelkasten(
+                c,
+                owner=r["owner"],
+                scope=r["scope"],
+                mem_id=r["id"],
+                content=r["content"],
+                vec=r["vec"],
+                keywords=kws,
+            )
+    return total_links
 
 
 def is_poisoned_memory(text: str) -> tuple[bool, str]:
@@ -401,6 +503,17 @@ def upsert_memory(
             if prev:
                 action = "superseded"
 
+        _kws = extract_memory_keywords(clean)
+        _link_and_evolve_zettelkasten(
+            c,
+            owner=owner,
+            scope=scope,
+            mem_id=inserted["id"],
+            content=clean,
+            vec=vec,
+            keywords=_kws,
+        )
+
     return {**_serialize(inserted), "action": action}
 
 
@@ -447,6 +560,23 @@ def recall_memories(
 
         scored.sort(key=lambda item: item[0], reverse=True)
         top = scored[:limit]
+        # A-MEM 1-Hop Zettelkasten Associative Expansion
+        top_ids = [item[3]["id"] for item in top]
+        linked_map: dict[str, list[str]] = {}
+        if top_ids:
+            try:
+                lrows = c.execute(
+                    """SELECT l.src_id, m.content
+                       FROM agent_memory_link l
+                       JOIN agent_memory m ON m.id = l.dst_id
+                       WHERE l.src_id = ANY(%s) AND m.valid_to IS NULL
+                       ORDER BY l.weight DESC LIMIT 12""",
+                    (top_ids,),
+                ).fetchall()
+                for lr in lrows:
+                    linked_map.setdefault(str(lr["src_id"]), []).append(str(lr["content"])[:44])
+            except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error):
+                linked_map = {}
         if touch and top:
             ids = [item[3]["id"] for item in top]
             c.execute(
@@ -460,6 +590,7 @@ def recall_memories(
             "score": score,
             "similarity": round(sim, 3),
             "recency": round(recency, 3),
+            "linked_notes": linked_map.get(str(r["id"]), [])[:2],
         }
         for score, sim, recency, r in top
     ]
@@ -667,9 +798,21 @@ def list_memories(
                FROM agent_memory WHERE owner=%s AND scope=%s""",
             (user["owner"], scope),
         ).fetchone()
+    link_cnt = 0
+    try:
+        with db() as c2:
+            link_cnt = int(
+                c2.execute(
+                    "SELECT COUNT(*) AS n FROM agent_memory_link WHERE owner=%s AND scope=%s",
+                    (user["owner"], scope),
+                ).fetchone()["n"]
+                or 0
+            )
+    except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error):
+        link_cnt = 0
     return {
         "scope": scope,
-        "stats": {k: int(v or 0) for k, v in counts.items()},
+        "stats": {**{k: int(v or 0) for k, v in counts.items()}, "zettelkasten_links": link_cnt},
         "items": [_serialize(r) for r in rows],
     }
 
