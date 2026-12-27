@@ -151,6 +151,7 @@ function Workspace({ api }: { api: Api }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [copilotDraft, setCopilotDraft] = useState("");
 
   function receive(row: Shop) {
     setShop(row);
@@ -274,7 +275,7 @@ function Workspace({ api }: { api: Api }) {
             )}
 
             {canOperateMall && (
-              <MerchantIntelPanel api={api} onAskCopilot={() => setTab("copilot")} />
+              <MerchantIntelPanel api={api} onAskCopilot={(brief?: string) => { if (brief) setCopilotDraft(brief); setTab("copilot"); }} />
             )}
 
             <div className="rounded-lg border border-hairline-soft bg-canvas p-4">
@@ -299,7 +300,7 @@ function Workspace({ api }: { api: Api }) {
             </div>
           </section>
         ) : tab === "copilot" ? (
-          <MerchantCopilot api={api} storeName={shop.name} />
+          <MerchantCopilot api={api} storeName={shop.name} initialPrompt={copilotDraft} onConsumePrompt={() => setCopilotDraft("")} />
         ) : tab === "a2a" ? (
           <MerchantA2A api={api} />
         ) : tab === "tickets" ? (

@@ -37,7 +37,7 @@ export function MerchantIntelPanel({
   onAskCopilot,
 }: {
   api: Api;
-  onAskCopilot?: () => void;
+  onAskCopilot?: (brief?: string) => void;
 }) {
   const [data, setData] = useState<IntelData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,7 +83,16 @@ export function MerchantIntelPanel({
             刷新诊断
           </Button>
           {onAskCopilot && (
-            <Button size="sm" variant="secondary" onClick={onAskCopilot}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const topLow = data.low_stock_items.slice(0, 2).map((x) => `${x.name}(余${x.stock}件)`).join("、");
+                const topWatch = data.watch_signals.slice(0, 2).map((w) => `${w.name}(${w.watchers}人订阅)`).join("、");
+                const brief = `请结合本店当前实时数据起草一份具体的补货与转化方案：${topLow ? `低库存重点 SKU：${topLow}；` : ""}${topWatch ? `买家高意向降价/到货订阅：${topWatch}；` : ""}请给出补货优先级与促销建议。`;
+                onAskCopilot(brief);
+              }}
+            >
               让 Copilot 出补货方案 ›
             </Button>
           )}

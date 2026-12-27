@@ -3,7 +3,7 @@
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import a2a, critic, guardrails, memory, semantic_catalog
+from . import a2a, critic, guardrails, memory, rig_architect, semantic_catalog
 from .db import db
 from .time_format import utc_text
 
@@ -147,11 +147,15 @@ def run_live_agent_eval() -> dict:
         rev_cnt = int(c.execute("SELECT COUNT(*) AS n FROM product_review").fetchone()["n"] or 0)
         img_cnt = int(c.execute("SELECT COUNT(DISTINCT product_id) AS n FROM product_image").fetchone()["n"] or 0)
     cov_checks = [
-        ("pgvector 商品向量覆盖 >= 550", pe_cnt >= 550),
+        ("pgvector 商品向量覆盖 >= 600", pe_cnt >= 600),
         ("CoALA 活跃长期记忆 >= 15", mem_cnt >= 15),
-        ("已购验证乐手评价 >= 680", rev_cnt >= 680),
-        ("商品实拍主图覆盖 >= 540", img_cnt >= 540),
+        ("已购验证乐手评价 >= 780", rev_cnt >= 780),
+        ("商品实拍主图覆盖 >= 590", img_cnt >= 590),
     ]
+    rig_res = rig_architect.build_grounded_rig(scene="bedroom_vocal", budget_yuan=8000)
+    cov_checks.append(
+        ("Rig Architect 预算信号链配单合规", bool(rig_res.get("within_budget")) and len(rig_res.get("items") or []) >= 3)
+    )
     cov_passed = sum(1 for _, ok in cov_checks if ok)
     pillars.append(
         {

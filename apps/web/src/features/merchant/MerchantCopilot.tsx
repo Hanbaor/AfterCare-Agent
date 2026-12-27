@@ -19,20 +19,44 @@ const QUICK_PROMPTS: { label: string; prompt: string }[] = [
   { label: "发货提醒话术", prompt: "帮我起草一段发给吉他买家的出货调校与防震收货提示" },
 ];
 
-export function MerchantCopilot({ api, storeName }: { api: Api; storeName: string }) {
+export function MerchantCopilot({
+  api,
+  storeName,
+  initialPrompt,
+  onConsumePrompt,
+}: {
+  api: Api;
+  storeName: string;
+  initialPrompt?: string;
+  onConsumePrompt?: () => void;
+}) {
+  const storageKey = "cc-merchant-copilot-turns:" + storeName;
   const [turns, setTurns] = useState<Turn[]>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem("cc-merchant-copilot-turns") || "[]");
+      return JSON.parse(sessionStorage.getItem(storageKey) || "[]");
     } catch {
       return [];
     }
   });
   useEffect(() => {
     try {
-      sessionStorage.setItem("cc-merchant-copilot-turns", JSON.stringify(turns.slice(-20)));
+      setTurns(JSON.parse(sessionStorage.getItem(storageKey) || "[]"));
+    } catch {
+      setTurns([]);
+    }
+  }, [storageKey]);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(turns.slice(-20)));
     } catch {}
-  }, [turns]);
+  }, [storageKey, turns]);
   const [draft, setDraft] = useState("");
+  useEffect(() => {
+    if (initialPrompt && initialPrompt.trim()) {
+      setDraft(initialPrompt.trim());
+      onConsumePrompt?.();
+    }
+  }, [initialPrompt]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
