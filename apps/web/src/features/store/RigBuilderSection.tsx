@@ -95,36 +95,50 @@ export function RigBuilderSection({
     setAddedMsg("");
     let okCount = 0;
     try {
-      let ctx = contextTag || "";
-      if (!ctx) {
-        const mr = await authFetch("/api/me", { credentials: "same-origin" });
-        if (mr.ok) {
-          const md = (await mr.json()) as { context_tag?: string };
-          ctx = md.context_tag || "";
+      const mr = await authFetch("/api/me", { credentials: "same-origin" });
+      if (!mr.ok) {
+        setAddedMsg("请先登录后再一键加入购物车");
+        return;
+      }
+      const md = (await mr.json()) as { context_tag?: string; csrf?: string };
+      const ctx = contextTag || md.context_tag || "";
+      const csrf = md.csrf || "";
+      const mutHeaders: Record<string, string> = { "Content-Type": "application/json" };
+      if (ctx) mutHeaders["X-AfterCare-Context"] = ctx;
+      if (csrf) mutHeaders["X-CSRF"] = csrf;
+
+      const curCart: Record<string, number> = {};
+      const cartResp = await authFetch("/api/shopping/cart", { credentials: "same-origin" });
+      if (cartResp.ok) {
+        const cartData = (await cartResp.json()) as { items?: Array<{ sku: string; quantity: number }> };
+        for (const line of cartData.items || []) {
+          curCart[line.sku] = Number(line.quantity || 0);
         }
       }
+
       for (const item of result.items) {
         const pr = await authFetch(`/api/catalog/${item.product_id}`, { credentials: "same-origin" });
         if (!pr.ok) continue;
         const pdata = (await pr.json()) as { variants?: Array<{ sku: string; stock: number }> };
         const sku = (pdata.variants || []).find((v) => v.stock > 0)?.sku || pdata.variants?.[0]?.sku;
         if (!sku) continue;
-        const cr = await authFetch("/api/cart", {
+        const prev = curCart[sku] || 0;
+        const cr = await authFetch("/api/shopping/cart", {
           method: "POST",
           credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-            ...(ctx ? { "X-AfterCare-Context": ctx } : {}),
-          },
-          body: JSON.stringify({ sku, quantity: 1 }),
+          headers: mutHeaders,
+          body: JSON.stringify({ sku, previous: prev, quantity: Math.min(99, prev + 1) }),
         });
-        if (cr.ok) okCount += 1;
+        if (cr.ok) {
+          curCart[sku] = prev + 1;
+          okCount += 1;
+        }
       }
       if (okCount > 0) {
         setAddedMsg(`已将 ${okCount} 件套装商品一键加入购物车`);
         onBagChanged?.();
       } else {
-        setAddedMsg("请先登录后一键加购，或点击单个商品查看详情");
+        setAddedMsg("加购未成功，请点击商品详情单独加入购物车");
       }
     } finally {
       setAddingAll(false);

@@ -69,6 +69,11 @@ import guitarLooperStation from "../media/instruments/guitar_looper_station.webp
 import metronomeMechanicalWood from "../media/instruments/metronome_mechanical_wood.webp";
 import celloCarbonCase from "../media/instruments/cello_carbon_case.webp";
 import bassUkuleleAcoustic from "../media/instruments/bass_ukulele_acoustic.webp";
+import oboeGrenadillaWood from "../media/instruments/oboe_grenadilla_wood.webp";
+import bassoonMapleConcert from "../media/instruments/bassoon_maple_concert.webp";
+import tubaConcertBrass from "../media/instruments/tuba_concert_brass.webp";
+import guqinTraditionalLacquer from "../media/instruments/guqin_traditional_lacquer.webp";
+import studioDeskWorkstation from "../media/instruments/studio_desk_workstation.webp";
 import { cx } from "./cx";
 
 export {
@@ -157,6 +162,11 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
+  [/双簧管|Oboe|Lorée|Marigaux|YOB-/i, oboeGrenadillaWood],
+  [/大管|巴松|Bassoon|Renard|Schreiber S16/i, bassoonMapleConcert],
+  [/大号|上低音号|Tuba|Miraphone|YBB-|EBB534|YEP-/i, tubaConcertBrass],
+  [/古琴|伏羲式|仲尼式|蕉叶式|钧天坊|虞山琴社/i, guqinTraditionalLacquer],
+  [/工作台|工作桌|音箱脚架|Zaor MIZA|Zaor Croce|Output Platform/i, studioDeskWorkstation],
   [/卡林巴|拇指琴|Kalimba|Hluru|Gecko K17/i, kalimbaThumbPiano],
   [/马林巴|木琴|颤音琴|Marimba|Vibraphone|Adams Soloist|Adams XS2|YM-4600|YV-2700/i, marimbaXylophoneConcert],
   [/调音台|CQ-18T|MG12XU|X32 Producer|BiG SiX|Signature 12/i, mixingConsoleAnalog],

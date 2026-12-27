@@ -156,7 +156,7 @@ export function Account({
     const r = await authFetch(`/api/watches/${productId}`, {
       method: "DELETE",
       credentials: "same-origin",
-      headers: { "X-AfterCare-Context": me.context_tag },
+      headers: { "X-AfterCare-Context": me.context_tag, "X-CSRF": me.csrf },
     });
     if (r.ok) {
       setPriceWatches((prev) => prev.filter((w) => w.product_id !== productId));
@@ -430,6 +430,33 @@ export function Account({
 
           {tab === "favorites" && (
             <div className="space-y-5">
+              {priceWatches.length > 0 && (
+                <section className={cx(cardClass, "p-5")}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-semibold text-ink">
+                      降价 / 到货提醒订阅 ({priceWatches.length})
+                    </h2>
+                    <span className="text-xs text-ink-muted">价格或库存变动时自动推送通知</span>
+                  </div>
+                  <ul className="mt-3 divide-y divide-hairline-soft">
+                    {priceWatches.map((w) => (
+                      <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
+                        <a href={"/products/" + w.product_id} className="font-medium text-ink hover:underline">
+                          {w.product_name}
+                        </a>
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className="rounded-full bg-canvas px-2.5 py-0.5 text-ink-2">
+                            {w.watch_type === "restock" ? "到货提醒" : "降价提醒"}
+                          </span>
+                          <Button size="sm" variant="ghost" onClick={() => void removeWatch(w.product_id)}>
+                            取消订阅
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               <section className={cx(cardClass, "space-y-4 p-5")}>
                 <div className="flex items-center justify-between">
                   <h2 className="text-base font-semibold text-ink">
@@ -451,7 +478,7 @@ export function Account({
                             <strong className="cc-card-price mt-auto pt-2">{money(p.price_cents)}</strong>
                           </div>
                         </a>
-                        <div className="cc-card-foot">
+                        <div className="cc-card-foot flex items-center justify-between gap-3">
                           <a href={"/products/" + p.id}>查看详情</a>
                           <button
                             type="button"

@@ -724,3 +724,14 @@ def test_rig_architect_blueprints():
         assert len(bp["slots"]) >= 3
         total_share = sum(slot[3] for slot in bp["slots"])
         assert 0.99 <= total_share <= 1.01
+
+
+def test_comparator_requires_two_products():
+    import pytest
+    from fastapi import HTTPException
+
+    from aftercare import comparator
+
+    with pytest.raises(HTTPException) as exc:
+        comparator.compare_products([84545])
+    assert exc.value.status_code == 400

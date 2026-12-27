@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from . import auth, memory, semantic_catalog
-from .db import db
+from .product_images import cover_images
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["rig-architect"])
@@ -105,21 +105,11 @@ def _optional_owner(request: Request) -> str:
 
 
 def _load_sku_and_thumb(product_ids: list[int]) -> dict[int, dict[str, Any]]:
-    """Fetch first in-stock SKU id/code & latest thumbnail URL metadata from Postgres product_image + MySQL via catalog."""
+    """Fetch canonical cover thumbnail URLs via product_images.cover_images."""
     if not product_ids:
         return {}
-    meta: dict[int, dict[str, Any]] = {}
-    with db() as c:
-        rows = c.execute(
-            """SELECT DISTINCT ON (product_id) product_id, id
-               FROM product_image
-               WHERE product_id = ANY(%s)
-               ORDER BY product_id, featured DESC, created ASC""",
-            (product_ids,),
-        ).fetchall()
-        for r in rows:
-            meta[int(r["product_id"])] = {"image_url": f"/api/catalog/images/{r['id']}/thumbnail"}
-    return meta
+    covers = cover_images(product_ids)
+    return {pid: {"image_url": url} for pid, url in covers.items()}
 
 
 def build_grounded_rig(

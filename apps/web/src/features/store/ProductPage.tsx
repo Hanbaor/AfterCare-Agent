@@ -1,3 +1,4 @@
+import { readCompareList, toggleCompareItem } from "../../app/CompareTray";
 import { useEffect, useState } from "react";
 import type { Basket } from "./Bag";
 import { QuantityStepper } from "./QuantityStepper";
@@ -432,6 +433,7 @@ export function ProductPage({
   const [favBusy, setFavBusy] = useState(false);
   const [watched, setWatched] = useState(false);
   const [watchBusy, setWatchBusy] = useState(false);
+  const [inCompare, setInCompare] = useState(() => readCompareList().some((x) => String(x.id) === String(id)));
 
   useEffect(() => {
     if (!me || me.role !== "customer") {
@@ -461,6 +463,20 @@ export function ProductPage({
       .catch(() => {});
   }, [id, me?.owner]);
 
+  useEffect(() => {
+    const sync = () => setInCompare(readCompareList().some((x) => String(x.id) === String(id)));
+    sync();
+    window.addEventListener("ccshop-compare-change", sync);
+    return () => window.removeEventListener("ccshop-compare-change", sync);
+  }, [id]);
+
+  function toggleCompare() {
+    if (!p) return;
+    const res = toggleCompareItem({ id: Number(id), name: p.name });
+    setInCompare(res.added);
+    toast(res.added ? `已加入对比清单 (${res.count}/3)` : "已移出对比清单");
+  }
+
   async function toggleWatch() {
     if (!me || me.role !== "customer") {
       openLogin();
@@ -469,7 +485,7 @@ export function ProductPage({
     setWatchBusy(true);
     try {
       if (watched) {
-        const r = await authFetch(`/api/watches/${id}`, { method: "DELETE", credentials: "same-origin", headers: { "X-AfterCare-Context": me.context_tag } });
+        const r = await authFetch(`/api/watches/${id}`, { method: "DELETE", credentials: "same-origin", headers: { "X-AfterCare-Context": me.context_tag, "X-CSRF": me.csrf } });
         if (!r.ok) throw new Error("取消提醒失败");
         setWatched(false);
         toast("已取消降价 / 到货提醒");
@@ -477,7 +493,7 @@ export function ProductPage({
         const r = await authFetch("/api/watches", {
           method: "POST",
           credentials: "same-origin",
-          headers: { "Content-Type": "application/json", "X-AfterCare-Context": me.context_tag },
+          headers: { "Content-Type": "application/json", "X-AfterCare-Context": me.context_tag, "X-CSRF": me.csrf },
           body: JSON.stringify({
             product_id: Number(id),
             product_name: p?.name || "",
@@ -746,6 +762,9 @@ export function ProductPage({
             </Button>
             <Button variant="ghost" size="sm" disabled={watchBusy} onClick={() => void toggleWatch()}>
               <span>{watched ? "✓ 已设提醒" : "降价/到货提醒"}</span>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={toggleCompare}>
+              <span>{inCompare ? "✓ 已选对比" : "+ 加入对比"}</span>
             </Button>
             <Button variant="ghost" size="sm" onClick={consult}>
               <Icon name="help" className="size-4" />

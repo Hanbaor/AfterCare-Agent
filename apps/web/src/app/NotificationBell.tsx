@@ -23,16 +23,20 @@ const CATEGORY_LABEL: Record<string, string> = {
 export function NotificationBell({
   signedIn,
   contextTag,
+  csrf,
 }: {
   signedIn: boolean;
   contextTag?: string;
+  csrf?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotifItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const ctxHeaders = contextTag ? { "X-AfterCare-Context": contextTag } : undefined;
+  const ctxHeaders: Record<string, string> = {};
+  if (contextTag) ctxHeaders["X-AfterCare-Context"] = contextTag;
+  if (csrf) ctxHeaders["X-CSRF"] = csrf;
 
   async function refresh() {
     if (!signedIn) return;
