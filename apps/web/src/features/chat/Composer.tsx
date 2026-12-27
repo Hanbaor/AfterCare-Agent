@@ -4,6 +4,7 @@ import { Button, textLink } from "../../ui/Button";
 import { cx } from "../../ui/cx";
 import { selectClass } from "../../ui/Field";
 import { chipClass } from "./cards";
+import { VoiceInputButton } from "./VoiceInputButton";
 
 export function Composer({
   input,
@@ -156,10 +157,14 @@ export function Composer({
           >
             服务记录
           </a>
-          <Button
-            size="sm"
-            className="ml-auto"
-            disabled={
+          <div className="ml-auto flex items-center gap-2">
+            <VoiceInputButton
+              disabled={busy || (!!recipient && staffUncertain)}
+              onTranscript={(text) => onChange(msg.trim() ? `${msg.trim()} ${text}` : text)}
+            />
+            <Button
+              size="sm"
+              disabled={
               busy ||
               !msg.trim() ||
               (!recipient && !drafting && !modelReady) ||
@@ -174,7 +179,8 @@ export function Composer({
               : drafting
                 ? "生成退货方案"
                 : "发送"}
-          </Button>
+            </Button>
+          </div>
         </div>
       </div>
     </div>

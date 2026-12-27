@@ -25,6 +25,8 @@ export function Observability({ api }: { api: Api }) {
   const [criticStats, setCriticStats] = useState<{ total: number; passed: number; repaired: number; avg_latency_ms: number } | null>(null);
   const [aceData, setAceData] = useState<{ rules: Row[]; recent_sleep_runs: Row[] } | null>(null);
   const [sleepBusy, setSleepBusy] = useState(false);
+  const [ucpInfo, setUcpInfo] = useState<Row | null>(null);
+  const [kgStats, setKgStats] = useState<Row | null>(null);
   const [evalRes, setEvalRes] = useState<Row | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
 
@@ -72,6 +74,8 @@ export function Observability({ api }: { api: Api }) {
       setOtel(t);
       setCriticStats(cr);
       setAceData(ace);
+      fetch("/.well-known/ucp").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setUcpInfo(d); }).catch(() => {});
+      fetch("/api/kg/stats").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setKgStats(d); }).catch(() => {});
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -426,6 +430,62 @@ export function Observability({ api }: { api: Api }) {
             ))}
           </div>
         )}
+      </section>
+
+      <section className={cx(cardClass, "p-5 space-y-3")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              2026 开放智能体商业协议栈（A2A / UCP / MCP / AP2 / A2UI / HippoRAG 2）
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              面向外部 AI 购物助手与跨店协作的标准机器可读发现入口与实时知识图谱规模。
+            </p>
+          </div>
+          {kgStats && (
+            <span className="tabular rounded-full border border-hairline bg-canvas px-3 py-1 text-xs font-medium text-ink">
+              KG 图谱 {String(kgStats.edges || 0)} 边 · {String(kgStats.nodes || 0)} 节点 · UCP 商品 {String(ucpInfo?.merchant?.active_catalog_count || 0)}
+            </span>
+          )}
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+          <a
+            href="/.well-known/agent.json"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-[#ece9e2] bg-surface p-3 hover:border-ink transition-colors"
+          >
+            <div className="font-semibold text-ink">A2A Agent Card v0.3</div>
+            <div className="mt-0.5 font-mono text-[11px] text-ink-muted">/.well-known/agent.json</div>
+          </a>
+          <a
+            href="/.well-known/ucp"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-[#ece9e2] bg-surface p-3 hover:border-ink transition-colors"
+          >
+            <div className="font-semibold text-ink">Google/Shopify UCP v1.0</div>
+            <div className="mt-0.5 font-mono text-[11px] text-ink-muted">/.well-known/ucp</div>
+          </a>
+          <a
+            href="/api/ucp/catalog?limit=10"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-[#ece9e2] bg-surface p-3 hover:border-ink transition-colors"
+          >
+            <div className="font-semibold text-ink">UCP 商品 Feed</div>
+            <div className="mt-0.5 font-mono text-[11px] text-ink-muted">/api/ucp/catalog</div>
+          </a>
+          <a
+            href="/api/kg/stats"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-[#ece9e2] bg-surface p-3 hover:border-ink transition-colors"
+          >
+            <div className="font-semibold text-ink">HippoRAG 2 图谱指标</div>
+            <div className="mt-0.5 font-mono text-[11px] text-ink-muted">/api/kg/stats</div>
+          </a>
+        </div>
       </section>
     </div>
   );

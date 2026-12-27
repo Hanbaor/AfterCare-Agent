@@ -789,3 +789,20 @@ def test_hipporag2_ppr_and_role_taxonomy():
     ppr = gear_kg.run_personalized_pagerank(adj, {"p:1": 0.5, "r:mic": 0.5})
     assert ppr["p:2"] > ppr["p:3"] > 0
     assert len(ace_playbook.SEED_PLAYBOOK_RULES) >= 8
+
+
+def test_a2ui_elicitation_and_after_sales_skip():
+    from aftercare import a2ui
+
+    broad = a2ui.synthesize_a2ui_widget("我想买一把电吉他")
+    assert broad["a2ui_version"] == "1.0"
+    assert broad["widget"]["type"] == "a2ui.mcp_elicitation"
+    field_ids = [f["id"] for f in broad["widget"]["fields"]]
+    assert field_ids == ["budget", "scene"]
+
+    partial = a2ui.synthesize_a2ui_widget("预算5000想买一把电吉他")
+    assert partial["widget"]["type"] == "a2ui.mcp_elicitation"
+    assert [f["id"] for f in partial["widget"]["fields"]] == ["scene"]
+
+    after_sales = a2ui.synthesize_a2ui_widget("我的订单怎么退货")
+    assert after_sales["widget"] is None

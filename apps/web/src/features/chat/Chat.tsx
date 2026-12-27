@@ -7,6 +7,7 @@ import { cx } from "../../ui/cx";
 import { Icon } from "../../ui/Icon";
 import { AgentPanel, AgentStrip, WorkingRow } from "./AgentProcess";
 import { buildRuns, caseProgress, isWorking } from "./agentSteps";
+import { A2UIRenderer } from "./A2UIRenderer";
 import { ChatFeed } from "./ChatFeed";
 import { ChatServiceCase } from "./ChatServiceCase";
 import { ChatWelcome } from "./ChatWelcome";
@@ -537,6 +538,12 @@ export function Chat({
   const runs = buildRuns(events);
   const progress = caseProgress(events, working, actionState);
   const lastIsTool = events.at(-1)?.kind === "tool";
+  const lastUserRaw = [...events].reverse().find((ev) => ev.kind === "user")?.body?.message;
+  const lastUserText = lastUserRaw
+    ? String(lastUserRaw).startsWith("正在咨询：") && String(lastUserRaw).includes("\n")
+      ? String(lastUserRaw).slice(String(lastUserRaw).indexOf("\n") + 1).trim()
+      : String(lastUserRaw).trim()
+    : "";
   const toolbarButton =
     "h-8 rounded-md px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink aria-expanded:bg-surface-2 aria-expanded:text-ink disabled:opacity-40";
 
@@ -701,6 +708,15 @@ export function Chat({
               onPick={() => setPicking(true)}
               speakToStaff={speakToStaff}
             />
+            {!recipient && !working && lastUserText && (
+              <A2UIRenderer
+                query={lastUserText}
+                onRefine={(refined) => {
+                  requestId.current = "";
+                  void send(refined);
+                }}
+              />
+            )}
             {recipient &&
               !events.some(
                 (event) => event.body.result?.data?.ticket_ref === recipient,
