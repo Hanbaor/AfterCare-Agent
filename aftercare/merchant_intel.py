@@ -56,6 +56,7 @@ def build_merchant_intelligence(
     low_rating_reviews: list[dict[str, Any]] = []
     active_a2a = 0
     sop_count = 0
+    upcoming_trials: list[dict[str, Any]] = []
 
     try:
         with db() as c:
@@ -122,8 +123,8 @@ def build_merchant_intelligence(
             active_a2a = int(
                 c.execute(
                     """SELECT COUNT(*) AS n FROM a2a_negotiation
-                       WHERE merchant_owner = %s AND status IN ('PROPOSED', 'COUNTERED', 'ACCEPTED')""",
-                    (owner,),
+                       WHERE store_id::text = %s AND state IN ('PROPOSED', 'COUNTERED', 'ACCEPTED')""",
+                    (store_id,),
                 ).fetchone()["n"]
                 or 0
             )
@@ -134,6 +135,24 @@ def build_merchant_intelligence(
                 ).fetchone()["n"]
                 or 0
             )
+            t_rows = c.execute(
+                """SELECT id, buyer_owner, product_id, product_name, preferred_date, time_slot, buyer_phone
+                   FROM store_trial_booking
+                   WHERE merchant_owner = %s AND status = 'CONFIRMED'
+                   ORDER BY preferred_date ASC, created_at DESC LIMIT 5""",
+                (owner,),
+            ).fetchall()
+            for tr in t_rows:
+                upcoming_trials.append(
+                    {
+                        "id": str(tr["id"]),
+                        "buyer_owner": tr["buyer_owner"],
+                        "product_id": int(tr["product_id"]),
+                        "product_name": tr["product_name"],
+                        "preferred_date": tr["preferred_date"],
+                        "time_slot": tr["time_slot"],
+                    }
+                )
     except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
         logger.debug("merchant intelligence postgres query partial fallback: %s", exc)
 
@@ -150,6 +169,11 @@ def build_merchant_intelligence(
         top_w = watch_signals[0]
         recommendations.append(
             f"买家需求雷达：《{top_w['name'][:22]}》已有 {top_w['watchers']} 位买家开启降价/到货订阅，可考虑小幅促销或现货推广。"
+        )
+    if upcoming_trials:
+        t0 = upcoming_trials[0]
+        recommendations.append(
+            f"线下试音提醒：乐手 {t0['buyer_owner']} 已预约 {t0['preferred_date']} {t0['time_slot']} 到店试音《{t0['product_name'][:20]}》，请提前调音备琴。"
         )
     if active_a2a > 0:
         recommendations.append(f"当前有 {active_a2a} 笔 A2A 售后协商待确认执行，及时闭环可显著提升店铺口碑。")
@@ -172,5 +196,6 @@ def build_merchant_intelligence(
         "improvement_reviews": low_rating_reviews,
         "active_a2a_count": active_a2a,
         "coala_sop_count": sop_count,
+        "upcoming_trials": upcoming_trials,
         "recommendations": recommendations,
     }

@@ -755,3 +755,17 @@ def test_merchant_intel_offline_summary():
     assert res["low_stock_count"] == 2
     assert res["total_stock"] == 21
     assert len(res["recommendations"]) >= 1
+
+
+def test_trial_booking_schema():
+    from aftercare import trial_bookings
+
+    b = trial_bookings.TrialCreate(
+        product_id=84545,
+        product_name="Neve 1073SPX",
+        preferred_date="2026-12-30",
+        time_slot="14:00–16:00",
+        buyer_phone="13800138000",
+    )
+    assert b.product_id == 84545
+    assert b.time_slot in trial_bookings.VALID_SLOTS

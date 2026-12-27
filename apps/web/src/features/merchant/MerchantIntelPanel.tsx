@@ -29,6 +29,14 @@ interface IntelData {
   review_avg: number;
   active_a2a_count: number;
   coala_sop_count: number;
+  upcoming_trials?: Array<{
+    id: string;
+    buyer_owner: string;
+    product_id: number;
+    product_name: string;
+    preferred_date: string;
+    time_slot: string;
+  }>;
   recommendations: string[];
 }
 
@@ -138,6 +146,22 @@ export function MerchantIntelPanel({
             </li>
           ))}
         </ul>
+      )}
+
+      {data.upcoming_trials && data.upcoming_trials.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold text-ink">近期线下到店试音预约 ({data.upcoming_trials.length})</h3>
+          <ul className="divide-y divide-hairline-soft rounded-lg border border-hairline-soft bg-canvas px-3 text-xs">
+            {data.upcoming_trials.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="font-medium text-ink">{t.product_name}</span>
+                <span className="tabular text-ink-muted">
+                  乐手 {t.buyer_owner} · {t.preferred_date} {t.time_slot}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {(data.low_stock_items.length > 0 || data.watch_signals.length > 0) && (

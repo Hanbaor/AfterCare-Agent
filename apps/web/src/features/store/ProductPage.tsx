@@ -1,3 +1,4 @@
+import { TrialBookingModal } from "./TrialBookingModal";
 import { toggleCompareId, useCompareIds } from "./CompareTray";
 import { useEffect, useState } from "react";
 import type { Basket } from "./Bag";
@@ -433,6 +434,7 @@ export function ProductPage({
   const [favBusy, setFavBusy] = useState(false);
   const [watched, setWatched] = useState(false);
   const [watchBusy, setWatchBusy] = useState(false);
+  const [trialOpen, setTrialOpen] = useState(false);
   const compareIds = useCompareIds();
   const inCompare = compareIds.includes(Number(id));
 
@@ -763,6 +765,19 @@ export function ProductPage({
             <Button variant="ghost" size="sm" onClick={toggleCompare}>
               <span>{inCompare ? "✓ 已选对比" : "+ 加入对比"}</span>
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (!me || me.role !== "customer") {
+                  openLogin();
+                  return;
+                }
+                setTrialOpen(true);
+              }}
+            >
+              <span>预约到店试音</span>
+            </Button>
             <Button variant="ghost" size="sm" onClick={consult}>
               <Icon name="help" className="size-4" />
               咨询客服
@@ -803,6 +818,15 @@ export function ProductPage({
       <ProductReviews productId={p.id} variantLabel={v?.label} />
       <SimilarInstruments product={p} />
       <RecentlyViewed exclude={p.id} />
+          <TrialBookingModal
+        open={trialOpen}
+        onClose={() => setTrialOpen(false)}
+        me={me}
+        productId={Number(id)}
+        productName={p.name}
+        storeId={p.seller?.id}
+        storeName={p.seller?.name}
+      />
     </main>
   );
 }

@@ -74,6 +74,7 @@ export function Account({
   const [tab, setTab] = useState<AccountTab>("overview");
   const [summary, setSummary] = useState<AccountSummary | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
+  const [myTrials, setMyTrials] = useState<Array<{ id: string; store_name: string; store_address: string; amap_nav_url: string; product_id: number; product_name: string; preferred_date: string; time_slot: string; status: string }>>([]);
   const [priceWatches, setPriceWatches] = useState<Array<{ id: string; product_id: number; product_name: string; watch_type: string; target_price_cents: number }>>([]);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -102,14 +103,16 @@ export function Account({
   async function loadAll() {
     if (!me || me.role !== "customer") return;
     try {
-      const [sum, addr, watchesRes] = await Promise.all([
+      const [sum, addr, watchesRes, trialsRes] = await Promise.all([
         api("account/summary").catch(() => null),
         api("shipping/addresses").catch(() => ({ items: [] })),
         api("watches").catch(() => ({ items: [] })),
+        api("trials/mine").catch(() => ({ items: [] })),
       ]);
       if (sum) setSummary(sum);
       setAddresses(addr.items || []);
       setPriceWatches(watchesRes?.items || []);
+      setMyTrials(trialsRes?.items || []);
     } catch {}
   }
 
@@ -151,6 +154,21 @@ export function Account({
     await api(`shipping/addresses/${id}/delete`, {});
     toast("已删除地址");
     await loadAll();
+  }
+
+  async function cancelTrial(bookingId: string) {
+    if (!me) return;
+    const r = await authFetch(`/api/trials/${bookingId}/cancel`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-AfterCare-Context": me.context_tag, "X-CSRF": me.csrf },
+    });
+    if (r.ok) {
+      setMyTrials((prev) => prev.map((t) => (t.id === bookingId ? { ...t, status: "CANCELLED" } : t)));
+      toast("已取消该次线下试音预约");
+    } else {
+      toast("取消预约失败");
+    }
   }
 
   async function removeWatch(productId: number) {
@@ -432,6 +450,47 @@ export function Account({
 
           {tab === "favorites" && (
             <div className="space-y-5">
+              {myTrials.length > 0 && (
+                <section className={cx(cardClass, "p-5")}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-semibold text-ink">
+                      我的线下试音预约 ({myTrials.filter((t) => t.status === "CONFIRMED").length})
+                    </h2>
+                    <span className="text-xs text-ink-muted">支持到店前免费取消</span>
+                  </div>
+                  <ul className="mt-3 divide-y divide-hairline-soft">
+                    {myTrials.map((t) => (
+                      <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                        <div className="space-y-0.5">
+                          <a href={"/products/" + t.product_id} className="font-medium text-ink hover:underline">
+                            {t.product_name}
+                          </a>
+                          <p className="text-xs text-ink-muted">
+                            {t.store_name} · {t.preferred_date} {t.time_slot}
+                            {t.store_address ? ` · ${t.store_address}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          {t.amap_nav_url && t.status === "CONFIRMED" && (
+                            <a href={t.amap_nav_url} target="_blank" rel="noreferrer" className="text-ink underline-offset-4 hover:underline">
+                              高德导航 ↗
+                            </a>
+                          )}
+                          <span className="rounded-full bg-canvas px-2.5 py-0.5 text-ink-2">
+                            {t.status === "CONFIRMED" ? "已确认" : t.status === "COMPLETED" ? "已核销" : "已取消"}
+                          </span>
+                          {t.status === "CONFIRMED" && (
+                            <Button size="sm" variant="ghost" onClick={() => void cancelTrial(t.id)}>
+                              取消预约
+                            </Button>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               {priceWatches.length > 0 && (
                 <section className={cx(cardClass, "p-5")}>
                   <div className="flex flex-wrap items-center justify-between gap-2">

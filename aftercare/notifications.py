@@ -63,10 +63,10 @@ def _sync_live_proactive_alerts(owner: str) -> None:
         with db() as conn:
             # 1. Surface latest A2A merchant proposal ready for buyer review
             a2a_rows = conn.execute(
-                """SELECT id, status, product_title
+                """SELECT id, state AS status, product_name AS product_title
                    FROM a2a_negotiation
-                   WHERE buyer_owner = %s AND status IN ('PROPOSED', 'COUNTERED', 'ACCEPTED')
-                   ORDER BY updated_at DESC LIMIT 2""",
+                   WHERE owner = %s AND state IN ('PROPOSED', 'COUNTERED', 'ACCEPTED')
+                   ORDER BY updated DESC LIMIT 2""",
                 (owner,),
             ).fetchall()
             for row in a2a_rows:

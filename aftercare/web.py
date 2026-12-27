@@ -21,6 +21,7 @@ from .memory import router as memory_router
 from .notifications import router as notifications_router
 from .rig_architect import router as rig_architect_router
 from .comparator import router as comparator_router
+from .trial_bookings import router as trial_bookings_router
 from .mobile_auth import router as mobile_auth_router
 from .semantic_catalog import router as semantic_catalog_router
 from .account import router as account_router
@@ -54,6 +55,7 @@ app.include_router(memory_router)
 app.include_router(notifications_router)
 app.include_router(rig_architect_router)
 app.include_router(comparator_router)
+app.include_router(trial_bookings_router)
 
 
 @app.exception_handler(BusinessError)
