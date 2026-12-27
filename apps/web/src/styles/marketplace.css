@@ -1821,13 +1821,26 @@ dialog.signin-dialog {
   margin: auto;
 }
 @media (max-width: 639px) {
-  .bag-row {
+  .bag-line {
     flex-wrap: wrap;
     align-items: flex-start !important;
   }
-  .bag-row .line-subtotal {
+  .bag-line .line-subtotal {
     width: 100%;
     text-align: right;
+    padding-top: 6px;
+    border-top: 1px dashed var(--cc-line-soft);
+  }
+}
+
+@media (max-width: 639px) {
+  .bag-line {
+    flex-wrap: wrap !important;
+  }
+  .bag-line > :last-child {
+    width: 100%;
+    text-align: right;
+    margin-top: 6px;
     padding-top: 6px;
     border-top: 1px dashed var(--cc-line-soft);
   }

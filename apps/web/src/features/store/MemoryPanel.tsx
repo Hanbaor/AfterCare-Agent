@@ -195,7 +195,7 @@ export function MemoryPanel({
       <form onSubmit={(e) => void handleAdd(e)} className="flex flex-col gap-2 sm:flex-row">
         <select
           aria-label="记忆层级"
-          className={cx(selectClass, "sm:w-36")}
+          className={cx(selectClass, "h-11! sm:w-36")}
           value={tier}
           onChange={(e) => setTier(e.target.value as "semantic" | "procedural")}
         >

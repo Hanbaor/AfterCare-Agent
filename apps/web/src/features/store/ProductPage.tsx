@@ -375,7 +375,7 @@ function SimilarInstruments({ product }: { product: Product }) {
   }, [product.id, product.name, product.brand]);
   if (!items.length) return null;
   return (
-    <section className="mt-10 border-t border-hairline pt-8" aria-label="同类乐器推荐">
+    <section className="mt-10 mb-8 border-t border-hairline pt-8" aria-label="同类乐器推荐">
       <div className="mb-4 flex items-baseline justify-between">
         <h2 className="text-lg font-bold text-ink">同类乐器推荐</h2>
         <a
