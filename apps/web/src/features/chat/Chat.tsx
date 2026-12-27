@@ -151,6 +151,12 @@ export function Chat({
   const [picking, setPicking] = useState(false);
   const [feedback, setFeedback] = useState<Record<number, Row>>({});
   const [actionState, setActionState] = useState<Row>();
+  const [memoryCount, setMemoryCount] = useState(0);
+  useEffect(() => {
+    api("memory")
+      .then((res) => setMemoryCount(Number(res?.stats?.active_count || 0)))
+      .catch(() => {});
+  }, [me.owner]);
   const storeKey =
     "aftercare:conversation:" +
     JSON.stringify([
@@ -767,7 +773,7 @@ export function Chat({
           onSend={() => void send()}
         />
       </div>
-      <AgentPanel progress={progress} />
+      <AgentPanel progress={progress} memoryCount={memoryCount} />
     </div>
   );
 }

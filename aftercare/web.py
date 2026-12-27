@@ -683,6 +683,13 @@ def ops_metrics(u=Depends(operator)):
     return observability.metrics()
 
 
+@app.post("/api/ops/run-eval")
+async def ops_run_eval(u=Depends(operator)):
+    from .agent_eval import run_live_agent_eval
+
+    return await asyncio.to_thread(run_live_agent_eval)
+
+
 @app.get("/api/ops/otel-traces")
 def ops_otel_traces(
     limit: int = Query(default=30, ge=5, le=100),

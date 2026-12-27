@@ -22,6 +22,19 @@ const STATE_META: Record<string, { label: string; tone: string }> = {
 export function Observability({ api }: { api: Api }) {
   const [data, setData] = useState<Row | null>(null);
   const [otel, setOtel] = useState<Row | null>(null);
+  const [evalRes, setEvalRes] = useState<Row | null>(null);
+  const [evalBusy, setEvalBusy] = useState(false);
+
+  async function runEval() {
+    setEvalBusy(true);
+    try {
+      setEvalRes(await api("ops/run-eval", {}));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setEvalBusy(false);
+    }
+  }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -287,6 +300,43 @@ export function Observability({ api }: { api: Api }) {
           )}
         </section>
       )}
+    
+      <section className={cx(cardClass, "p-5")}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-ink">2026 Agent 能力五维自测基准</h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              零外部模型成本实时核验：pgvector 语义检索 Precision@3、CoALA 记忆引擎、0ms 安全护栏、AP2 密码学防篡改与数据完备度。
+            </p>
+          </div>
+          <Button size="sm" disabled={evalBusy} onClick={() => void runEval()}>
+            {evalBusy ? "评测运行中…" : evalRes ? "重新评测" : "运行实时 Agent 评测"}
+          </Button>
+        </div>
+        {evalRes && (
+          <div className="mt-4 space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-[#faf9f6] border border-[#ece9e2] px-4 py-3">
+              <div>
+                <span className="text-xs text-ink-muted">综合就绪度评分</span>
+                <strong className="ml-3 tabular text-2xl font-bold text-ink">{evalRes.overall_score} / 100</strong>
+              </div>
+              <span className="tabular text-xs text-ink-muted">耗时 {evalRes.elapsed_ms} ms</span>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+              {(evalRes.pillars || []).map((pl: Row) => (
+                <div key={pl.id} className="rounded-xl border border-[#ece9e2] bg-surface p-3.5">
+                  <div className="flex items-baseline justify-between gap-1">
+                    <span className="text-xs font-semibold text-ink">{pl.title}</span>
+                    <strong className="tabular text-sm font-bold text-success">{pl.score}%</strong>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">{pl.summary}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function ChatWelcome({
   onSend: (text: string) => void;
 }) {
   return (
-    <div className="welcome-care mx-auto max-w-lg py-4">
+    <div className="welcome-care mx-auto max-w-lg pt-7 pb-4">
       <AgentMark className="size-10 [&_svg]:size-5" />
       <h3 className="mt-3 text-headline">
         {ctx?.item ? "这件商品怎么了？" : "你好，有什么可以帮你？"}

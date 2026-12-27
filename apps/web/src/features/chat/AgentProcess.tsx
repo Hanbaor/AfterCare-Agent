@@ -91,8 +91,24 @@ function ToolRow({ step, dark }: { step: TraceStep; dark?: boolean }) {
 }
 
 /** Desktop rail: a dark console that keeps the case in view beside the conversation. */
-export function AgentPanel({ progress }: { progress: Progress }) {
+export function AgentPanel({ progress, memoryCount = 0 }: { progress: Progress; memoryCount?: number }) {
   const { stages, steps, status, headline, action } = progress;
+  const isShoppingMode =
+    steps.length > 0 &&
+    steps.every((s) =>
+      [
+        "search_products",
+        "browse_shopping_ideas",
+        "get_product",
+        "compare_products",
+        "build_instrument_rig",
+        "get_cart",
+        "prepare_cart_addition",
+        "apply_cart_command",
+        "list_pickup_stores",
+        "plan_pickup_route",
+      ].includes(s.name),
+    );
   const total = steps.reduce((sum, step) => sum + (step.ms || 0), 0);
   return (
     <aside
@@ -116,6 +132,25 @@ export function AgentPanel({ progress }: { progress: Progress }) {
       ) : (
         <p className="mt-2 text-xs text-ink-muted">{headline}</p>
       )}
+      {memoryCount > 0 && (
+        <a
+          href="/account"
+          className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-[#e6e3dc] bg-surface px-3 py-2 text-xs text-ink transition-colors hover:border-ink"
+        >
+          <span className="font-medium">CoALA 长期记忆已加载</span>
+          <span className="tabular rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-white">
+            {memoryCount} 条 ›
+          </span>
+        </a>
+      )}
+      {isShoppingMode ? (
+        <ol className="mt-4 space-y-2.5 text-xs text-ink-2">
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">1</span>加载乐手 CoALA 偏好与规则</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">2</span>pgvector 512d 语义与实时库存检索</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">3</span>核验多规格价格与门店自提能力</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">4</span>生成交互推荐 / 配单并沉淀新记忆</li>
+        </ol>
+      ) : (
       <ol className="mt-5">
         {stages.map((stage, i) => (
           <li key={stage.key} className="relative flex gap-3 pb-5 last:pb-0">
@@ -145,6 +180,7 @@ export function AgentPanel({ progress }: { progress: Progress }) {
           </li>
         ))}
       </ol>
+      )}
       <div className="mt-5 rounded-md border border-hairline-soft p-3">
         <p className="flex items-center gap-1.5 text-xs font-medium">
           <Icon name="shield" className="size-3.5 text-agent" />

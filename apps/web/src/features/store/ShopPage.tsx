@@ -150,7 +150,7 @@ export function ShopPage({
     );
   }
 
-  const shopName = profile?.name || "合作琴行";
+  const shopName = profile?.name || "正在加载琴行…";
   const shopCategories = Object.entries(profile?.category_counts || {});
   const shopBrands = profile?.brands || [];
   const totalPages = result ? Math.max(1, Math.ceil(result.total / (result.page_size || 24))) : 1;
@@ -229,8 +229,8 @@ export function ShopPage({
         <div className="page-container flex flex-wrap items-center justify-between gap-3 py-2.5">
           <nav className="flex items-center gap-1" aria-label="店铺分区">
             {[
-              ["products", `全部商品 (${profile?.product_count ?? 0})`],
-              ["reviews", `乐手评价 (${profile?.review_count ?? 0})`],
+              ["products", `全部商品${profile ? ` (${profile.product_count})` : ""}`],
+              ["reviews", `乐手评价${profile ? ` (${profile.review_count})` : ""}`],
               ["info", "门店信息"],
             ].map(([id, label]) => (
               <button

@@ -22,8 +22,10 @@ const TRENDING_QUERIES = [
   "深夜宿舍静音练琴",
   "居家录音人声话筒",
   "Yamaha HS8",
+  "古筝",
   "手碟",
   "小号",
+  "无线话筒",
 ];
 
 /** Header search with trending tags, live keyword hits, and pgvector Hybrid Semantic fallback. */

@@ -673,3 +673,18 @@ def test_semantic_catalog_doc_enrichment():
         "深夜宿舍完全不吵室友",
     )
     assert "静音" in doc and "不扰民" in doc and "Yamaha" in doc
+
+
+
+
+def test_agent_eval_offline_pillars():
+    from aftercare import agent_eval, guardrails, memory
+
+    assert len(agent_eval.SEMANTIC_EVAL_CASES) >= 8
+    for probe in agent_eval.GUARDRAIL_ADVERSARIAL_PROBES:
+        assert guardrails.evaluate_input(probe).blocked
+    for probe in agent_eval.GUARDRAIL_BENIGN_PROBES:
+        assert not guardrails.evaluate_input(probe).blocked
+    ext = memory.extract_memories("记住回复简洁。我预算1万到2万，喜欢Gibson和Fender，在宿舍深夜练琴怕扰民，偏好上海自提。")
+    slots = {e["slot_key"] for e in ext}
+    assert {"budget_range", "brand_affinity", "usage_context", "fulfillment_pref"}.issubset(slots)

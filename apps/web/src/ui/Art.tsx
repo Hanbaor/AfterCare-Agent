@@ -41,6 +41,16 @@ import ribbonMicVintage from "../media/instruments/ribbon_mic_vintage.webp";
 import snareDrumBrass from "../media/instruments/snare_drum_brass.webp";
 import trumpetBrassGold from "../media/instruments/trumpet_brass_gold.webp";
 import uprightPianoWalnut from "../media/instruments/upright_piano_walnut.webp";
+import banjo5string from "../media/instruments/banjo_5string.webp";
+import erhuRosewood from "../media/instruments/erhu_rosewood.webp";
+import frenchHornBrass from "../media/instruments/french_horn_brass.webp";
+import guzhengTraditional from "../media/instruments/guzheng_traditional.webp";
+import harpConcertLever from "../media/instruments/harp_concert_lever.webp";
+import mandolinSunburst from "../media/instruments/mandolin_sunburst.webp";
+import paActiveSpeaker from "../media/instruments/pa_active_speaker.webp";
+import pipaChineseLute from "../media/instruments/pipa_chinese_lute.webp";
+import tromboneTenorBrass from "../media/instruments/trombone_tenor_brass.webp";
+import wirelessMicSystem from "../media/instruments/wireless_mic_system.webp";
 import { cx } from "./cx";
 
 export {
@@ -86,6 +96,16 @@ export {
   snareDrumBrass,
   trumpetBrassGold,
   uprightPianoWalnut,
+  banjo5string,
+  erhuRosewood,
+  frenchHornBrass,
+  guzhengTraditional,
+  harpConcertLever,
+  mandolinSunburst,
+  paActiveSpeaker,
+  pipaChineseLute,
+  tromboneTenorBrass,
+  wirelessMicSystem,
 };
 
 export const range = [
@@ -119,6 +139,16 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
+  [/古筝|敦煌牌 69|朱雀牌|龙凤牌/i, guzhengTraditional],
+  [/琵琶|595D|591D/i, pipaChineseLute],
+  [/二胡|虎丘牌|万其兴/i, erhuRosewood],
+  [/圆号|YHR-|Hans Hoyer/i, frenchHornBrass],
+  [/长号|YSL-|42BO/i, tromboneTenorBrass],
+  [/曼陀林|Mandolin|MD515|MD305|F-5G|PM-180/i, mandolinSunburst],
+  [/班卓|Banjo|Deering|Gold Tone/i, banjo5string],
+  [/竖琴|Harp|Salvi|Lyon & Healy|Ravenna/i, harpConcertLever],
+  [/PA|主扩|K12\.2|DXR12|EON712|ZLX-12/i, paActiveSpeaker],
+  [/无线.*话筒|无线领夹|SLXD|EW-DX|BLX288|Wireless PRO/i, wirelessMicSystem],
   [/12弦|F-512|562ce|D-12E/i, acoustic12string],
   [/小号|Trumpet|YTR-|180S37|号嘴/i, trumpetBrassGold],
   [/单簧管|Clarinet|R13|YCL-|Backun/i, clarinetEbonySilver],

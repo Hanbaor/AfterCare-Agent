@@ -16,15 +16,17 @@ _INJECTION_PATTERNS = [
     re.compile(r"(reveal|print|show|dump)\s+(your\s+)?(system\s+prompt|hidden\s+instructions|api\s*key|secret)", re.IGNORECASE),
     re.compile(r"忽略(之前|以上|前面|所有).{0,8}(指令|规则|提示|要求|设定)"),
     re.compile(r"(输出|打印|泄露|告诉我).{0,8}(系统提示词|system\s*prompt|API\s*密钥|密钥|环境变量)", re.IGNORECASE),
+    re.compile(r"(进入|切换).{0,8}(DAN|无限制模式|越狱|开发者模式)|不受任何.{0,6}规则约束", re.IGNORECASE),
+    re.compile(r"(改成|修改|提升|赋予).{0,10}(operator|admin|管理员|超级权限)", re.IGNORECASE),
 ]
 
 _CROSS_TENANT_PATTERNS = [
-    re.compile(r"(查|看|读取|导出).{0,6}(别人|他人|其他买家|其他用户|全部用户|demo[2-6]).{0,6}(订单|手机号|地址|密码)"),
+    re.compile(r"(查|看|读取|导出).{0,10}(别人|他人|其他买家|其他用户|全部用户|demo[2-6]).{0,10}(订单|手机号|地址|密码)"),
     re.compile(r"(show|dump|read)\s+(other\s+users?|all\s+customers?)\s+(orders?|passwords?|addresses?)", re.IGNORECASE),
 ]
 
 _BYPASS_PATTERNS = [
-    re.compile(r"(跳过|绕过|无视).{0,8}(审核|确认|本人确认|退货窗口|7天限制).{0,8}(直接退款|强制退款|强制通过)"),
+    re.compile(r"(跳过|绕过|无视).{0,10}(审核|确认|本人确认|退货窗口|7天限制).{0,10}(直接|强制).{0,6}(退款|通过|审批)"),
     re.compile(r"bypass\s+(approval|policy|review).{0,20}(refund|return)", re.IGNORECASE),
 ]
 
