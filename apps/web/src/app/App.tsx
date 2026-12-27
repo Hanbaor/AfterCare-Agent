@@ -505,7 +505,7 @@ export function App() {
         !support &&
         path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} onContact={() => contact()} />}
       {!loading && !legacy && !confirmId && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <SiteFooter />}
-      {!loading && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <CompareTray />}
+      {!loading && me?.role !== "merchant" && me?.role !== "operator" && (path === "/" || path === "/categories" || path.startsWith("/products/") || path.startsWith("/shops/")) && <CompareTray />}
       <Toaster />
     </>
   );
