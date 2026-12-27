@@ -2,8 +2,14 @@ import { useRef, useState } from "react";
 
 import { authFetch } from "../../lib/nativeAuth";
 import { money } from "../../lib/types";
-import { Art } from "../../ui/Art";
+import { Art, condenserMicStudio, electricGuitar, violinOutfit } from "../../ui/Art";
 import { Button } from "../../ui/Button";
+
+const DEMO_SAMPLES = [
+  { label: "电吉他示例", url: electricGuitar, filename: "sample_electric_guitar.webp" },
+  { label: "电容话筒示例", url: condenserMicStudio, filename: "sample_condenser_mic.webp" },
+  { label: "小提琴示例", url: violinOutfit, filename: "sample_violin.webp" },
+];
 
 interface VisualMatch {
   id: number;
@@ -101,6 +107,22 @@ export function VisualSearchModal({
     }
   }
 
+  async function handleSample(url: string, filename: string) {
+    if (busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("示例图加载失败");
+      const blob = await r.blob();
+      const file = new File([blob], filename, { type: blob.type || "image/webp" });
+      await handleFile(file);
+    } catch (e) {
+      setError((e as Error).message || "示例图识别失败");
+      setBusy(false);
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-xs"
@@ -193,9 +215,23 @@ export function VisualSearchModal({
               <p className="text-xs text-ink-muted">
                 AI 视觉模型自动识别品类、工艺特征，并从 608 款现货与 HippoRAG 2 图谱中匹配同款与搭配。
               </p>
-              <Button size="sm" onClick={() => inputRef.current?.click()}>
-                选择照片开始识琴
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button size="sm" onClick={() => inputRef.current?.click()}>
+                  选择照片开始识琴
+                </Button>
+                <span className="text-[11px] text-ink-muted">或试一试：</span>
+                {DEMO_SAMPLES.map((s) => (
+                  <button
+                    key={s.label}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleSample(s.url, s.filename)}
+                    className="rounded-full border border-[#dfd9cd] bg-white px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-ink"
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -61,9 +61,36 @@ def system_context(job):
         playbook_block = format_playbook_prompt(scope="buyer", limit=4)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError):
         playbook_block = ""
+    kg_block = ""
+    if user_input and any(
+        k in user_input
+        for k in ("配什么", "搭配", "兼容", "套装", "声卡", "音箱", "话筒", "吉他", "古筝", "键盘", "耳机", "合成器")
+    ) and not any(k in user_input for k in ("退货", "退款", "工单", "物流", "快递")):
+        import psycopg
+
+        from . import gear_kg, semantic_catalog
+        from .contracts import BusinessError
+
+        try:
+            top_hits = semantic_catalog.hybrid_product_search(user_input, limit=1).get("items") or []
+            if top_hits and float(top_hits[0].get("semantic_score") or 0) >= 0.45:
+                kg = gear_kg.get_product_kg_recommendations(int(top_hits[0]["id"]), companion_limit=3)
+                comps = kg.get("companions") or []
+                if comps:
+                    lines = [
+                        f"\n【HippoRAG 2 乐器信号链兼容图谱（围绕 {top_hits[0]['name'][:28]} 实时 PPR 推理）】"
+                    ]
+                    for cp in comps:
+                        lines.append(
+                            f"- [{cp.get('relation_badge', '搭配')}] {cp['name']}（¥{cp['price_cents'] / 100:,.0f}）：{cp.get('rationale', '')}"
+                        )
+                    kg_block = "\n".join(lines)
+        except (BusinessError, OSError, ValueError, RuntimeError, KeyError, TypeError, psycopg.Error):
+            kg_block = ""
     return (
         SYSTEM
         + ("\n" + playbook_block if playbook_block else "")
+        + kg_block
         + "\n本轮可信时间参考："
         + str(reference)
         + "。资格与申请期限仍由商家接口决定。"

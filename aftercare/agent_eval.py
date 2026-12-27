@@ -231,7 +231,7 @@ def run_live_agent_eval() -> dict[str, Any]:
         ("pgvector 商品向量覆盖 >= 600", pe_cnt >= 600),
         ("CoALA 活跃长期记忆 >= 15", mem_cnt >= 15),
         ("已购验证乐手评价 >= 780", rev_cnt >= 780),
-        ("商品实拍主图覆盖 >= 590", img_cnt >= 590),
+        ("商品实拍主图 100% 覆盖 (>= 608)", img_cnt >= 608),
     ]
     rig_res = rig_architect.build_grounded_rig(scene="bedroom_vocal", budget_yuan=8000)
     cov_checks.append(

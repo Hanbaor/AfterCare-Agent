@@ -12,7 +12,6 @@ from .config import required
 from .db import db as _default_db
 
 
-
 def _copilot_fallback_reply(store_ctx: dict) -> str:
     """Grounded real-time operational summary when upstream LLM is temporarily rate-limited."""
     store_name = store_ctx.get("store_name") or "本店"
@@ -233,7 +232,11 @@ async def handle_copilot(payload: dict) -> dict:
         merchant_owner = str(store_ctx.get("owner") or "")
         if merchant_owner:
             try:
-                from .memory import format_memory_prompt, ingest_conversation_turn, recall_memories
+                from .memory import (
+                    format_memory_prompt,
+                    ingest_conversation_turn,
+                    recall_memories,
+                )
 
                 ingest_conversation_turn(merchant_owner, last_user, scope="merchant")
                 recalled = recall_memories(merchant_owner, last_user, scope="merchant", limit=5, touch=True)
@@ -247,6 +250,55 @@ async def handle_copilot(payload: dict) -> dict:
             playbook_block = format_playbook_prompt(scope="merchant", limit=4)
         except (OSError, ValueError, RuntimeError, KeyError, TypeError):
             playbook_block = ""
+        ops_live_block = ""
+        if merchant_owner:
+            import psycopg
+
+            from .db import db as _db
+
+            try:
+                with _db() as _c:
+                    t_rows = _c.execute(
+                        """SELECT buyer_owner, product_name, preferred_date, time_slot
+                           FROM store_trial_booking
+                           WHERE merchant_owner=%s AND status='CONFIRMED'
+                           ORDER BY preferred_date ASC, created_at DESC LIMIT 4""",
+                        (merchant_owner,),
+                    ).fetchall()
+                    store_row = _c.execute(
+                        "SELECT id FROM merchant_store WHERE owner=%s AND shop='mall' LIMIT 1",
+                        (merchant_owner,),
+                    ).fetchone()
+                    w_rows = []
+                    if store_row:
+                        w_rows = _c.execute(
+                            """SELECT w.product_name, COUNT(*) AS cnt
+                               FROM price_stock_watch w
+                               JOIN (SELECT DISTINCT product_id FROM product_image WHERE store_id=%s) pi
+                                 ON pi.product_id = w.product_id
+                               WHERE w.active = TRUE
+                               GROUP BY w.product_name
+                               ORDER BY cnt DESC LIMIT 4""",
+                            (store_row["id"],),
+                        ).fetchall()
+                parts = []
+                if t_rows:
+                    parts.append(
+                        "【近期已确认线下到店试音预约】\n"
+                        + "\n".join(
+                            f"- {r['preferred_date']} {r['time_slot']} · 乐手 {r['buyer_owner']} 预约试音《{r['product_name']}》"
+                            for r in t_rows
+                        )
+                    )
+                if w_rows:
+                    parts.append(
+                        "【本店买家降价/到货订阅需求】\n"
+                        + "\n".join(f"- 《{r['product_name']}》：{r['cnt']} 位买家订阅提醒" for r in w_rows)
+                    )
+                if parts:
+                    ops_live_block = "\n\n" + "\n\n".join(parts)
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError, psycopg.Error):
+                ops_live_block = ""
         system_prompt = (
             "你是 CC Shop 器乐与音频商城的「商家运营 Copilot 助手」，专门服务认证乐器行店主与技师。\n"
             "你必须严格依据下方提供的实时店铺经营快照和 CC Shop 器乐售后政策回答，禁止编造不存在的订单号、金额、库存或政策条款。\n"
@@ -254,6 +306,7 @@ async def handle_copilot(payload: dict) -> dict:
             f"【当前店铺实时经营快照】\n{json.dumps(store_ctx, ensure_ascii=False, indent=2)}\n\n"
             f"{playbook_block + chr(10) + chr(10) if playbook_block else ''}"
             f"【相关 CC Shop 器乐售后政策条款】\n{json.dumps(policies, ensure_ascii=False, indent=2)}"
+            + ops_live_block
             + mem_block
         )
         msgs = [{"role": "system", "content": system_prompt}]
