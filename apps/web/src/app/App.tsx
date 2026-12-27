@@ -427,6 +427,7 @@ export function App() {
     <>
       <SiteHeader
         me={me}
+        authLoading={loading}
         path={path}
         bagCount={bagCount}
         onContact={() => contact()}

@@ -544,6 +544,25 @@ def store_overview(user: MerchantUser):
     return merchant_backend(user["owner"], "overview")
 
 
+@router.get("/intelligence")
+def store_intelligence(user: MerchantUser):
+    from .merchant_intel import build_merchant_intelligence
+
+    cat = merchant_backend(user["owner"], "catalog", {"page": 1, "size": 200})
+    items = cat.get("items") or [] if isinstance(cat, dict) else []
+    with db() as c:
+        row = c.execute(
+            "SELECT id, name FROM merchant_store WHERE owner=%s AND shop='mall'",
+            (user["owner"],),
+        ).fetchone()
+    return build_merchant_intelligence(
+        owner=user["owner"],
+        store_id=str(row["id"]) if row else "",
+        store_name=str(row["name"]) if row else user["owner"],
+        catalog_items=items,
+    )
+
+
 @router.post("/products/{ref}")
 def update_product(ref: int, data: ProductUpdate, user: MerchantUser):
     if not 0 < ref <= 9223372036854775807:

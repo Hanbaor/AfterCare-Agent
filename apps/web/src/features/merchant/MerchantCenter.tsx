@@ -1,3 +1,4 @@
+import { MerchantIntelPanel } from "./MerchantIntelPanel";
 import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState, type FormEvent } from "react";
 import { dateText, type Api, type Me } from "../../lib/types";
@@ -270,6 +271,10 @@ function Workspace({ api }: { api: Api }) {
                   <small>库存 ≤ 3 件 →</small>
                 </button>
               </div>
+            )}
+
+            {canOperateMall && (
+              <MerchantIntelPanel api={api} onAskCopilot={() => setTab("copilot")} />
             )}
 
             <div className="rounded-lg border border-hairline-soft bg-canvas p-4">

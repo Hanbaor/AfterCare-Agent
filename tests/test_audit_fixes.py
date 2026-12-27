@@ -735,3 +735,23 @@ def test_comparator_requires_two_products():
     with pytest.raises(HTTPException) as exc:
         comparator.compare_products([84545])
     assert exc.value.status_code == 400
+
+
+def test_merchant_intel_offline_summary():
+    from aftercare import merchant_intel
+
+    res = merchant_intel.build_merchant_intelligence(
+        owner="cc_pro_audio",
+        store_id="store-test",
+        store_name="声场录音工作室",
+        catalog_items=[
+            {"id": 1, "name": "Neve 1073", "sku_code": "S1", "variant": "1U", "stock": 0, "price_cents": 1780000},
+            {"id": 2, "name": "Shure SM7dB", "sku_code": "S2", "variant": "Std", "stock": 3, "price_cents": 389900},
+            {"id": 3, "name": "SSL 2+", "sku_code": "S3", "variant": "MkII", "stock": 18, "price_cents": 219900},
+        ],
+    )
+    assert res["product_count"] == 3
+    assert res["out_of_stock_count"] == 1
+    assert res["low_stock_count"] == 2
+    assert res["total_stock"] == 21
+    assert len(res["recommendations"]) >= 1

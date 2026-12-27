@@ -16,6 +16,7 @@ export const INSTRUMENT_CATEGORIES = [
 
 export function SiteHeader({
   me,
+  authLoading = false,
   path,
   bagCount,
   onContact,
@@ -23,6 +24,7 @@ export function SiteHeader({
   onLogout,
 }: {
   me: Me | null;
+  authLoading?: boolean;
   path: string;
   bagCount: number;
   onContact: () => void;
@@ -87,6 +89,8 @@ export function SiteHeader({
                 退出
               </Button>
             </>
+          ) : authLoading ? (
+            <span className="inline-block h-8 w-20 rounded-md bg-canvas/60" aria-hidden="true" />
           ) : (
             <Button size="sm" onClick={onLogin}>
               登录 / 注册
