@@ -240,11 +240,19 @@ async def handle_copilot(payload: dict) -> dict:
                 mem_block = format_memory_prompt(recalled, scope="merchant")
             except (OSError, ValueError, RuntimeError, KeyError, TypeError):
                 mem_block = ""
+        playbook_block = ""
+        try:
+            from .ace_playbook import format_playbook_prompt
+
+            playbook_block = format_playbook_prompt(scope="merchant", limit=4)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+            playbook_block = ""
         system_prompt = (
             "你是 CC Shop 器乐与音频商城的「商家运营 Copilot 助手」，专门服务认证乐器行店主与技师。\n"
             "你必须严格依据下方提供的实时店铺经营快照和 CC Shop 器乐售后政策回答，禁止编造不存在的订单号、金额、库存或政策条款。\n"
             "回答要求：专业、务实、条理清晰（善用要点列表），给出可直接执行的经营建议、补货提醒、备货调校要点或买家沟通话术。\n\n"
             f"【当前店铺实时经营快照】\n{json.dumps(store_ctx, ensure_ascii=False, indent=2)}\n\n"
+            f"{playbook_block + chr(10) + chr(10) if playbook_block else ''}"
             f"【相关 CC Shop 器乐售后政策条款】\n{json.dumps(policies, ensure_ascii=False, indent=2)}"
             + mem_block
         )

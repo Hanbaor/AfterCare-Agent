@@ -23,8 +23,27 @@ export function Observability({ api }: { api: Api }) {
   const [data, setData] = useState<Row | null>(null);
   const [otel, setOtel] = useState<Row | null>(null);
   const [criticStats, setCriticStats] = useState<{ total: number; passed: number; repaired: number; avg_latency_ms: number } | null>(null);
+  const [aceData, setAceData] = useState<{ rules: Row[]; recent_sleep_runs: Row[] } | null>(null);
+  const [sleepBusy, setSleepBusy] = useState(false);
   const [evalRes, setEvalRes] = useState<Row | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
+
+  async function runSleepCompute() {
+    setSleepBusy(true);
+    try {
+      await api("ops/ace-playbook/sleep-compute", {});
+      const refreshed = await api("ops/ace-playbook").catch(() => null);
+      if (refreshed) setAceData(refreshed);
+    } finally {
+      setSleepBusy(false);
+    }
+  }
+
+  async function voteRule(ruleId: string, direction: "helpful" | "harmful") {
+    await api(`ops/ace-playbook/${ruleId}/vote`, { direction }).catch(() => null);
+    const refreshed = await api("ops/ace-playbook").catch(() => null);
+    if (refreshed) setAceData(refreshed);
+  }
 
   async function runEval() {
     setEvalBusy(true);
@@ -43,14 +62,16 @@ export function Observability({ api }: { api: Api }) {
     setLoading(true);
     setError("");
     try {
-      const [m, t, cr] = await Promise.all([
+      const [m, t, cr, ace] = await Promise.all([
         api("ops/metrics"),
         api("ops/otel-traces?limit=20").catch(() => null),
         api("ops/critic").catch(() => null),
+        api("ops/ace-playbook").catch(() => null),
       ]);
       setData(m);
       setOtel(t);
       setCriticStats(cr);
+      setAceData(ace);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -347,6 +368,65 @@ export function Observability({ api }: { api: Api }) {
         )}
       </section>
 
+      <section className={cx(cardClass, "p-5 space-y-4")}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              ACE 自进化上下文策略库 &amp; Sleep-Time Compute
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              2026 Agentic Context Engineering + Letta 睡眠计算：离线分析真实评价/试音/订阅/Critic 信号，演化买家与商家 Playbook 并同步 HippoRAG 2 图谱。
+            </p>
+          </div>
+          <Button size="sm" variant="secondary" disabled={sleepBusy} onClick={() => void runSleepCompute()}>
+            {sleepBusy ? "睡眠计算执行中…" : "执行 Sleep-Time Compute"}
+          </Button>
+        </div>
+
+        {aceData?.recent_sleep_runs && aceData.recent_sleep_runs.length > 0 && (
+          <div className="rounded-lg border border-hairline-soft bg-canvas px-3.5 py-2.5 text-xs text-ink-2">
+            <span className="mr-2 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              最近一次睡眠演化
+            </span>
+            {String(aceData.recent_sleep_runs[0].summary || "")}
+            <span className="ml-2 tabular text-ink-muted">
+              ({String(aceData.recent_sleep_runs[0].elapsed_ms || 0)} ms)
+            </span>
+          </div>
+        )}
+
+        {aceData?.rules && aceData.rules.length > 0 && (
+          <div className="grid gap-2.5 md:grid-cols-2">
+            {aceData.rules.slice(0, 8).map((r: Row) => (
+              <div key={String(r.id)} className="rounded-lg border border-[#ece9e2] bg-surface p-3 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink">
+                    {r.scope === "merchant" ? "商家 Copilot" : "买家 Agent"} · {String(r.category)} · v{String(r.version)}
+                  </span>
+                  <div className="flex items-center gap-1.5 tabular text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => void voteRule(String(r.id), "helpful")}
+                      className="rounded border border-hairline px-1.5 py-0.5 hover:border-ink"
+                    >
+                      +1 有用 ({String(r.helpful_count)})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void voteRule(String(r.id), "harmful")}
+                      className="rounded border border-hairline px-1.5 py-0.5 text-ink-muted hover:border-ink"
+                    >
+                      -1 ({String(r.harmful_count)})
+                    </button>
+                  </div>
+                </div>
+                <p className="leading-relaxed text-ink">{String(r.rule_text)}</p>
+                <p className="text-[11px] text-ink-muted">{String(r.evidence_summary)}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

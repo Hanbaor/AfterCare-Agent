@@ -54,8 +54,16 @@ def system_context(job):
             mem_block = format_memory_prompt(recalled, scope="buyer")
         except (OSError, ValueError, RuntimeError, KeyError, TypeError):
             mem_block = ""
+    playbook_block = ""
+    try:
+        from .ace_playbook import format_playbook_prompt
+
+        playbook_block = format_playbook_prompt(scope="buyer", limit=4)
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+        playbook_block = ""
     return (
         SYSTEM
+        + ("\n" + playbook_block if playbook_block else "")
         + "\n本轮可信时间参考："
         + str(reference)
         + "。资格与申请期限仍由商家接口决定。"

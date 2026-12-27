@@ -1,3 +1,4 @@
+import { GearKGPanel } from "./GearKGPanel";
 import { TrialBookingModal } from "./TrialBookingModal";
 import { toggleCompareId, useCompareIds } from "./CompareTray";
 import { useEffect, useState } from "react";
@@ -816,6 +817,7 @@ export function ProductPage({
         </div>
       </section>
       <ProductReviews productId={p.id} variantLabel={v?.label} />
+      <GearKGPanel productId={Number(id)} />
       <SimilarInstruments product={p} />
       <RecentlyViewed exclude={p.id} />
           <TrialBookingModal

@@ -769,3 +769,23 @@ def test_trial_booking_schema():
     )
     assert b.product_id == 84545
     assert b.time_slot in trial_bookings.VALID_SLOTS
+
+
+def test_hipporag2_ppr_and_role_taxonomy():
+    from aftercare import ace_playbook, gear_kg
+
+    assert gear_kg.classify_product_role("Neumann U 87 Ai 电容话筒", "音频与效果器") == "condenser_mic"
+    assert gear_kg.classify_product_role("Fender Custom Shop 1952 Telecaster 电吉他", "吉他与贝斯") == "electric_guitar"
+    assert gear_kg.classify_product_role("敦煌牌 694KK 古筝", "管弦与打击乐") == "chinese_folk"
+
+    adj = {
+        "p:1": [("r:mic", 1.0)],
+        "r:mic": [("r:iface", 1.5), ("r:shield", 1.0)],
+        "r:iface": [("p:2", 1.0)],
+        "r:shield": [("p:3", 1.0)],
+        "p:2": [("r:iface", 1.0)],
+        "p:3": [("r:shield", 1.0)],
+    }
+    ppr = gear_kg.run_personalized_pagerank(adj, {"p:1": 0.5, "r:mic": 0.5})
+    assert ppr["p:2"] > ppr["p:3"] > 0
+    assert len(ace_playbook.SEED_PLAYBOOK_RULES) >= 8

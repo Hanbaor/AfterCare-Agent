@@ -163,6 +163,51 @@ def hybrid_product_search(
     return {"query": q, "mode": "hybrid_rrf", "terms": q_terms[:8], "items": items}
 
 
+
+
+def neural_rerank_items(query: str, items: list[dict], *, top_n: int) -> tuple[list[dict], bool]:
+    """Optional SiliconFlow BAAI/bge-reranker-v2-m3 Cross-Encoder reranking with instant RRF fallback."""
+    import json as _json
+    import os as _os
+    import urllib.request as _req
+
+    api_key = (_os.getenv("LLM_API_KEY") or "").strip()
+    if not api_key or len(items) <= 2:
+        return items[:top_n], False
+    docs = [f"{it.get('brand', '')} {it.get('name', '')} ({it.get('category', '')})" for it in items[:20]]
+    payload = _json.dumps(
+        {
+            "model": "BAAI/bge-reranker-v2-m3",
+            "query": query,
+            "documents": docs,
+            "top_n": min(top_n, len(docs)),
+            "return_documents": False,
+        }
+    ).encode()
+    try:
+        r = _req.Request(
+            "https://api.siliconflow.cn/v1/rerank",
+            data=payload,
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with _req.urlopen(r, timeout=2.8) as resp:
+            data = _json.loads(resp.read().decode())
+        results = data.get("results") or []
+        if not results:
+            return items[:top_n], False
+        reranked = []
+        for entry in results:
+            idx = int(entry.get("index", -1))
+            if 0 <= idx < len(items):
+                it = dict(items[idx])
+                it["rerank_score"] = round(float(entry.get("relevance_score", 0.0)), 4)
+                reranked.append(it)
+        return (reranked[:top_n], True) if reranked else (items[:top_n], False)
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+        return items[:top_n], False
+
+
 @router.get("/semantic-search")
 async def semantic_search(
     q: str = Query(min_length=1, max_length=120),
@@ -177,11 +222,20 @@ async def semantic_search(
     ] = "",
     max_price: int | None = Query(default=None, ge=0, le=100000000),
     limit: int = Query(default=8, ge=1, le=24),
+    rerank: bool = Query(default=False),
 ):
-    return await asyncio.to_thread(
-        hybrid_product_search,
-        q,
-        limit=limit,
-        category=category,
-        max_price_cents=max_price,
-    )
+    def _run():
+        fetch_n = max(limit, 16) if rerank else limit
+        res = hybrid_product_search(
+            q,
+            limit=fetch_n,
+            category=category,
+            max_price_cents=max_price,
+        )
+        if rerank and res.get("items"):
+            top_items, used = neural_rerank_items(q, res["items"], top_n=limit)
+            res["items"] = top_items
+            res["mode"] = "hybrid_rrf+bge_reranker_v2_m3" if used else "hybrid_rrf"
+        return res
+
+    return await asyncio.to_thread(_run)
