@@ -1802,3 +1802,11 @@ html, body {
     padding: 18px 16px;
   }
 }
+
+/* Desktop clean sidebar drawer head hide */
+@media (min-width: 1024px) {
+  .cc-filter-sheet-head,
+  .cc-filter-sheet-foot {
+    display: none !important;
+  }
+}
