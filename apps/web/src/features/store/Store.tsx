@@ -1,3 +1,4 @@
+import { AragFeedSection } from "./AragFeedSection";
 import { RigBuilderSection } from "./RigBuilderSection";
 import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useState } from "react";
@@ -366,6 +367,7 @@ function MallHome({ contact }: { contact: Contact }) {
       <div className="page-container py-10">
         <RecentlyViewed />
       </div>
+      <AragFeedSection />
       <RigBuilderSection />
     </main>
   );

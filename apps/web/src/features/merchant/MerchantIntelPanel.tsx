@@ -37,6 +37,20 @@ interface IntelData {
     preferred_date: string;
     time_slot: string;
   }>;
+  agentic_share_of_search?: {
+    share_pct: number;
+    total_hits: number;
+    total_slots: number;
+    intents_won: number;
+    intents_total: number;
+    won_intents: Array<{
+      intent: string;
+      best_rank: number;
+      hits_in_top5: number;
+      top_product: string;
+    }>;
+    opportunity_intents: string[];
+  };
   recommendations: string[];
 }
 
@@ -97,7 +111,7 @@ export function MerchantIntelPanel({
               onClick={() => {
                 const topLow = data.low_stock_items.slice(0, 2).map((x) => `${x.name}(余${x.stock}件)`).join("、");
                 const topWatch = data.watch_signals.slice(0, 2).map((w) => `${w.name}(${w.watchers}人订阅)`).join("、");
-                const brief = `请结合本店当前实时数据起草一份具体的补货与转化方案：${topLow ? `低库存重点 SKU：${topLow}；` : ""}${topWatch ? `买家高意向降价/到货订阅：${topWatch}；` : ""}请给出补货优先级与促销建议。`;
+                const brief = `请结合本店当前实时数据起草一份具体的补货与转化方案：${topLow ? `低库存重点 SKU：${topLow}；` : ""}${topWatch ? `买家高意向降价/到货订阅：${topWatch}；` : ""}${data.agentic_share_of_search ? `当前 AI 导购 Top-5 曝光份额为 ${data.agentic_share_of_search.share_pct}%（命中 ${data.agentic_share_of_search.intents_won}/${data.agentic_share_of_search.intents_total} 类买家场景）；` : ""}请给出补货优先级、AI 曝光优化与促销建议。`;
                 onAskCopilot(brief);
               }}
             >
@@ -136,6 +150,37 @@ export function MerchantIntelPanel({
           </p>
         </div>
       </div>
+
+      {data.agentic_share_of_search && (
+        <div className="rounded-lg border border-hairline-soft bg-canvas p-3.5 text-xs space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-ink">
+              AI 导购曝光份额（Agentic Share-of-Search）
+            </span>
+            <span className="tabular font-semibold text-ink">
+              {data.agentic_share_of_search.share_pct}% · 占 {data.agentic_share_of_search.total_hits}/{data.agentic_share_of_search.total_slots} 推荐位（覆盖 {data.agentic_share_of_search.intents_won}/{data.agentic_share_of_search.intents_total} 类意图）
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {data.agentic_share_of_search.won_intents.map((w) => (
+              <span
+                key={w.intent}
+                className="rounded-full bg-surface border border-[#e2dfd8] px-2.5 py-0.5 text-[11px] text-ink"
+              >
+                {w.intent} · Top #{w.best_rank}
+              </span>
+            ))}
+            {data.agentic_share_of_search.opportunity_intents.slice(0, 2).map((opp) => (
+              <span
+                key={opp}
+                className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] text-ink-muted"
+              >
+                可拓展：{opp}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {data.recommendations.length > 0 && (
         <ul className="space-y-1.5 rounded-lg bg-[#faf8f4] px-4 py-3 text-xs text-ink-2">

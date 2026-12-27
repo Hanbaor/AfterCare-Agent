@@ -211,7 +211,7 @@ def build_grounded_rig(
         "memory_applied": memory_hints,
         "items": chosen_slots,
         "signal_chain_note": (
-            f"已基于 CC Shop 402+ 现货向量库完成 {len(chosen_slots)} 环节信号链配单，"
+            f"已基于 CC Shop 600+ 现货向量库完成 {len(chosen_slots)} 环节信号链配单，"
             + (
                 f"整套合计 ¥{total_cents // 100:,}，低于预算 ¥{(budget_cents - total_cents) // 100:,}。"
                 if within_budget

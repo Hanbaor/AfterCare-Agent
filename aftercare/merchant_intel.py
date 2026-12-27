@@ -7,9 +7,73 @@ from typing import Any
 
 import psycopg
 
+from . import semantic_catalog
 from .db import db
 
 logger = logging.getLogger(__name__)
+
+
+
+ASOS_BUYER_INTENTS = [
+    ("深夜静音练琴", "深夜宿舍静音练琴不扰民"),
+    ("卧室人声录音", "卧室翻唱人声电容话筒录音声卡"),
+    ("舞台电吉他音箱", "现场演出电吉他电子管音箱效果器"),
+    ("国风民乐独奏", "古典音乐会古筝琵琶二胡民乐"),
+    ("节奏与打击乐", "爵士鼓电子鼓手碟打击乐"),
+    ("钢琴与合成器", "88键重锤舞台电钢琴模拟合成器"),
+]
+
+
+def compute_agentic_share_of_search(store_product_ids: set[int]) -> dict[str, Any]:
+    """2026 Agentic Share-of-Search (ASoS): measure store Top-5 AI visibility across core buyer intents."""
+    total_slots = len(ASOS_BUYER_INTENTS) * 5
+    total_hits = 0
+    won_intents: list[dict[str, Any]] = []
+    opportunity_intents: list[str] = []
+
+    if not store_product_ids:
+        return {
+            "share_pct": 0.0,
+            "total_hits": 0,
+            "total_slots": total_slots,
+            "intents_won": 0,
+            "intents_total": len(ASOS_BUYER_INTENTS),
+            "won_intents": [],
+            "opportunity_intents": [label for label, _ in ASOS_BUYER_INTENTS[:3]],
+        }
+
+    for label, query in ASOS_BUYER_INTENTS:
+        try:
+            res = semantic_catalog.hybrid_product_search(query, limit=5)
+            items = res.get("items") or []
+        except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error):
+            items = []
+        hits = []
+        for idx, it in enumerate(items, start=1):
+            if int(it.get("id") or 0) in store_product_ids:
+                hits.append((idx, str(it.get("name") or "")))
+        if hits:
+            total_hits += len(hits)
+            won_intents.append(
+                {
+                    "intent": label,
+                    "best_rank": hits[0][0],
+                    "hits_in_top5": len(hits),
+                    "top_product": hits[0][1][:24],
+                }
+            )
+        else:
+            opportunity_intents.append(label)
+
+    return {
+        "share_pct": round(100.0 * total_hits / max(1, total_slots), 1),
+        "total_hits": total_hits,
+        "total_slots": total_slots,
+        "intents_won": len(won_intents),
+        "intents_total": len(ASOS_BUYER_INTENTS),
+        "won_intents": won_intents[:4],
+        "opportunity_intents": opportunity_intents[:3],
+    }
 
 
 def build_merchant_intelligence(
@@ -156,6 +220,9 @@ def build_merchant_intelligence(
     except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
         logger.debug("merchant intelligence postgres query partial fallback: %s", exc)
 
+    # 2b. Compute 2026 Agentic Share-of-Search (ASoS) AI visibility
+    asos = compute_agentic_share_of_search(set(product_ids))
+
     # 3. Synthesize actionable operational insights
     recommendations: list[str] = []
     if out_of_stock > 0:
@@ -197,5 +264,6 @@ def build_merchant_intelligence(
         "active_a2a_count": active_a2a,
         "coala_sop_count": sop_count,
         "upcoming_trials": upcoming_trials,
+        "agentic_share_of_search": asos,
         "recommendations": recommendations,
     }

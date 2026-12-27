@@ -57,6 +57,8 @@ export function MemoryPanel({
     scope === "merchant" ? "procedural" : "semantic",
   );
   const [content, setContent] = useState("");
+  const [forgetCmd, setForgetCmd] = useState("");
+  const [forgetting, setForgetting] = useState(false);
   const [recallQuery, setRecallQuery] = useState("");
   const [recalled, setRecalled] = useState<MemoryItem[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -106,6 +108,26 @@ export function MemoryPanel({
     }
   }
 
+  async function handleNaturalForget(e: FormEvent) {
+    e.preventDefault();
+    if (!forgetCmd.trim() || forgetting) return;
+    setForgetting(true);
+    try {
+      const res = await api("memory/forget-natural", { instruction: forgetCmd.trim() });
+      if (res?.ok) {
+        toast(`自然语言遗忘完成：已失效 ${res.forgotten} 条相关记忆`);
+        setForgetCmd("");
+        await load();
+      } else {
+        toast(res?.detail || "未识别到明确的遗忘维度");
+      }
+    } catch (err) {
+      toast((err as Error).message || "遗忘指令执行失败");
+    } finally {
+      setForgetting(false);
+    }
+  }
+
   async function handleConsolidate() {
     setConsolidating(true);
     try {
@@ -144,6 +166,14 @@ export function MemoryPanel({
           <h2 className={compact ? "text-sm font-semibold text-ink" : "text-base font-semibold text-ink"}>
             {isMerchant ? "门店 SOP 与长期记忆" : "AI 乐手画像与长期记忆"}
           </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className="rounded bg-[#f4f1eb] px-2 py-0.5 text-[10px] font-medium text-ink">
+              防记忆投毒准入护栏已开启
+            </span>
+            <span className="rounded bg-canvas px-2 py-0.5 text-[10px] text-ink-muted">
+              支持自然语言遗忘（LongMemEval）
+            </span>
+          </div>
           <p className="mt-0.5 text-xs text-ink-muted">
             {isMerchant
               ? "CoALA 三层记忆 · 经营助手将自动遵循门店程序化 SOP 与历史运营偏好。"
@@ -217,6 +247,21 @@ export function MemoryPanel({
           {busy ? "写入中…" : "记住"}
         </Button>
       </form>
+
+      {!compact && (
+        <form onSubmit={(e) => void handleNaturalForget(e)} className="flex flex-col gap-2 sm:flex-row">
+          <input
+            className={cx(inputClass, "flex-1")}
+            value={forgetCmd}
+            onChange={(e) => setForgetCmd(e.target.value)}
+            maxLength={120}
+            placeholder="自然语言遗忘，例如：忘记我的预算偏好、不再记住静音场景…"
+          />
+          <Button type="submit" variant="secondary" disabled={forgetting || !forgetCmd.trim()}>
+            {forgetting ? "执行中…" : "自然语言遗忘"}
+          </Button>
+        </form>
+      )}
 
       {!compact && (
         <form onSubmit={(e) => void handleRecall(e)} className="flex flex-col gap-2 rounded-xl border border-[#ece9e2] bg-[#faf9f6] p-3 sm:flex-row">

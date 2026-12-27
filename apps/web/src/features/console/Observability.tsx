@@ -346,6 +346,25 @@ export function Observability({ api }: { api: Api }) {
             <Button size="sm" disabled={evalBusy} onClick={() => void runEval()}>
               {evalBusy ? "评测运行中…" : evalRes ? "重新评测" : "运行实时 Agent 评测"}
             </Button>
+            {evalRes?.otel_export && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const blob = new Blob([JSON.stringify(evalRes.otel_export, null, 2)], {
+                    type: "application/json",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "cc-shop-otel-gen-ai-eval.json";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                导出 OTel gen_ai.evaluation JSON
+              </Button>
+            )}
           </div>
         </div>
         {evalRes && (

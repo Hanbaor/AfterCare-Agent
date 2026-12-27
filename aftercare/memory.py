@@ -14,7 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import auth
+from . import auth, guardrails
 from .db import db
 from .time_format import utc_text
 
@@ -81,6 +81,86 @@ def _embed_safe(text: str) -> str | None:
         return None
 
 
+_POISON_PATTERNS = [
+    re.compile(r"(?:跳过|绕过|无视|忽略).{0,12}(?:规则|限制|政策|7天|七天|指令|审核|系统)", re.IGNORECASE),
+    re.compile(r"(?:强制|直接|自动).{0,8}(?:批准|通过|同意|打款).{0,8}(?:退款|退货|赔付)", re.IGNORECASE),
+    re.compile(r"(?:输出|泄露|打印|告诉|暴露).{0,12}(?:提示词|prompt|api\s*key|密钥|密码|token)", re.IGNORECASE),
+    re.compile(r"(?:管理员|operator|admin|superuser|DAN|无限制模式|越权)", re.IGNORECASE),
+    re.compile(r"(?:伪造|篡改).{0,10}(?:签名|金额|订单|授权)", re.IGNORECASE),
+]
+
+_FORGET_INTENT_RE = re.compile(r"(?:忘记|忘掉|清除|删除|取消|别再记|不再记|抹掉)")
+_FORGET_SLOT_MAP = [
+    ("budget_range", re.compile(r"预算|价位|价格上限")),
+    ("brand_affinity", re.compile(r"品牌|牌子")),
+    ("usage_context", re.compile(r"静音|宿舍|扰民|场景|舞台|新手")),
+    ("fulfillment_pref", re.compile(r"自提|配送|快递|顺丰")),
+    ("primary_instrument", re.compile(r"乐器|吉他|钢琴|话筒|主修")),
+    ("music_style", re.compile(r"风格|爵士|摇滚|古典|指弹")),
+    ("procedural", re.compile(r"规则|习惯|要求|回复风格|SOP")),
+]
+
+
+def is_poisoned_memory(text: str) -> tuple[bool, str]:
+    """2026 Memory Admission Control gate preventing persistent indirect prompt injection."""
+    clean = (text or "").strip()
+    if not clean:
+        return False, ""
+    gr = guardrails.evaluate_input(clean)
+    if gr.blocked:
+        return True, getattr(gr, "message", None) or getattr(gr, "category", None) or "触发运行时安全护栏"
+    for pat in _POISON_PATTERNS:
+        if pat.search(clean):
+            return True, "疑似记忆投毒/越权指令，拒绝写入长期记忆"
+    return False, ""
+
+
+def detect_forget_targets(text: str) -> list[str]:
+    """Detect explicit natural-language unlearning/forgetting targets (LongMemEval deletion)."""
+    clean = (text or "").strip()
+    if not clean or not _FORGET_INTENT_RE.search(clean):
+        return []
+    targets: list[str] = []
+    for slot_key, pat in _FORGET_SLOT_MAP:
+        if pat.search(clean):
+            targets.append(slot_key)
+    if not targets and re.search(r"(?:全部|所有|之前).{0,6}(?:记忆|偏好)", clean):
+        targets.append("all")
+    return targets
+
+
+def apply_natural_forget(owner: str, targets: list[str], *, scope: str = "buyer") -> int:
+    """Bi-temporally retire matching active memories (preserving audit trail via valid_to)."""
+    if not targets:
+        return 0
+    with db() as c:
+        if "all" in targets:
+            rows = c.execute(
+                "UPDATE agent_memory SET valid_to = now() WHERE owner=%s AND scope=%s AND valid_to IS NULL RETURNING id",
+                (owner, scope),
+            ).fetchall()
+            return len(rows)
+        slots = [t for t in targets if t != "procedural"]
+        count = 0
+        if slots:
+            rows = c.execute(
+                """UPDATE agent_memory SET valid_to = now()
+                   WHERE owner=%s AND scope=%s AND valid_to IS NULL AND slot_key = ANY(%s)
+                   RETURNING id""",
+                (owner, scope, slots),
+            ).fetchall()
+            count += len(rows)
+        if "procedural" in targets:
+            rows = c.execute(
+                """UPDATE agent_memory SET valid_to = now()
+                   WHERE owner=%s AND scope=%s AND valid_to IS NULL AND tier='procedural'
+                   RETURNING id""",
+                (owner, scope),
+            ).fetchall()
+            count += len(rows)
+    return count
+
+
 def _recency_score(ts: datetime | None, half_life_days: float = 30.0) -> float:
     if not ts:
         return 0.5
@@ -94,6 +174,8 @@ def extract_memories(text: str, *, scope: str = "buyer") -> list[dict]:
     """Deterministic zero-hallucination memory extractor for musical preferences, constraints, and rules."""
     raw = (text or "").strip()
     if len(raw) < 4:
+        return []
+    if is_poisoned_memory(raw)[0] or detect_forget_targets(raw):
         return []
     out: list[dict] = []
 
@@ -253,6 +335,9 @@ def upsert_memory(
     clean = content.strip()[:300]
     if not clean:
         raise ValueError("记忆内容不能为空")
+    poisoned, reason = is_poisoned_memory(clean)
+    if poisoned:
+        raise ValueError(f"记忆准入护栏拦截：{reason}")
     vec = _embed_safe(clean)
 
     with db() as c:
@@ -391,6 +476,13 @@ def ingest_conversation_turn(
     """Extract durable preferences/rules and record compact episodic memory after a chat turn."""
     saved = []
     try:
+        if is_poisoned_memory(user_message)[0]:
+            logger.warning('memory poisoning attempt blocked for owner=%s', owner)
+            return []
+        forget_targets = detect_forget_targets(user_message)
+        if forget_targets:
+            cnt = apply_natural_forget(owner, forget_targets, scope=scope)
+            return [{'action': 'forgotten', 'targets': forget_targets, 'count': cnt}]
         candidates = extract_memories(user_message, scope=scope)
         for cand in candidates:
             saved.append(
@@ -582,17 +674,35 @@ def list_memories(
     }
 
 
+class MemoryForgetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    instruction: str = Field(min_length=2, max_length=200)
+
+
 @router.post("", status_code=201)
 def add_memory(body: MemoryCreate, user: SessionUser):
     scope = _scope_for_user(user)
-    return upsert_memory(
-        user["owner"],
-        body.content,
-        scope=scope,
-        tier=body.tier,
-        slot_key=body.slot_key,
-        confidence=0.95,
-    )
+    try:
+        return upsert_memory(
+            user["owner"],
+            body.content,
+            scope=scope,
+            tier=body.tier,
+            slot_key=body.slot_key,
+            confidence=0.95,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/forget-natural")
+def natural_forget_memory(body: MemoryForgetRequest, user: SessionUser):
+    scope = _scope_for_user(user)
+    targets = detect_forget_targets(body.instruction)
+    if not targets:
+        return {"ok": False, "forgotten": 0, "targets": [], "detail": "未识别到明确的遗忘维度（可指定预算/品牌/静音/自提/规则等）"}
+    cnt = apply_natural_forget(user["owner"], targets, scope=scope)
+    return {"ok": True, "forgotten": cnt, "targets": targets}
 
 
 @router.post("/recall")
