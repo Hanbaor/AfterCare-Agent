@@ -48,7 +48,7 @@ export function Composer({
 }) {
   const suggestions =
     mode === "shopping"
-      ? ["预算50元以内", "有没有更便宜的？", "这些有库存吗？"]
+      ? ["预算 5,000 元以内", "哪些支持到店自提试音？", "帮我对比这几款参数"]
       : ctx?.item
         ? ["能退货吗？"]
       : ctx?.order

@@ -90,26 +90,23 @@ function ProductGallery({ product }: { product: Product }) {
 
 function ToneSamplePlayer({ label, src }: { label: string; src: string }) {
   const [playing, setPlaying] = useState(false);
-  const [el] = useState(() => (typeof Audio !== "undefined" ? new Audio(src) : null));
+  const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
   useEffect(() => {
-    if (!el) return;
-    el.src = src;
-    const onEnd = () => setPlaying(false);
-    el.addEventListener("ended", onEnd);
     return () => {
-      el.pause();
-      el.removeEventListener("ended", onEnd);
+      if (audioEl) audioEl.pause();
     };
-  }, [el, src]);
+  }, [audioEl]);
   function toggle() {
-    if (!el) return;
-    if (playing) {
-      el.pause();
+    if (playing && audioEl) {
+      audioEl.pause();
       setPlaying(false);
-    } else {
-      el.currentTime = 0;
-      void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+      return;
     }
+    const el = audioEl && audioEl.src.endsWith(src) ? audioEl : new Audio(src);
+    el.onended = () => setPlaying(false);
+    setAudioEl(el);
+    el.currentTime = 0;
+    void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
   }
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-[#ece9e2] bg-[#faf9f6] px-4 py-2.5">
@@ -298,7 +295,7 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
           </div>
           <textarea
             className="w-full rounded-md border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none"
-            rows={2}
+            rows={4}
             minLength={2}
             maxLength={500}
             required
@@ -352,6 +349,60 @@ function ProductReviews({ productId, variantLabel }: { productId: number; varian
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+
+function SimilarInstruments({ product }: { product: Product }) {
+  const [items, setItems] = useState<Product[]>([]);
+  useEffect(() => {
+    let active = true;
+    authFetch(
+      "/api/catalog/semantic-search?" +
+        new URLSearchParams({ q: `${product.brand || ""} ${product.name}`, limit: "6" }),
+    )
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((d) => {
+        if (!active) return;
+        const list = ((d.items || []) as Product[]).filter((x) => x.id !== product.id).slice(0, 4);
+        setItems(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [product.id, product.name, product.brand]);
+  if (!items.length) return null;
+  return (
+    <section className="mt-10 border-t border-hairline pt-8" aria-label="同类乐器推荐">
+      <div className="mb-4 flex items-baseline justify-between">
+        <h2 className="text-lg font-bold text-ink">同类乐器推荐</h2>
+        <a
+          href={"/categories?category=" + encodeURIComponent(product.category)}
+          className="text-xs font-medium text-ink-muted hover:text-ink"
+        >
+          更多 {product.category} ›
+        </a>
+      </div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {items.map((item) => (
+          <a key={item.id} href={"/products/" + item.id} className="group block">
+            <div className="aspect-square overflow-hidden rounded-xl bg-[#f4f1eb]">
+              <Art
+                name={item.name}
+                src={item.image_url}
+                className="rounded-none transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
+            <div className="pt-2.5">
+              {item.brand && <span className="block text-[11px] text-ink-muted">{item.brand}</span>}
+              <h3 className="mt-0.5 line-clamp-2 text-sm font-medium text-ink">{item.name}</h3>
+              <strong className="tabular mt-1 block text-sm font-bold text-ink">{money(item.price_cents)}</strong>
+            </div>
+          </a>
+        ))}
+      </div>
     </section>
   );
 }
@@ -679,6 +730,7 @@ export function ProductPage({
         </div>
       </section>
       <ProductReviews productId={p.id} variantLabel={v?.label} />
+      <SimilarInstruments product={p} />
       <RecentlyViewed exclude={p.id} />
     </main>
   );

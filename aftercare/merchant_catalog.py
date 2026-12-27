@@ -342,7 +342,8 @@ def public_products(payload):
 
         order = {
             "featured": "CASE WHEN p.id > 84275 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84214 AND 84266 THEN 2 WHEN (p.id BETWEEN 84212 AND 84213 OR p.id BETWEEN 84267 AND 84275) THEN 3 ELSE 4 END, p.id ASC",
-            "low": "p.price ASC,p.id ASC",
+            "newest": "p.id DESC",
+        "low": "p.price ASC,p.id ASC",
             "high": "p.price DESC,p.id DESC",
         }[payload["sort"]]
         scope = """FROM pms_product p LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
@@ -471,6 +472,7 @@ def shop_counts(payload):
 def browse_products(payload):
     order = {
         "featured": "CASE WHEN p.id > 84275 THEN 0 WHEN p.id BETWEEN 84200 AND 84211 THEN 1 WHEN p.id BETWEEN 84214 AND 84266 THEN 2 WHEN (p.id BETWEEN 84212 AND 84213 OR p.id BETWEEN 84267 AND 84275) THEN 3 ELSE 4 END, p.id ASC",
+        "newest": "p.id DESC",
         "low": "p.price ASC,p.id ASC",
         "high": "p.price DESC,p.id DESC",
     }[payload["sort"]]

@@ -80,7 +80,7 @@ export function CompareTray() {
 
   const allSpecNames = Array.from(
     new Set(items.flatMap((p) => (p.specifications || []).map((s) => s.name))),
-  ).slice(0, 8);
+  ).filter((n) => n !== "品牌" && n !== "乐器品类").slice(0, 8);
 
   return (
     <>
@@ -110,13 +110,18 @@ export function CompareTray() {
                           <Art name={p.name} src={p.image_url || p.images?.[0]?.thumbnail_url} className="size-16 rounded-md" />
                           <span className="line-clamp-2 font-semibold text-ink">{p.name}</span>
                         </a>
-                        <button
-                          type="button"
-                          onClick={() => toggleCompareId(p.id)}
-                          className="mt-1 text-[11px] font-normal text-ink-muted hover:text-danger"
-                        >
-                          移出对比
-                        </button>
+                        <div className="mt-2 flex items-center gap-3 text-[11px] font-normal">
+                          <a href={"/products/" + p.id} className="font-medium text-ink underline underline-offset-2">
+                            查看详情
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => toggleCompareId(p.id)}
+                            className="text-ink-muted hover:text-danger"
+                          >
+                            移出
+                          </button>
+                        </div>
                       </th>
                     ))}
                   </tr>

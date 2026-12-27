@@ -154,6 +154,7 @@ function MallHome({ contact }: { contact: Contact }) {
     facets?: { category_counts?: Record<string, number> };
   }>("/browse?sort=featured&page=1");
   const { data: shopsData } = useCatalog<{ items: ShopSummary[] }>("/shops");
+  const { data: newArrivalsData } = useCatalog<{ items: Product[] }>("/browse?sort=newest&page=1");
 
   const allItems = featuredData?.items || [];
   const flagship = allItems.slice(0, 8);
@@ -161,7 +162,8 @@ function MallHome({ contact }: { contact: Contact }) {
   const stageClassics = allItems.slice(16, 24);
   const shops = shopsData?.items || [];
   const catCounts = featuredData?.facets?.category_counts || {};
-  const totalCount = featuredData?.total ?? 176;
+  const newArrivals = (newArrivalsData?.items || []).slice(0, 8);
+  const totalCount = featuredData?.total ?? 264;
 
   return (
     <main className="cc-home">
@@ -281,6 +283,26 @@ function MallHome({ contact }: { contact: Contact }) {
             </div>
             <div className="cc-product-grid">
               {studioPicks.map((p) => (
+                <ProductCard key={p.id} p={p} contact={contact} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+
+      {/* Newest Arrivals Shelf (latest trumpets, clarinets, upright pianos, ribbon mics, DJ, handpans!) */}
+      {newArrivals.length > 0 && (
+        <section className="cc-band">
+          <div className="page-container">
+            <div className="cc-sec-head">
+              <h2>新品上架</h2>
+              <a className="cc-sec-more" href="/categories">
+                全部新品 ›
+              </a>
+            </div>
+            <div className="cc-product-grid">
+              {newArrivals.map((p) => (
                 <ProductCard key={p.id} p={p} contact={contact} />
               ))}
             </div>
@@ -746,6 +768,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
                 }}
               >
                 <option value="featured">综合排序</option>
+                <option value="newest">最新上架</option>
                 <option value="low">价格从低到高</option>
                 <option value="high">价格从高到低</option>
               </select>

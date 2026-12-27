@@ -170,8 +170,32 @@ def otel_genai_traces(limit: int = 30) -> dict:
             a2a_count = 0
 
     spans.sort(key=lambda x: x.get("timestamp") or "", reverse=True)
+    memory_stats = {"active": 0, "semantic": 0, "procedural": 0, "episodic": 0, "superseded": 0, "product_embeddings": 0}
+    try:
+        with db() as conn:
+            m = conn.execute(
+                """SELECT
+                     COUNT(*) FILTER (WHERE valid_to IS NULL) AS active,
+                     COUNT(*) FILTER (WHERE valid_to IS NULL AND tier='semantic') AS semantic,
+                     COUNT(*) FILTER (WHERE valid_to IS NULL AND tier='procedural') AS procedural,
+                     COUNT(*) FILTER (WHERE valid_to IS NULL AND tier='episodic') AS episodic,
+                     COUNT(*) FILTER (WHERE valid_to IS NOT NULL) AS superseded
+                   FROM agent_memory"""
+            ).fetchone()
+            pe = conn.execute("SELECT COUNT(*) AS n FROM product_embedding").fetchone()
+            memory_stats = {
+                "active": int(m["active"] or 0),
+                "semantic": int(m["semantic"] or 0),
+                "procedural": int(m["procedural"] or 0),
+                "episodic": int(m["episodic"] or 0),
+                "superseded": int(m["superseded"] or 0),
+                "product_embeddings": int(pe["n"] or 0),
+            }
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+        pass
     return {
         "schema": "opentelemetry.semconv.gen_ai.v1",
+        "memory_stats": memory_stats,
         "summary": {
             "spans_returned": len(spans[:limit]),
             "vision_inspections": vision_count,

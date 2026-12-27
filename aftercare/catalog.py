@@ -92,6 +92,19 @@ def search(s, keyword, max_price_cents=None, limit=4):
         sort=3,
     )
     candidates = [p for p in raw["list"] if published(p)]
+    seen_ids = {int(p["id"]) for p in candidates}
+    if len(candidates) < limit:
+        try:
+            from .semantic_catalog import hybrid_product_search
+
+            sem = hybrid_product_search(keyword, limit=8, max_price_cents=max_price_cents)
+            for hit in sem.get("items") or []:
+                pid = int(hit["id"])
+                if pid not in seen_ids:
+                    candidates.append({"id": pid})
+                    seen_ids.add(pid)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+            pass
     items = []
     for p in candidates[:12]:
         # Search price is only a candidate hint; displayed amount and stock come from SKU detail.

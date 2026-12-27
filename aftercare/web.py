@@ -17,7 +17,9 @@ from .attachments import router as attachments_router
 from .product_images import router as product_images_router
 from .rate_limit import enforce_rate_limit
 from .a2a import router as a2a_router
+from .memory import router as memory_router
 from .mobile_auth import router as mobile_auth_router
+from .semantic_catalog import router as semantic_catalog_router
 from .account import router as account_router
 from .guardrails import otel_genai_traces
 from .vision import router as vision_router
@@ -33,6 +35,7 @@ from .db import Scope, db, digest, emit, scope
 app = FastAPI(title="CC Shop · 器乐商城", docs_url=None, redoc_url=None)
 
 
+app.include_router(semantic_catalog_router)
 app.include_router(catalog_router)
 app.include_router(shopping_router)
 app.include_router(attachments_router)
@@ -44,6 +47,7 @@ app.include_router(account_router)
 app.include_router(vision_router)
 app.include_router(a2a_router)
 app.include_router(mobile_auth_router)
+app.include_router(memory_router)
 
 
 @app.exception_handler(BusinessError)

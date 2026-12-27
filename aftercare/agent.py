@@ -405,4 +405,17 @@ async def run(job, variant="full"):
             "evidence": snap.values.get("evidence", {}),
         }
         out = await asyncio.wait_for(compiled.ainvoke(initial, config), timeout=180)
-        return published(out, ctx.selected)
+        result = published(out, ctx.selected)
+        try:
+            from .memory import ingest_conversation_turn
+
+            ingest_conversation_turn(
+                s.owner,
+                job.get("input") or "",
+                result.get("reply") or "",
+                scope="buyer",
+                chat_id=chat,
+            )
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+            pass
+        return result

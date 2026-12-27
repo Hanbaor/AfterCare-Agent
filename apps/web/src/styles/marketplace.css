@@ -1808,3 +1808,27 @@ html, body {
     display: none !important;
   }
 }
+
+/* Cycle N+1 visual polish */
+.cc-card-pill-btn[aria-pressed="true"],
+.cc-card-pill-btn[aria-pressed="true"]:hover {
+  background: #181614 !important;
+  color: #ffffff !important;
+  border-color: #181614 !important;
+}
+dialog.signin-dialog {
+  inset: 0;
+  margin: auto;
+}
+@media (max-width: 639px) {
+  .bag-row {
+    flex-wrap: wrap;
+    align-items: flex-start !important;
+  }
+  .bag-row .line-subtotal {
+    width: 100%;
+    text-align: right;
+    padding-top: 6px;
+    border-top: 1px dashed var(--cc-line-soft);
+  }
+}

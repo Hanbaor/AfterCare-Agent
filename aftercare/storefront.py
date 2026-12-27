@@ -339,7 +339,7 @@ async def shop_detail(store_id: UUID, request: Request):
 async def browse(
     keyword: str = Query(default="", max_length=80),
     category: CategoryFilter = "全部",
-    sort: Literal["featured", "low", "high"] = "featured",
+    sort: Literal["featured", "newest", "low", "high"] = "featured",
     page: int = Query(default=1, ge=1, le=1000),
     store: UUID | None = None,
     brand: str = Query(default="", max_length=64),

@@ -29,6 +29,18 @@ import tubeGuitarAmp from "../media/instruments/tube_guitar_amp.webp";
 import ukuleleKoa from "../media/instruments/ukulele_koa.webp";
 import violinOutfit from "../media/instruments/violin_outfit.webp";
 import wirelessIemMonitors from "../media/instruments/wireless_iem_monitors.webp";
+import acoustic12string from "../media/instruments/acoustic_12string.webp";
+import cajonBirchBox from "../media/instruments/cajon_birch_box.webp";
+import clarinetEbonySilver from "../media/instruments/clarinet_ebony_silver.webp";
+import djControllerDeck from "../media/instruments/dj_controller_deck.webp";
+import fluteSilverConcert from "../media/instruments/flute_silver_concert.webp";
+import guitarAmpStack from "../media/instruments/guitar_amp_stack.webp";
+import handpanSteelDrum from "../media/instruments/handpan_steel_drum.webp";
+import pedalboardBoutique from "../media/instruments/pedalboard_boutique.webp";
+import ribbonMicVintage from "../media/instruments/ribbon_mic_vintage.webp";
+import snareDrumBrass from "../media/instruments/snare_drum_brass.webp";
+import trumpetBrassGold from "../media/instruments/trumpet_brass_gold.webp";
+import uprightPianoWalnut from "../media/instruments/upright_piano_walnut.webp";
 import { cx } from "./cx";
 
 export {
@@ -62,6 +74,18 @@ export {
   ukuleleKoa,
   violinOutfit,
   wirelessIemMonitors,
+  acoustic12string,
+  cajonBirchBox,
+  clarinetEbonySilver,
+  djControllerDeck,
+  fluteSilverConcert,
+  guitarAmpStack,
+  handpanSteelDrum,
+  pedalboardBoutique,
+  ribbonMicVintage,
+  snareDrumBrass,
+  trumpetBrassGold,
+  uprightPianoWalnut,
 };
 
 export const range = [
@@ -95,6 +119,18 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
+  [/12弦|F-512|562ce|D-12E/i, acoustic12string],
+  [/小号|Trumpet|YTR-|180S37|号嘴/i, trumpetBrassGold],
+  [/单簧管|Clarinet|R13|YCL-|Backun/i, clarinetEbonySilver],
+  [/长笛|Flute|Muramatsu|Sankyo|Miyazawa|YFL-/i, fluteSilverConcert],
+  [/立式.*钢琴|CLP-|CA701|LX-6/i, uprightPianoWalnut],
+  [/铝带|丝带话筒|Royer|Coles|AEA R84/i, ribbonMicVintage],
+  [/DJ|DDJ-|Prime 4|Digitakt|MPC Live/i, djControllerDeck],
+  [/箱鼓|卡洪|Cajon|Schlagwerk/i, cajonBirchBox],
+  [/军鼓|Black Beauty|SensiTone|Snare/i, snareDrumBrass],
+  [/手碟|Handpan|RAV Vast|Amara|D Kurd/i, handpanSteelDrum],
+  [/单块板|三联|单块效果器板|Pedal Power|EBS PCF/i, pedalboardBoutique],
+  [/箱头|JCM800|Mark VII|Rockerverb|箱体套装/i, guitarAmpStack],
   [/Les Paul|金面|Goldtop/i, lesPaulGoldtop],
   [/Telecaster|Tele/i, telecasterButterscotch],
   [/ES-335|半空心|空心|Gretsch|Casino/i, hollowbodyJazzGuitar],

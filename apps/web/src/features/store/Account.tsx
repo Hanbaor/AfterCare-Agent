@@ -11,6 +11,7 @@ import { EmptyState } from "../../ui/States";
 import { StatusTag, toneForStatus } from "../../ui/StatusTag";
 import { toast } from "../../ui/Toast";
 import { AddressSuggestInput } from "./AddressSuggestInput";
+import { MemoryPanel } from "./MemoryPanel";
 import { RecentlyViewed } from "./RecentlyViewed";
 import { shopCover } from "./Store";
 import type { Product, ShopSummary } from "./catalog";
@@ -55,7 +56,7 @@ type AccountSummary = {
   followed_shops: ShopSummary[];
 };
 
-type AccountTab = "overview" | "favorites" | "reviews" | "addresses";
+type AccountTab = "overview" | "favorites" | "reviews" | "addresses" | "memory";
 
 export function Account({
   api,
@@ -224,6 +225,9 @@ export function Account({
             <button type="button" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => { setTab("reviews"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
               <span>我的评价</span>
               {(summary?.reviews_count || 0) > 0 && <em className="cc-nav-count">{summary?.reviews_count}</em>}
+            </button>
+            <button type="button" aria-current={tab === "memory" ? "page" : undefined} onClick={() => { setTab("memory"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+              <span>AI 记忆画像</span>
             </button>
             <button type="button" aria-current={tab === "addresses" ? "page" : undefined} onClick={() => { setTab("addresses"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
               <span>收货地址</span>
@@ -529,6 +533,8 @@ export function Account({
               )}
             </section>
           )}
+
+          {tab === "memory" && <MemoryPanel api={api} scope="buyer" />}
 
           {tab === "addresses" && (
             <section className={cx(cardClass, "space-y-4 p-5")}>

@@ -1,0 +1,160 @@
+"""Hybrid Semantic + Lexical RRF Product Search backed by pgvector 512d BGE ONNX embeddings."""
+
+import asyncio
+import logging
+from typing import Literal
+
+from fastapi import APIRouter, Query
+
+from .db import db
+from .policy import terms as jieba_terms
+from .policy import vector as bge_vector
+from .product_images import cover_images
+from .storefront import rating_summaries, sellers
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/catalog", tags=["semantic-catalog"])
+
+VIBE_ENRICHMENTS = [
+    (("电子鼓", "静音", "耳机", "耳返", "入耳"), "适合宿舍深夜练习 不扰民 降噪 居家练琴"),
+    (("民谣", "尤克里里", "古典"), "弹唱 指弹 温暖原声 木吉他 客厅演奏"),
+    (("电吉他", "Les Paul", "Telecaster", "Strat", "ES-335", "音箱", "效果器"), "摇滚 蓝调 布鲁斯 爵士 独立音乐 乐队排练"),
+    (("合成器", "MIDI", "键盘", "电钢", "钢琴"), "编曲 电子音乐 舞台演出 音乐制作 练琴考级"),
+    (("话筒", "麦克风", "声卡", "监听音箱", "音频接口"), "居家录音 播客 人声翻唱 混音母带 录音棚"),
+    (("小提琴", "大提琴", "萨克斯", "长笛", "小号", "单簧管"), "交响乐团 音乐学院 独奏考级 古典弦乐管乐"),
+    (("爵士鼓", "军鼓", "镲片", "卡洪", "手碟"), "节奏律动 乐队现场 打击乐 疗愈空灵 鼓房排练"),
+    (("DJ", "控制器"), "打碟 电子派对 混音台 现场控台"),
+]
+
+
+def build_product_text_doc(p: dict, review_snippet: str = "") -> str:
+    name = (p.get("name") or "").strip()
+    brand = (p.get("brand_name") or "").strip()
+    cat = (p.get("product_category_name") or "").strip()
+    sub = (p.get("sub_title") or "").strip()
+    vibes = [v for keys, v in VIBE_ENRICHMENTS if any(k.lower() in name.lower() for k in keys)]
+    parts = [brand, name, cat, sub, " ".join(vibes), review_snippet]
+    return " ".join(x for x in parts if x).strip()
+
+
+def hybrid_product_search(
+    query: str,
+    *,
+    limit: int = 8,
+    category: str = "",
+    max_price_cents: int | None = None,
+) -> dict:
+    """Fuse pgvector cosine similarity + Jieba lexical overlap via Reciprocal Rank Fusion (k=60)."""
+    q = (query or "").strip()
+    if not q:
+        return {"query": "", "mode": "hybrid_rrf", "items": []}
+
+    q_vec = bge_vector(q)
+    q_terms = jieba_terms(q)
+    where = ["1=1"]
+    params: list = []
+    if category and category != "全部":
+        where.append("category = %s")
+        params.append(category)
+    if max_price_cents is not None:
+        where.append("price_cents <= %s")
+        params.append(max_price_cents)
+    where_sql = " AND ".join(where)
+
+    with db() as c:
+        vec_rows = c.execute(
+            f"""SELECT product_id, title, brand, category, price_cents,
+                       1 - (embedding <=> %s::vector) AS sim
+                FROM product_embedding
+                WHERE {where_sql}
+                ORDER BY embedding <=> %s::vector ASC
+                LIMIT 36""",
+            [q_vec, *params, q_vec],
+        ).fetchall()
+
+        lex_rows = []
+        if q_terms:
+            lex_rows = c.execute(
+                f"""SELECT product_id, title, brand, category, price_cents,
+                           cardinality(ARRAY(SELECT unnest(tokens) INTERSECT SELECT unnest(%s::text[]))) AS hits
+                    FROM product_embedding
+                    WHERE {where_sql} AND (tokens && %s::text[] OR title ILIKE %s OR text_doc ILIKE %s)
+                    ORDER BY hits DESC, price_cents ASC
+                    LIMIT 36""",
+                [q_terms, *params, q_terms, f"%{q}%", f"%{q}%"],
+            ).fetchall()
+
+    meta: dict[int, dict] = {}
+    vec_rank: dict[int, tuple[int, float]] = {}
+    for rank, r in enumerate(vec_rows, start=1):
+        pid = int(r["product_id"])
+        meta[pid] = r
+        vec_rank[pid] = (rank, float(r["sim"] or 0.0))
+
+    lex_rank: dict[int, tuple[int, int]] = {}
+    for rank, r in enumerate(lex_rows, start=1):
+        pid = int(r["product_id"])
+        meta.setdefault(pid, r)
+        lex_rank[pid] = (rank, int(r["hits"] or 0))
+
+    fused = []
+    for pid, r in meta.items():
+        vr, sim = vec_rank.get(pid, (80, 0.0))
+        lr, hits = lex_rank.get(pid, (80, 0))
+        rrf = (1.0 / (60.0 + vr)) + (1.0 / (60.0 + lr))
+        fused.append((rrf, sim, hits, pid, r))
+
+    fused.sort(key=lambda x: x[0], reverse=True)
+    top = fused[:limit]
+    pids = [x[3] for x in top]
+    if not pids:
+        return {"query": q, "mode": "hybrid_rrf", "items": []}
+
+    imgs = cover_images(pids)
+    ratings = rating_summaries(pids)
+    merchants = sellers(pids)
+
+    items = []
+    for rrf, sim, hits, pid, r in top:
+        rt = ratings.get(pid)
+        items.append(
+            {
+                "id": pid,
+                "name": r["title"],
+                "brand": r["brand"] or "CC Shop",
+                "category": r["category"],
+                "price_cents": int(r["price_cents"] or 0),
+                "image_url": imgs.get(pid),
+                "rating_avg": rt["rating_avg"] if rt else None,
+                "review_count": rt["review_count"] if rt else 0,
+                "seller": merchants.get(pid),
+                "semantic_score": round(sim, 3),
+                "rrf_score": round(rrf, 5),
+                "lexical_hits": hits,
+            }
+        )
+    return {"query": q, "mode": "hybrid_rrf", "terms": q_terms[:8], "items": items}
+
+
+@router.get("/semantic-search")
+async def semantic_search(
+    q: str = Query(min_length=1, max_length=120),
+    category: Literal[
+        "",
+        "全部",
+        "吉他与贝斯",
+        "键盘与合成器",
+        "管弦与打击乐",
+        "音频与效果器",
+        "琴弦与配件",
+    ] = "",
+    max_price: int | None = Query(default=None, ge=0, le=100000000),
+    limit: int = Query(default=8, ge=1, le=24),
+):
+    return await asyncio.to_thread(
+        hybrid_product_search,
+        q,
+        limit=limit,
+        category=category,
+        max_price_cents=max_price,
+    )

@@ -43,11 +43,23 @@ search_orders 的空数组表示本次条件没有匹配，不代表用户从未
 
 def system_context(job):
     reference = job.get("as_of") or datetime.now(ZoneInfo("Asia/Singapore")).isoformat()
+    mem_block = ""
+    owner = job.get("owner")
+    user_input = job.get("input") or ""
+    if owner:
+        try:
+            from .memory import format_memory_prompt, recall_memories
+
+            recalled = recall_memories(owner, user_input, scope="buyer", limit=5, touch=True)
+            mem_block = format_memory_prompt(recalled, scope="buyer")
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+            mem_block = ""
     return (
         SYSTEM
         + "\n本轮可信时间参考："
         + str(reference)
         + "。资格与申请期限仍由商家接口决定。"
+        + mem_block
     )
 
 

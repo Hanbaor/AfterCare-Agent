@@ -67,9 +67,9 @@ export function RigBuilderCard({ data, api }: { data: Row; api: Api }) {
         qtyBySku[entry.item.sku] = prev + 1;
         added += 1;
       }
-      setStatus(`已将 ${added} 件乐器与设备加入购物袋。`);
+      setStatus(`已将 ${added} 件乐器与设备加入购物车。`);
     } catch (e) {
-      setError((e as Error).message || "加入购物袋失败");
+      setError((e as Error).message || "加入购物车失败");
     } finally {
       setBusy(false);
     }
@@ -80,7 +80,7 @@ export function RigBuilderCard({ data, api }: { data: Row; api: Api }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <small className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
-            AI 智能配单 · {data.ui_protocol || "A2UI/1.0"}
+            AI 智能乐器配单
           </small>
           <h3 className="mt-0.5 text-sm font-semibold text-ink">{data.title}</h3>
         </div>
@@ -154,7 +154,7 @@ export function RigBuilderCard({ data, api }: { data: Row; api: Api }) {
           套装合计 <strong className="tabular text-sm font-bold text-ink">{money(totalCents)}</strong>
         </div>
         <Button size="sm" disabled={busy || !selectedItems.some((x) => x.enabled)} onClick={() => void addAllToBag()}>
-          {busy ? "正在加入…" : "一键整套加入购物袋"}
+          {busy ? "正在加入…" : "一键整套加入购物车"}
         </Button>
       </div>
 
@@ -162,7 +162,7 @@ export function RigBuilderCard({ data, api }: { data: Row; api: Api }) {
         <p role="status" className="rounded bg-success-soft px-3 py-1.5 text-xs text-success">
           {status}{" "}
           <a href="/bag" className="font-medium underline underline-offset-2">
-            打开购物袋 →
+            打开购物车 →
           </a>
         </p>
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Markdown from "react-markdown";
 import type { Api } from "../../lib/types";
+import { MemoryPanel } from "../store/MemoryPanel";
 import { Button } from "../../ui/Button";
 import { inputClass } from "../../ui/Field";
 
@@ -157,6 +158,10 @@ export function MerchantCopilot({ api, storeName }: { api: Api; storeName: strin
           {busy ? "分析中…" : "发送"}
         </Button>
       </form>
+      <details className="rounded-xl border border-hairline-soft bg-canvas/50 p-3">
+        <summary className="cursor-pointer text-xs font-medium text-ink">门店长期 SOP 记忆（点击展开管理）</summary>
+        <div className="mt-3"><MemoryPanel api={api} scope="merchant" compact /></div>
+      </details>
     </section>
   );
 }

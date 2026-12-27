@@ -633,3 +633,43 @@ def test_merchant_copilot_fallback_reply():
     assert "木鸣吉他与贝斯工坊" in reply
     assert "32 / 32" in reply
     assert "售后审核" in reply
+
+
+def test_coala_memory_extraction_and_decay():
+    from datetime import UTC, datetime, timedelta
+
+    from aftercare import memory
+
+    extracted = memory.extract_memories(
+        "记住推荐时先看现货。我预算1万到2万，喜欢Gibson和Fender电吉他，平时在公寓深夜练琴怕扰民，偏好上海自提。"
+    )
+    slots = {e["slot_key"] for e in extracted}
+    tiers = {e["tier"] for e in extracted}
+    assert "procedural" in tiers
+    assert "semantic" in tiers
+    assert "budget_range" in slots
+    assert "brand_affinity" in slots
+    assert "usage_context" in slots
+    assert "fulfillment_pref" in slots
+
+    now = datetime.now(UTC)
+    assert memory._recency_score(now) > memory._recency_score(now - timedelta(days=45))
+    prompt = memory.format_memory_prompt(
+        [{"tier": "procedural", "content": "优先看上海现货"}], scope="buyer"
+    )
+    assert "CoALA" in prompt and "优先看上海现货" in prompt
+
+
+def test_semantic_catalog_doc_enrichment():
+    from aftercare import semantic_catalog
+
+    doc = semantic_catalog.build_product_text_doc(
+        {
+            "name": "Yamaha SLG200S 静音旅行民谣吉他",
+            "brand_name": "Yamaha",
+            "product_category_name": "吉他与贝斯",
+            "sub_title": "耳机直连练琴",
+        },
+        "深夜宿舍完全不吵室友",
+    )
+    assert "静音" in doc and "不扰民" in doc and "Yamaha" in doc

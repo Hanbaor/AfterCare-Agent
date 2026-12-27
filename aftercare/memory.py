@@ -1,0 +1,621 @@
+"""CoALA 3-Tier Bi-Temporal Agent Memory (Semantic / Episodic / Procedural) with pgvector + decay.
+
+Inspired by Mem0 (dynamic extraction & consolidation), Zep/Graphiti (bi-temporal validity windows),
+and CoALA cognitive architecture (strict separation of semantic, episodic, and procedural tiers).
+"""
+
+import logging
+import math
+import re
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import auth
+from .db import db
+from .time_format import utc_text
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/memory", tags=["agent-memory"])
+SessionUser = Annotated[dict, Depends(auth.session)]
+
+TIER_LABELS = {
+    "semantic": "乐手偏好与属性",
+    "episodic": "历史对话与购琴经历",
+    "procedural": "专属规则与习惯",
+}
+
+KNOWN_BRANDS = [
+    "Gibson",
+    "Fender",
+    "Martin",
+    "Taylor",
+    "PRS",
+    "Ibanez",
+    "Gretsch",
+    "Nord",
+    "Moog",
+    "Roland",
+    "Yamaha",
+    "KORG",
+    "Sequential",
+    "Arturia",
+    "Kawai",
+    "Neumann",
+    "Universal Audio",
+    "Genelec",
+    "ADAM Audio",
+    "Neural DSP",
+    "Sennheiser",
+    "Beyerdynamic",
+    "Shure",
+    "RME",
+    "SSL",
+    "Strymon",
+    "Marshall",
+    "VOX",
+    "Selmer",
+    "Yanagisawa",
+    "Eastman",
+    "Cordoba",
+    "Alhambra",
+    "Ludwig",
+    "Pearl",
+    "TAMA",
+    "Zildjian",
+    "Kamaka",
+    "Pioneer",
+]
+
+
+def _embed_safe(text: str) -> str | None:
+    try:
+        from .policy import vector
+
+        return vector(text)
+    except (OSError, ValueError, RuntimeError, ImportError) as exc:
+        logger.debug("memory embedding unavailable: %s", exc)
+        return None
+
+
+def _recency_score(ts: datetime | None, half_life_days: float = 30.0) -> float:
+    if not ts:
+        return 0.5
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=UTC)
+    age_days = max(0.0, (datetime.now(UTC) - ts).total_seconds() / 86400.0)
+    return math.exp(-math.log(2) * age_days / half_life_days)
+
+
+def extract_memories(text: str, *, scope: str = "buyer") -> list[dict]:
+    """Deterministic zero-hallucination memory extractor for musical preferences, constraints, and rules."""
+    raw = (text or "").strip()
+    if len(raw) < 4:
+        return []
+    out: list[dict] = []
+
+    # 1. Explicit procedural rule ("记住...", "以后请...", "SOP：...")
+    m_rule = re.search(r"(?:记住|请记住|以后(?:都|请)?|门店\s*SOP[：:])\s*([^。！？\n]{4,90})", raw)
+    if m_rule:
+        rule_text = m_rule.group(1).strip(" ，,：:")
+        out.append(
+            {
+                "tier": "procedural",
+                "slot_key": f"{scope}_rule_{abs(hash(rule_text)) % 10000}",
+                "content": rule_text,
+                "confidence": 0.96,
+            }
+        )
+
+    if scope == "merchant":
+        return out
+
+    # 2. Budget preference
+    m_budget = re.search(
+        r"预算[^\d]{0,6}(\d+(?:\.\d+)?)\s*(万|k|K|千|元)?(?:\s*[-~到至]\s*(\d+(?:\.\d+)?)\s*(万|k|K|千|元)?)?",
+        raw,
+    )
+    if m_budget:
+        def _to_yuan(num_s: str, unit: str | None) -> int:
+            v = float(num_s)
+            if unit == "万":
+                return int(v * 10000)
+            if unit in ("k", "K", "千"):
+                return int(v * 1000)
+            return int(v)
+
+        low = _to_yuan(m_budget.group(1), m_budget.group(2))
+        if m_budget.group(3):
+            high = _to_yuan(m_budget.group(3), m_budget.group(4) or m_budget.group(2))
+            budget_str = f"选购预算区间约 ¥{low:,} – ¥{high:,}"
+        elif low >= 100:
+            budget_str = f"选购目标预算约 ¥{low:,} 左右"
+        else:
+            budget_str = ""
+        if budget_str:
+            out.append(
+                {
+                    "tier": "semantic",
+                    "slot_key": "budget_range",
+                    "content": budget_str,
+                    "confidence": 0.90,
+                }
+            )
+
+    # 3. Primary instruments
+    inst_map = [
+        ("电吉他", "电吉他"),
+        ("民谣吉他", "民谣吉他"),
+        ("古典吉他", "古典吉他"),
+        ("贝斯", "电贝斯"),
+        ("尤克里里", "尤克里里"),
+        ("合成器", "模拟/数字合成器"),
+        ("电钢琴|数码钢琴|舞台电钢", "88键电钢琴"),
+        ("电子鼓|爵士鼓|架子鼓", "爵士鼓/电子鼓"),
+        ("小提琴|大提琴|中提琴", "弦乐提琴"),
+        ("萨克斯|小号|长笛|单簧管", "管乐器"),
+        ("录音|声卡|话筒|监听|混音|编曲", "居家录音与音频制作"),
+    ]
+    matched_insts = [label for pat, label in inst_map if re.search(pat, raw)]
+    if matched_insts:
+        out.append(
+            {
+                "tier": "semantic",
+                "slot_key": "primary_instrument",
+                "content": f"关注与主修方向：{'、'.join(matched_insts[:3])}",
+                "confidence": 0.86,
+            }
+        )
+
+    # 4. Musical genre / tone vibe
+    styles = [
+        s
+        for s in ("爵士", "布鲁斯", "蓝调", "摇滚", "金属", "指弹", "弹唱", "流行", "古典", "独立摇滚", "电子", "Funk", "R&B")
+        if s.lower() in raw.lower()
+    ]
+    if styles:
+        out.append(
+            {
+                "tier": "semantic",
+                "slot_key": "music_style",
+                "content": f"音乐风格与音色偏好：{' / '.join(styles[:4])}",
+                "confidence": 0.88,
+            }
+        )
+
+    # 5. Brand affinity
+    brands = [b for b in KNOWN_BRANDS if b.lower() in raw.lower()]
+    if brands:
+        out.append(
+            {
+                "tier": "semantic",
+                "slot_key": "brand_affinity",
+                "content": f"关注或偏好的乐器品牌：{'、'.join(brands[:4])}",
+                "confidence": 0.87,
+            }
+        )
+
+    # 6. Playing environment / noise constraint
+    env_tags = []
+    if re.search(r"深夜|宿舍|扰民|静音|邻居|公寓", raw):
+        env_tags.append("注重静音防扰民（适合耳机监听/电鼓/静音琴）")
+    if re.search(r"巡演|演出|舞台|便携|Livehouse", raw, re.IGNORECASE):
+        env_tags.append("有现场舞台/便携巡演需求")
+    if re.search(r"新手|入门|初学者|零基础", raw):
+        env_tags.append("当前处于入门进阶阶段，注重易上手手感")
+    if env_tags:
+        out.append(
+            {
+                "tier": "semantic",
+                "slot_key": "usage_context",
+                "content": "使用场景：" + "；".join(env_tags),
+                "confidence": 0.91,
+            }
+        )
+
+    # 7. Fulfillment preference
+    if re.search(r"自提|到店试音|门店试弹", raw):
+        out.append(
+            {
+                "tier": "semantic",
+                "slot_key": "fulfillment_pref",
+                "content": "偏好到店试音并选择合作琴行自提",
+                "confidence": 0.88,
+            }
+        )
+    elif re.search(r"顺丰|木架|快递送到家|包邮", raw):
+        out.append(
+            {
+                "tier": "semantic",
+                "slot_key": "fulfillment_pref",
+                "content": "偏好顺丰防震专递或木架送货上门",
+                "confidence": 0.84,
+            }
+        )
+
+    return out
+
+
+def upsert_memory(
+    owner: str,
+    content: str,
+    *,
+    scope: str = "buyer",
+    tier: str = "semantic",
+    slot_key: str = "",
+    confidence: float = 0.85,
+    source_chat_id: UUID | None = None,
+) -> dict:
+    """Insert, reinforce, or bi-temporally supersede an agent memory row."""
+    clean = content.strip()[:300]
+    if not clean:
+        raise ValueError("记忆内容不能为空")
+    vec = _embed_safe(clean)
+
+    with db() as c:
+        # 1. Check near-duplicate active memory (exact text or cosine >= 0.88)
+        if vec:
+            dup = c.execute(
+                """SELECT id, content, confidence, access_count,
+                          1 - (embedding <=> %s::vector) AS sim
+                   FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND tier=%s AND valid_to IS NULL AND embedding IS NOT NULL
+                   ORDER BY embedding <=> %s::vector ASC LIMIT 1""",
+                (vec, owner, scope, tier, vec),
+            ).fetchone()
+            if dup and (dup["content"] == clean or float(dup["sim"] or 0) >= 0.88):
+                updated = c.execute(
+                    """UPDATE agent_memory
+                       SET confidence = LEAST(1.0, GREATEST(confidence, %s) + 0.05),
+                           access_count = access_count + 1,
+                           last_accessed = now()
+                       WHERE id=%s RETURNING id, owner, scope, tier, slot_key, content, confidence, access_count, valid_from, valid_to, last_accessed""",
+                    (confidence, dup["id"]),
+                ).fetchone()
+                return {**_serialize(updated), "action": "reinforced"}
+        else:
+            dup = c.execute(
+                """SELECT id FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND tier=%s AND valid_to IS NULL AND content=%s LIMIT 1""",
+                (owner, scope, tier, clean),
+            ).fetchone()
+            if dup:
+                updated = c.execute(
+                    """UPDATE agent_memory
+                       SET confidence = LEAST(1.0, GREATEST(confidence, %s) + 0.05),
+                           access_count = access_count + 1,
+                           last_accessed = now()
+                       WHERE id=%s RETURNING id, owner, scope, tier, slot_key, content, confidence, access_count, valid_from, valid_to, last_accessed""",
+                    (confidence, dup["id"]),
+                ).fetchone()
+                return {**_serialize(updated), "action": "reinforced"}
+
+        # 2. Insert new row
+        inserted = c.execute(
+            """INSERT INTO agent_memory
+               (owner, scope, tier, slot_key, content, confidence, source_chat_id, embedding)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s::vector)
+               RETURNING id, owner, scope, tier, slot_key, content, confidence, access_count, valid_from, valid_to, last_accessed""",
+            (owner, scope, tier, slot_key[:64], clean, confidence, source_chat_id, vec),
+        ).fetchone()
+
+        # 3. Bi-temporal supersede: close prior active memory with same slot_key
+        action = "inserted"
+        if slot_key and tier == "semantic":
+            prev = c.execute(
+                """UPDATE agent_memory
+                   SET valid_to = now(), superseded_by = %s
+                   WHERE owner=%s AND scope=%s AND tier='semantic' AND slot_key=%s
+                     AND valid_to IS NULL AND id <> %s
+                   RETURNING id""",
+                (inserted["id"], owner, scope, slot_key[:64], inserted["id"]),
+            ).fetchall()
+            if prev:
+                action = "superseded"
+
+    return {**_serialize(inserted), "action": action}
+
+
+def recall_memories(
+    owner: str,
+    query: str,
+    *,
+    scope: str = "buyer",
+    limit: int = 6,
+    touch: bool = True,
+) -> list[dict]:
+    """Hybrid pgvector cosine + exponential time-decay + confidence ranking across 3 memory tiers."""
+    vec = _embed_safe(query) if query.strip() else None
+    with db() as c:
+        if vec:
+            rows = c.execute(
+                """SELECT id, owner, scope, tier, slot_key, content, confidence, access_count,
+                          valid_from, valid_to, last_accessed,
+                          CASE WHEN embedding IS NOT NULL THEN 1 - (embedding <=> %s::vector) ELSE 0.35 END AS sim
+                   FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND valid_to IS NULL
+                   ORDER BY (CASE WHEN embedding IS NOT NULL THEN 1 - (embedding <=> %s::vector) ELSE 0.35 END) DESC
+                   LIMIT 24""",
+                (vec, owner, scope, vec),
+            ).fetchall()
+        else:
+            rows = c.execute(
+                """SELECT id, owner, scope, tier, slot_key, content, confidence, access_count,
+                          valid_from, valid_to, last_accessed, 0.5 AS sim
+                   FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND valid_to IS NULL
+                   ORDER BY last_accessed DESC LIMIT 24""",
+                (owner, scope),
+            ).fetchall()
+
+        scored = []
+        for r in rows:
+            sim = max(0.0, min(1.0, float(r["sim"] or 0.0)))
+            recency = _recency_score(r["last_accessed"])
+            conf = max(0.0, min(1.0, float(r["confidence"] or 0.8)))
+            tier_boost = 0.12 if r["tier"] == "procedural" else (0.04 if r["tier"] == "semantic" else 0.0)
+            score = round(0.58 * sim + 0.24 * recency + 0.18 * conf + tier_boost, 4)
+            scored.append((score, sim, recency, r))
+
+        scored.sort(key=lambda item: item[0], reverse=True)
+        top = scored[:limit]
+        if touch and top:
+            ids = [item[3]["id"] for item in top]
+            c.execute(
+                "UPDATE agent_memory SET access_count = access_count + 1, last_accessed = now() WHERE id = ANY(%s)",
+                (ids,),
+            )
+
+    return [
+        {
+            **_serialize(r),
+            "score": score,
+            "similarity": round(sim, 3),
+            "recency": round(recency, 3),
+        }
+        for score, sim, recency, r in top
+    ]
+
+
+def ingest_conversation_turn(
+    owner: str,
+    user_message: str,
+    assistant_reply: str = "",
+    *,
+    scope: str = "buyer",
+    chat_id: UUID | None = None,
+) -> list[dict]:
+    """Extract durable preferences/rules and record compact episodic memory after a chat turn."""
+    saved = []
+    try:
+        candidates = extract_memories(user_message, scope=scope)
+        for cand in candidates:
+            saved.append(
+                upsert_memory(
+                    owner,
+                    cand["content"],
+                    scope=scope,
+                    tier=cand["tier"],
+                    slot_key=cand["slot_key"],
+                    confidence=cand["confidence"],
+                    source_chat_id=chat_id,
+                )
+            )
+        # Record compact episodic event if turn was substantive shopping/service inquiry
+        msg_clean = re.sub(r"\s+", " ", (user_message or "").strip())
+        if len(msg_clean) >= 12 and not any(c["tier"] == "procedural" for c in candidates):
+            summary = f"咨询记录：{msg_clean[:70]}"
+            saved.append(
+                upsert_memory(
+                    owner,
+                    summary,
+                    scope=scope,
+                    tier="episodic",
+                    slot_key="",
+                    confidence=0.78,
+                    source_chat_id=chat_id,
+                )
+            )
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        logger.warning("memory ingestion skipped: %s", exc)
+    return saved
+
+
+def consolidate_memories(owner: str, *, scope: str = "buyer") -> dict:
+    """Sleep-cycle consolidation: merge near-duplicate active memories and archive stale low-value episodes."""
+    merged = 0
+    archived = 0
+    with db() as c:
+        rows = c.execute(
+            """SELECT id, tier, slot_key, content, confidence, access_count, last_accessed, embedding
+               FROM agent_memory
+               WHERE owner=%s AND scope=%s AND valid_to IS NULL
+               ORDER BY tier, last_accessed DESC""",
+            (owner, scope),
+        ).fetchall()
+
+        # Deduplicate semantically near-identical active memories within same tier
+        kept_ids: set = set()
+        superseded_ids: set = set()
+        for r in rows:
+            if r["id"] in superseded_ids:
+                continue
+            kept_ids.add(r["id"])
+            if r["embedding"] is None:
+                continue
+            dups = c.execute(
+                """SELECT id, access_count, confidence
+                   FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND tier=%s AND valid_to IS NULL
+                     AND id <> %s AND embedding IS NOT NULL
+                     AND (1 - (embedding <=> %s)) >= 0.86""",
+                (owner, scope, r["tier"], r["id"], r["embedding"]),
+            ).fetchall()
+            for d in dups:
+                if d["id"] in kept_ids or d["id"] in superseded_ids:
+                    continue
+                c.execute(
+                    "UPDATE agent_memory SET valid_to = now(), superseded_by = %s WHERE id = %s",
+                    (r["id"], d["id"]),
+                )
+                c.execute(
+                    """UPDATE agent_memory
+                       SET access_count = access_count + %s,
+                           confidence = LEAST(1.0, GREATEST(confidence, %s) + 0.03)
+                       WHERE id = %s""",
+                    (int(d["access_count"] or 1), float(d["confidence"] or 0.8), r["id"]),
+                )
+                superseded_ids.add(d["id"])
+                merged += 1
+
+        # Keep at most 12 freshest episodic memories per user (archive older unaccessed ones)
+        old_ep = c.execute(
+            """UPDATE agent_memory SET valid_to = now()
+               WHERE id IN (
+                   SELECT id FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND tier='episodic' AND valid_to IS NULL
+                   ORDER BY last_accessed DESC OFFSET 12
+               ) RETURNING id""",
+            (owner, scope),
+        ).fetchall()
+        archived = len(old_ep)
+        remaining = c.execute(
+            "SELECT COUNT(*) AS n FROM agent_memory WHERE owner=%s AND scope=%s AND valid_to IS NULL",
+            (owner, scope),
+        ).fetchone()["n"]
+
+    return {"merged": merged, "archived": archived, "active_remaining": int(remaining)}
+
+
+def format_memory_prompt(recalled: list[dict], *, scope: str = "buyer") -> str:
+    if not recalled:
+        return ""
+    header = (
+        "\n\n【长期记忆 · 乐手画像与偏好（CoALA 三层记忆，仅用于个性化推荐与沟通，库存/价格/订单/政策仍以工具实时返回为准）】"
+        if scope == "buyer"
+        else "\n\n【门店长期记忆与经营 SOP（CoALA 程序化记忆）】"
+    )
+    lines = [header]
+    for m in recalled:
+        tlabel = TIER_LABELS.get(m["tier"], m["tier"])
+        lines.append(f"- [{tlabel}] {m['content']}")
+    return "\n".join(lines)
+
+
+def _serialize(row: dict) -> dict:
+    return {
+        "id": str(row["id"]),
+        "owner": row["owner"],
+        "scope": row["scope"],
+        "tier": row["tier"],
+        "tier_label": TIER_LABELS.get(row["tier"], row["tier"]),
+        "slot_key": row["slot_key"] or "",
+        "content": row["content"],
+        "confidence": round(float(row["confidence"] or 0.85), 2),
+        "access_count": int(row["access_count"] or 1),
+        "valid_from": utc_text(row["valid_from"]),
+        "valid_to": utc_text(row["valid_to"]) if row.get("valid_to") else None,
+        "last_accessed": utc_text(row["last_accessed"]),
+        "active": row.get("valid_to") is None,
+    }
+
+
+def _scope_for_user(user: dict) -> str:
+    return "merchant" if user.get("role") == "merchant" else "buyer"
+
+
+class MemoryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tier: Literal["semantic", "episodic", "procedural"] = "semantic"
+    content: str = Field(min_length=2, max_length=280)
+    slot_key: str = Field(default="", max_length=64)
+
+
+class MemoryRecallRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=200)
+    limit: int = Field(default=6, ge=1, le=15)
+
+
+@router.get("")
+def list_memories(
+    user: SessionUser,
+    include_history: bool = Query(default=False),
+):
+    scope = _scope_for_user(user)
+    with db() as c:
+        if include_history:
+            rows = c.execute(
+                """SELECT id, owner, scope, tier, slot_key, content, confidence, access_count,
+                          valid_from, valid_to, last_accessed
+                   FROM agent_memory
+                   WHERE owner=%s AND scope=%s
+                   ORDER BY (valid_to IS NOT NULL), tier, last_accessed DESC LIMIT 60""",
+                (user["owner"], scope),
+            ).fetchall()
+        else:
+            rows = c.execute(
+                """SELECT id, owner, scope, tier, slot_key, content, confidence, access_count,
+                          valid_from, valid_to, last_accessed
+                   FROM agent_memory
+                   WHERE owner=%s AND scope=%s AND valid_to IS NULL
+                   ORDER BY tier, last_accessed DESC LIMIT 40""",
+                (user["owner"], scope),
+            ).fetchall()
+        counts = c.execute(
+            """SELECT
+                 COUNT(*) FILTER (WHERE valid_to IS NULL) AS active_count,
+                 COUNT(*) FILTER (WHERE valid_to IS NULL AND tier='semantic') AS semantic_count,
+                 COUNT(*) FILTER (WHERE valid_to IS NULL AND tier='episodic') AS episodic_count,
+                 COUNT(*) FILTER (WHERE valid_to IS NULL AND tier='procedural') AS procedural_count,
+                 COUNT(*) FILTER (WHERE valid_to IS NOT NULL) AS superseded_count
+               FROM agent_memory WHERE owner=%s AND scope=%s""",
+            (user["owner"], scope),
+        ).fetchone()
+    return {
+        "scope": scope,
+        "stats": {k: int(v or 0) for k, v in counts.items()},
+        "items": [_serialize(r) for r in rows],
+    }
+
+
+@router.post("", status_code=201)
+def add_memory(body: MemoryCreate, user: SessionUser):
+    scope = _scope_for_user(user)
+    return upsert_memory(
+        user["owner"],
+        body.content,
+        scope=scope,
+        tier=body.tier,
+        slot_key=body.slot_key,
+        confidence=0.95,
+    )
+
+
+@router.post("/recall")
+def test_recall(body: MemoryRecallRequest, user: SessionUser):
+    scope = _scope_for_user(user)
+    items = recall_memories(user["owner"], body.query, scope=scope, limit=body.limit, touch=False)
+    return {"query": body.query, "scope": scope, "items": items}
+
+
+@router.post("/consolidate")
+def run_consolidate(user: SessionUser):
+    scope = _scope_for_user(user)
+    return consolidate_memories(user["owner"], scope=scope)
+
+
+@router.delete("/{memory_id}")
+def forget_memory(memory_id: UUID, user: SessionUser):
+    scope = _scope_for_user(user)
+    with db() as c:
+        row = c.execute(
+            "DELETE FROM agent_memory WHERE id=%s AND owner=%s AND scope=%s RETURNING id",
+            (memory_id, user["owner"], scope),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "未找到该记忆条目")
+    return {"ok": True, "deleted": str(memory_id)}
