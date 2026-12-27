@@ -412,10 +412,10 @@ async def run(job, variant="full"):
             ingest_conversation_turn(
                 s.owner,
                 job.get("input") or "",
-                result.get("reply") or "",
+                result if isinstance(result, str) else str(result or ""),
                 scope="buyer",
                 chat_id=chat,
             )
-        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError):
             pass
         return result
