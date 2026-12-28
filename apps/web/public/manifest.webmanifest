@@ -1,0 +1,55 @@
+{
+  "id": "/",
+  "name": "CC Shop · 器乐与音频商城",
+  "short_name": "CC Shop",
+  "description": "专业乐器与音频设备旗舰商城，内置 2026 AI 乐器顾问、拍照识琴、信号链配单、O2O 到店试音与全链路售后保障。",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#faf9f6",
+  "theme_color": "#171513",
+  "lang": "zh-CN",
+  "categories": ["shopping", "music", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "全部乐器目录",
+      "short_name": "全部乐器",
+      "url": "/categories",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "AI 乐器顾问",
+      "short_name": "AI 顾问",
+      "url": "/service",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "购物车",
+      "short_name": "购物车",
+      "url": "/bag",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "我的订单与试音",
+      "short_name": "我的",
+      "url": "/account",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

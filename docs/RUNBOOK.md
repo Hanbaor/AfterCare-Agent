@@ -2,7 +2,7 @@
 
 ## 系统连接
 
-Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent。使用 wsl.exe -d Ubuntu 登录。Git、uv、构建、服务和测试都在 Ubuntu 或由 Ubuntu 启动的 Linux 容器中运行。Windows 仅打开页面。切勿用 Windows 原生 npm 处理该工作区的 node_modules。
+普通 Ubuntu（含云端 Linux）安装 uv、Node/npm、Docker Engine 及 Docker Compose 插件后，直接在项目根目录运行所有命令即可。WSL2 环境下，Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent，使用 wsl.exe -d Ubuntu 登录；Git、uv、构建、服务和测试都在 Ubuntu 或由 Ubuntu 启动的 Linux 容器中运行，Windows 仅打开页面，切勿用 Windows 原生 npm 处理该工作区的 node_modules。
 
 启动数据库、服务与种子见 README。重新加载 .env 后用 aftercare down 再 up。依赖与模型配置更改后必须重新 preflight。云端凭据仅存本地 .env。DSH 原生模型入口的本地适配器将推理请求记入同一限额，DSH 进程本身只接触临时令牌。
 
@@ -27,8 +27,8 @@ Windows 路径 D:\AfterCare-Agent 映射至 /mnt/d/AfterCare-Agent。使用 wsl.
 
 ## 商城入口
 
-首页和商品详情可匿名浏览。访问「我的订单」或发送咨询时登录。订单商品旁的客服按钮会固定该明细，确认页完成后可返回原对话。更新已有实例时在 WSL 中重新构建前端，执行 `uv run --locked alembic upgrade head` 并重启服务。旧数据卷还需运行 `uv run --locked aftercare seed --scenario demo --verify` 以补全示例商品的上架信息。详细步骤见[商城演示](STOREFRONT.md)。
+首页和商品详情可匿名浏览。访问「我的订单」或发送咨询时登录。订单商品旁的客服按钮会固定该明细，确认页完成后可返回原对话。更新已有实例时在 WSL 中重新构建前端，执行 `uv run --locked alembic upgrade head` 并重启服务。旧数据卷还需运行 `uv run --locked aftercare seed --scenario demo --verify` 以补全示例商品的上架信息。详细步骤见[商城演示](archive/STOREFRONT.md)。
 
-供应商返回 429 后，模型入口共享 PostgreSQL 中的重试时间，评测停止领取后续任务。EVAL_PARALLELISM=1 使用串行任务。在原订单客服点「申请整项退货」可通过表单继续办理，本人确认仍然必需。[当前演示](SHOPPING.md)
+供应商返回 429 后，模型入口共享 PostgreSQL 中的重试时间，评测停止领取后续任务。EVAL_PARALLELISM=1 使用串行任务。在原订单客服点「申请整项退货」可通过表单继续办理，本人确认仍然必需。[当前演示](archive/SHOPPING.md)
 
-新增服务工单、操作员公开回复、人工核查及命令去重由迁移 008/009 管理；旧的无版本工单写入口返回 VERSION_REQUIRED，使用带版本的 ops/ticket 接口。见 [服务演示](SERVICE_GUIDE.md)。
+新增服务工单、操作员公开回复、人工核查及命令去重由迁移 008/009 管理；旧的无版本工单写入口返回 VERSION_REQUIRED，使用带版本的 ops/ticket 接口。见 [服务演示](archive/SERVICE_GUIDE.md)。

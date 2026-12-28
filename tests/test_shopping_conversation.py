@@ -20,7 +20,7 @@ def new_chat(shop="mall", item=None):
 def test_live_catalog_is_scoped_and_price_stock_are_verified():
     with signed("demo6", "mall") as a:
         found = invoke(
-            a, "search_products", keyword="鼠标", max_price_cents=5000, limit=3
+            a, "search_products", keyword="鼠标", max_price_cents=6800, limit=3
         )
         assert 0 < len(found["items"]) <= 3
         for item in found["items"]:
@@ -29,7 +29,7 @@ def test_live_catalog_is_scoped_and_price_stock_are_verified():
             candidates = [
                 v
                 for v in actual["variants"]
-                if v["stock"] > 0 and v["price_cents"] <= 5000
+                if v["stock"] > 0 and v["price_cents"] <= 6800
             ]
             assert item["matching_variants"] == candidates
             assert item["price_cents"] == min(v["price_cents"] for v in candidates)

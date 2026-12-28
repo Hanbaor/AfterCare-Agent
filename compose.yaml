@@ -26,6 +26,9 @@ services:
       - aftercare_mysql:/var/lib/mysql
       - ./.runtime/mall-src/document/sql/mall.sql:/docker-entrypoint-initdb.d/10-mall.sql:ro
       - ./integrations/mall/bridge.sql:/docker-entrypoint-initdb.d/20-bridge.sql:ro
+      - ./integrations/mall/merchant-catalog.sql:/docker-entrypoint-initdb.d/21-merchant-catalog.sql:ro
+      - ./integrations/mall/merchant-returns.sql:/docker-entrypoint-initdb.d/22-merchant-returns.sql:ro
+      - ./integrations/mall/merchant-pickup.sql:/docker-entrypoint-initdb.d/23-merchant-pickup.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -uaftercare -Daftercare_mall -e 'SELECT 1 FROM ai_return_operation LIMIT 1'"]
       interval: 4s
@@ -57,6 +60,11 @@ services:
       mongo: {condition: service_started}
       rabbit: {condition: service_started}
     ports: ["127.0.0.1:18785:8085"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8085/actuator/health >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
     environment: &mallenv
       BRIDGE_SECRET: ${BRIDGE_SECRET}
       SCENARIO_CLOCK: "${AFTERCARE_SCENARIO_CLOCK:-2026-11-04T04:00:00Z}"
@@ -79,6 +87,11 @@ services:
     command: ["java", "-Xmx320m", "-jar", "/admin.jar"]
     volumes: ["./.runtime/mall-src/mall-admin/target/mall-admin-1.0-SNAPSHOT.jar:/admin.jar:ro"]
     ports: ["127.0.0.1:18780:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
     environment: *mallenv
     depends_on:
       mysql: {condition: service_healthy}

@@ -1,3 +1,4 @@
+import { authFetch } from "../../lib/nativeAuth";
 import { useEffect, useRef, useState } from "react";
 import { money, type Enquiry } from "../../lib/types";
 import { Art } from "../../ui/Art";
@@ -33,7 +34,7 @@ export function ProductHelp({
     setText("");
     let a: string;
     try {
-      const r = await fetch("/api/catalog/" + context.productId);
+      const r = await authFetch("/api/catalog/" + context.productId);
       if (!r.ok) throw Error();
       const product = await r.json();
       const variants: Variant[] = product.variants || [];

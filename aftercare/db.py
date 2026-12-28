@@ -20,6 +20,7 @@ class Scope:
     owner: str
     shop: str
     member: str
+    agent: bool = False
 
 
 def scope(owner, shop):

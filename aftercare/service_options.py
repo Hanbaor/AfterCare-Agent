@@ -46,7 +46,7 @@ def options(shop):
                 "code": "products",
                 "label": "商品选购与库存",
                 "mode": "self_service",
-                "example": "推荐50元以内的鼠标",
+                "example": "推荐 5000 元以内的电吉他或录音接口",
             },
             {
                 "code": "compare",
@@ -60,13 +60,18 @@ def options(shop):
                 "mode": "confirmation",
                 "example": "购物车里有什么，一共多少钱？",
             },
+            {
+                "code": "pickup_map",
+                "label": "自提门店高德路线与配送测距/湿度",
+                "mode": "self_service",
+                "example": "从上海静安寺去木鸣吉他工坊自提坐地铁怎么走？",
+            },
         ] + services
     return {
         "services": services,
         "unavailable": [
             "真实在线支付与退款打款",
             "优惠券核销和自动价保",
-            "快递实时轨迹与预计送达",
             "自动开具发票、维修或换货履约",
             "自动取消订单、修改收货地址和维修排期",
         ],

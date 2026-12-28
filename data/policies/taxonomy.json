@@ -2,7 +2,9 @@
   "mall": {
     "83100": "digital",
     "83101": "daily",
-    "83102": "home"
+    "83102": "home",
+    "83103": "home",
+    "83104": "daily"
   },
   "reference": {
     "devices": "digital",

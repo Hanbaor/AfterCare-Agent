@@ -15,3 +15,14 @@ __pycache__/
 
 # Full-resolution before/after captures; regenerate with apps/web/tests/capture-screens.mjs
 artifacts/screens/redesign/
+
+# Native Mobile & Desktop build artifacts
+apps/mobile/android/.gradle/
+apps/mobile/android/build/
+apps/mobile/android/app/build/
+apps/mobile/android/app/src/main/assets/public/
+apps/mobile/ios/App/Pods/
+apps/mobile/ios/App/App/public/
+apps/desktop/src-tauri/target/
+*.apk
+*.aab

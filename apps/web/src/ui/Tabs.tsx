@@ -6,7 +6,7 @@ import { cx } from "./cx";
 export const pillGroup =
   "scroll-hidden flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-surface-2 p-1";
 export const pillItem = cx(
-  "h-9 shrink-0 rounded-full px-4 text-sm font-medium whitespace-nowrap text-ink-muted transition-colors duration-150",
+  "h-9 shrink-0 rounded-full px-3 text-xs font-medium whitespace-nowrap text-ink-muted transition-colors duration-150 sm:px-4 sm:text-sm",
   "hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-selected:bg-surface aria-selected:text-ink",
   "aria-[current=page]:bg-surface aria-[current=page]:text-ink",
 );

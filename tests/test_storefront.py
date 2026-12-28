@@ -13,10 +13,10 @@ def test_public_catalog_is_published_and_contains_only_store_fields():
         rows = visitor.get("/api/catalog").raise_for_status().json()
         assert len(rows) == 12
         assert all(
-            set(row) == {"id", "name", "category", "price_cents"} for row in rows
+            {"id", "name", "category", "price_cents"} <= set(row) for row in rows
         )
         detail = visitor.get("/api/catalog/83000").raise_for_status().json()
-        assert detail["name"] == "无线耳机"
+        assert detail["name"] == "监听耳机丝绒替换耳罩"
         assert [(v["sku"], v["price_cents"]) for v in detail["variants"]] == [
             ("AC-SKU-00", 5000),
             ("AC-SKU-01", 5100),

@@ -1,17 +1,15 @@
 import { useState } from "react";
 import { AgentMark, Icon, Spinner } from "../../ui/Icon";
 import { cx } from "../../ui/cx";
-import DecryptedText from "../../ui/reactbits/DecryptedText";
-import ShinyText from "../../ui/reactbits/ShinyText";
 import type { AgentRun, Progress, StageState, TraceStep } from "./agentSteps";
 
 const statusStyle: Record<Progress["status"], string> = {
-  idle: "bg-white/10 text-inverse-muted",
-  running: "bg-agent/20 text-agent",
+  idle: "bg-hairline-soft text-ink-muted",
+  running: "bg-accent-soft text-accent",
   waiting: "bg-agent text-white",
-  done: "bg-white text-ink",
+  done: "bg-success-soft text-success",
   attention: "bg-warning-soft text-warning",
-  answered: "bg-white/10 text-white",
+  answered: "bg-hairline-soft text-ink",
 };
 const statusLabel: Record<Progress["status"], string> = {
   idle: "待开始",
@@ -25,13 +23,13 @@ const statusLabel: Record<Progress["status"], string> = {
 function Node({ state, icon }: { state: StageState; icon: string }) {
   if (state === "done")
     return (
-      <span className="grid size-7 animate-pop place-items-center rounded-full bg-white text-ink">
+      <span className="grid size-7 place-items-center rounded-full bg-ink text-white">
         <Icon name="check" className="size-4" strokeWidth={2.2} />
       </span>
     );
   if (state === "waiting")
     return (
-      <span className="grid size-7 animate-glow place-items-center rounded-full bg-agent text-white">
+      <span className="grid size-7 place-items-center rounded-full bg-agent text-white">
         <Icon name="lock" className="size-3.5" />
       </span>
     );
@@ -42,7 +40,7 @@ function Node({ state, icon }: { state: StageState; icon: string }) {
       </span>
     );
   return (
-    <span className="grid size-7 place-items-center rounded-full border border-white/15 text-inverse-muted">
+    <span className="grid size-7 place-items-center rounded-full border border-hairline text-ink-muted">
       <Icon name={icon} className="size-3.5" />
     </span>
   );
@@ -54,7 +52,7 @@ const elapsed = (ms?: number) =>
 function ToolRow({ step, dark }: { step: TraceStep; dark?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className="animate-rise py-1.5">
+    <li className="py-1.5">
       <button
         className="flex w-full items-start gap-2.5 text-left"
         aria-expanded={open}
@@ -70,32 +68,20 @@ function ToolRow({ step, dark }: { step: TraceStep; dark?: boolean }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            {dark ? (
-              <DecryptedText
-                text={step.label}
-                animateOn="view"
-                sequential
-                speed={35}
-                useOriginalCharsOnly
-                className="text-sm"
-                encryptedClassName="text-sm text-agent"
-              />
-            ) : (
-              <span className="truncate text-sm">{step.label}</span>
-            )}
-            <time className={cx("tabular shrink-0 text-xs", dark ? "text-inverse-muted" : "text-ink-subtle")}>
+<span className="truncate text-sm">{step.label}</span>
+            <time className={cx("tabular shrink-0 text-xs", dark ? "text-ink-muted" : "text-ink-subtle")}>
               {elapsed(step.ms)}
             </time>
           </span>
           {step.detail && (
-            <span className={cx("mt-0.5 block text-xs break-words", dark ? "text-inverse-muted" : "text-ink-muted")}>
+            <span className={cx("mt-0.5 block text-xs break-words", dark ? "text-ink-muted" : "text-ink-muted")}>
               {step.detail}
             </span>
           )}
         </span>
       </button>
       {open && (
-        <p className={cx("mt-1 ml-7.5 font-mono text-[11px] break-all", dark ? "text-inverse-muted" : "text-ink-subtle")}>
+        <p className={cx("mt-1 ml-7.5 font-mono text-[11px] break-all", dark ? "text-ink-muted" : "text-ink-subtle")}>
           {step.name}
           {step.trace ? " · trace " + step.trace : ""}
         </p>
@@ -105,13 +91,29 @@ function ToolRow({ step, dark }: { step: TraceStep; dark?: boolean }) {
 }
 
 /** Desktop rail: a dark console that keeps the case in view beside the conversation. */
-export function AgentPanel({ progress }: { progress: Progress }) {
+export function AgentPanel({ progress, memoryCount = 0 }: { progress: Progress; memoryCount?: number }) {
   const { stages, steps, status, headline, action } = progress;
+  const isShoppingMode =
+    steps.length > 0 &&
+    steps.every((s) =>
+      [
+        "search_products",
+        "browse_shopping_ideas",
+        "get_product",
+        "compare_products",
+        "build_instrument_rig",
+        "get_cart",
+        "prepare_cart_addition",
+        "apply_cart_command",
+        "list_pickup_stores",
+        "plan_pickup_route",
+      ].includes(s.name),
+    );
   const total = steps.reduce((sum, step) => sum + (step.ms || 0), 0);
   return (
     <aside
       aria-label="Agent 工作过程"
-      className="hidden min-h-0 flex-col overflow-y-auto bg-inverse p-5 text-white lg:flex"
+      className="hidden min-h-0 flex-col overflow-y-auto border-l border-hairline-soft bg-canvas p-5 text-ink lg:flex"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm">
@@ -124,12 +126,31 @@ export function AgentPanel({ progress }: { progress: Progress }) {
       </div>
       {status === "running" ? (
         <p className="mt-2 flex items-center gap-1.5 text-xs">
-          <Spinner className="size-3 border-white/20 border-t-agent" />
-          <ShinyText text="正在判断下一步…" color="#a9a8a3" shineColor="#ff8a4c" speed={1.4} />
+          <Spinner className="size-3 border-hairline border-t-ink" />
+          <span className="text-ink-muted">正在查询并处理…</span>
         </p>
       ) : (
-        <p className="mt-2 text-xs text-inverse-muted">{headline}</p>
+        <p className="mt-2 text-xs text-ink-muted">{headline}</p>
       )}
+      {memoryCount > 0 && (
+        <a
+          href="/account"
+          className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-[#e6e3dc] bg-surface px-3 py-2 text-xs text-ink transition-colors hover:border-ink"
+        >
+          <span className="font-medium">CoALA 长期记忆已加载</span>
+          <span className="tabular rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-white">
+            {memoryCount} 条 ›
+          </span>
+        </a>
+      )}
+      {isShoppingMode ? (
+        <ol className="mt-4 space-y-2.5 text-xs text-ink-2">
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">1</span>加载乐手 CoALA 偏好与规则</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">2</span>pgvector 512d 语义与实时库存检索</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">3</span>核验多规格价格与门店自提能力</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">4</span>生成交互推荐 / 配单并沉淀新记忆</li>
+        </ol>
+      ) : (
       <ol className="mt-5">
         {stages.map((stage, i) => (
           <li key={stage.key} className="relative flex gap-3 pb-5 last:pb-0">
@@ -146,25 +167,26 @@ export function AgentPanel({ progress }: { progress: Progress }) {
               <p
                 className={cx(
                   "text-sm",
-                  stage.state === "pending" ? "text-inverse-muted" : "font-medium",
+                  stage.state === "pending" ? "text-ink-muted" : "font-medium",
                   stage.state === "waiting" && "text-agent",
                 )}
               >
                 {stage.label}
               </p>
               {stage.note && (
-                <p className="mt-0.5 text-xs break-words text-inverse-muted">{stage.note}</p>
+                <p className="mt-0.5 text-xs break-words text-ink-muted">{stage.note}</p>
               )}
             </div>
           </li>
         ))}
       </ol>
-      <div className="mt-5 rounded-md border border-white/10 p-3">
+      )}
+      <div className="mt-5 rounded-md border border-hairline-soft p-3">
         <p className="flex items-center gap-1.5 text-xs font-medium">
           <Icon name="shield" className="size-3.5 text-agent" />
           写入前必须本人确认
         </p>
-        <p className="mt-1 text-xs leading-relaxed text-inverse-muted">
+        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
           {action?.version
             ? "批准只对方案 v" + action.version + " 有效，内容变化或过期后需要重新确认。"
             : "Agent 只能生成方案。批准绑定具体版本，旧版本或过期的确认不可用。"}
@@ -172,13 +194,13 @@ export function AgentPanel({ progress }: { progress: Progress }) {
       </div>
       {steps.length > 0 && (
         <div className="mt-5">
-          <h4 className="flex justify-between text-xs font-medium text-inverse-muted">
+          <h4 className="flex justify-between text-xs font-medium text-ink-muted">
             <span>工具调用 · {steps.length} 次</span>
             <span className="tabular">{elapsed(total)}</span>
           </h4>
-          <ul className="mt-1 divide-y divide-white/10">
+          <ul className="mt-1 divide-y divide-hairline-soft">
             {steps.map((step) => (
-              <ToolRow key={step.id} step={step} dark />
+              <ToolRow key={step.id} step={step} />
             ))}
           </ul>
         </div>
@@ -210,7 +232,7 @@ export function AgentStrip({ progress }: { progress: Progress }) {
           />
         ))}
       </ol>
-      <p className="min-w-0 truncate text-xs text-inverse-muted" role="status">
+      <p className="min-w-0 truncate text-xs text-ink-muted" role="status">
         {focus ? focus.label + " · " : ""}
         {headline}
       </p>
@@ -231,7 +253,7 @@ export function AgentTrace({
   const [expanded, setExpanded] = useState<boolean | null>(null);
   const open = expanded ?? latest;
   return (
-    <div className="agent-trace my-3 animate-rise rounded-lg border border-hairline-soft bg-surface px-3 py-2 lg:hidden">
+    <div className="agent-trace my-3 rounded-lg border border-hairline-soft bg-surface px-3 py-2 lg:hidden">
       <button
         className="flex w-full items-center gap-2 py-1 text-left"
         aria-expanded={open}
@@ -265,14 +287,9 @@ export function AgentTrace({
 
 export function WorkingRow({ reconnecting }: { reconnecting?: boolean }) {
   return (
-    <div className="my-3 flex animate-rise items-center gap-2.5 text-sm" role="status">
+    <div className="my-3 flex items-center gap-2.5 text-sm" role="status">
       <AgentMark className="size-6 [&_svg]:size-3.5" active />
-      <ShinyText
-        text={reconnecting ? "正在重新连接会话…" : "客服正在核对，请稍候…"}
-        color="#7b7b78"
-        shineColor="#ff5600"
-        speed={1.5}
-      />
+<span className="text-ink-muted">{reconnecting ? "正在重新连接会话…" : "客服正在核对，请稍候…"}</span>
     </div>
   );
 }

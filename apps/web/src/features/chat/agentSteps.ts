@@ -64,7 +64,8 @@ const TOOLS: Record<string, { label: string; stage?: StageKey; icon: string }> =
     get_service_request: { label: "读取服务单", icon: "message" },
     list_service_requests: { label: "查询服务记录", icon: "list" },
     search_service_requests: { label: "查询服务记录", icon: "list" },
-    search_products: { label: "查询在售商品", icon: "search" },
+    search_products: { label: "pgvector 语义与库存检索", icon: "search" },
+    build_instrument_rig: { label: "AI 交互乐器配单", icon: "search" },
     browse_shopping_ideas: { label: "浏览商品推荐", icon: "search" },
     get_product: { label: "读取商品详情", icon: "search" },
     compare_products: { label: "对比商品", icon: "list" },
@@ -73,6 +74,9 @@ const TOOLS: Record<string, { label: string; stage?: StageKey; icon: string }> =
     apply_cart_command: { label: "更新购物车", icon: "cart" },
     get_cart_command: { label: "回查购物车操作", icon: "cart" },
     get_shop_capabilities: { label: "读取服务能力", icon: "help" },
+    list_pickup_stores: { label: "查询自提门店", icon: "pickup" },
+    plan_pickup_route: { label: "高德路线规划", icon: "pickup" },
+    check_delivery_eta_and_weather: { label: "高德测距与天气", icon: "search" },
   };
 
 function detail(name: string, data: Row | undefined): string {

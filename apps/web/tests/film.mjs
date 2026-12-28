@@ -162,6 +162,7 @@ const esc = (s) =>
     /[&<>]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c],
   );
+const runtimeLabel = process.env.WSL_DISTRO_NAME ? "Ubuntu WSL2" : "Ubuntu Linux";
 for (const [
   i,
   [section, title, body, file, seconds, text],
@@ -173,7 +174,7 @@ for (const [
       )
     : null;
   await page.setContent(
-    `<meta charset=utf-8><style>*{box-sizing:border-box}body{margin:0;background:#112f31;color:#eff6ed;font:22px/1.65 'Microsoft YaHei',sans-serif}header{padding:28px 48px;border-bottom:1px solid #426260;font-size:17px;color:#b9d7c2}main{display:grid;grid-template-columns:410px 1fr;gap:36px;padding:48px;height:590px}small{color:#b7d98b}h1{font-size:42px;line-height:1.25}p{font-size:23px;color:#d2e1da}img{width:100%;height:500px;object-fit:contain;background:#e9f1e9;border-radius:10px}pre{font:19px/1.6 monospace;white-space:pre-wrap;color:#21473a;background:#e9f1e9;margin:0;padding:28px;border-radius:10px;align-self:center}footer{padding:8px 48px;color:#a6c4b6;font-size:16px}</style><header>AfterCare　／　商城售后工程演示</header><main><div><small>${esc(section)}</small><h1>${esc(title)}</h1><p>${esc(body)}</p></div>${img ? `<img src="${img}">` : `<pre>${esc(text)}</pre>`}</main><footer>Ubuntu WSL2　·　本机运行证据　｜　${i + 1} / ${cards.length}</footer>`,
+    `<meta charset=utf-8><style>*{box-sizing:border-box}body{margin:0;background:#112f31;color:#eff6ed;font:22px/1.65 'Microsoft YaHei','Noto Sans CJK SC','WenQuanYi Zen Hei','PingFang SC',sans-serif}header{padding:28px 48px;border-bottom:1px solid #426260;font-size:17px;color:#b9d7c2}main{display:grid;grid-template-columns:410px 1fr;gap:36px;padding:48px;height:590px}small{color:#b7d98b}h1{font-size:42px;line-height:1.25}p{font-size:23px;color:#d2e1da}img{width:100%;height:500px;object-fit:contain;background:#e9f1e9;border-radius:10px}pre{font:19px/1.6 monospace;white-space:pre-wrap;color:#21473a;background:#e9f1e9;margin:0;padding:28px;border-radius:10px;align-self:center}footer{padding:8px 48px;color:#a6c4b6;font-size:16px}</style><header>AfterCare　／　商城售后工程演示</header><main><div><small>${esc(section)}</small><h1>${esc(title)}</h1><p>${esc(body)}</p></div>${img ? `<img src="${img}">` : `<pre>${esc(text)}</pre>`}</main><footer>${runtimeLabel}　·　本机运行证据　｜　${i + 1} / ${cards.length}</footer>`,
   );
   await page.screenshot({ path: path.join(dir, `card${i}.png`) });
 }

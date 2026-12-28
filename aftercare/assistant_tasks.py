@@ -47,7 +47,7 @@ def reply_for(name, result):
             )
             lines.append(p["name"] + "：" + price + "。")
         lines.append(
-            "这里只能比较商城已有的价格、库存和规格；未提供的游戏性能、兼容性等参数仍需核实。"
+            "这里只能比较商城已有的价格、库存和规格；未提供的音色听感、实弹手感或设备兼容性等参数仍需核实。"
         )
         return "\n\n".join(lines)
     if name == "prepare_cart_addition":
@@ -65,7 +65,19 @@ def reply_for(name, result):
             )
         return f"购物车当前有 {len(d['lines'])} 种规格、共 {d['quantity']} 件，商品合计 ¥{d['total_cents'] / 100:.2f}。可以在下方查看明细，库存与结算价格仍会重新核对。"
     if name == "get_order_service_status":
-        return f"订单 {d['order_sn']} 当前状态：{d['status']}。履约方式：{d['fulfillment']}。\n\n{d['tracking_note']}\n{d['next_step']}"
+        lines = [f"订单 {d['order_sn']} 当前状态：{d['status']}。履约方式：{d['fulfillment']}。"]
+        if d.get("tracking_no"):
+            lines.append(f"快递运单号：{d['tracking_no']}")
+        events = d.get("tracking_events") or []
+        if events:
+            lines.append("最新物流轨迹：")
+            for ev in events[:3]:
+                loc = f" · {ev['location']}" if ev.get("location") else ""
+                lines.append(f"- [{ev.get('stage_label') or ev.get('stage')}{loc}] {ev.get('description', '')}")
+        else:
+            lines.append(d["tracking_note"])
+        lines.append(d["next_step"])
+        return "\n".join(lines)
     if name == "search_service_requests":
         if not d["items"]:
             return "本次条件下没有查到本人的服务记录。你可以调整条件，或打开完整服务记录继续查找。"
@@ -138,10 +150,11 @@ async def handoff(job, st, s, selected, read_tool):
         value = await read_tool("get_order_service_status", order_args)
         fresh["get_order_service_status"] = value
         if value.get("ok") and re.search(r"退|售后", text):
+            return_scope = {"order_ref": value["data"]["order_ref"]} if mentioned else order_args
             fresh["list_after_sales"] = await read_tool(
-                "list_after_sales", {"order_ref": value["data"]["order_ref"]}
+                "list_after_sales", return_scope
             )
-    elif "购物车" in text:
+    elif "购物车" in text and not re.search(r"运费|包邮|怎么|为什么|政策|规则|合并|能.*吗", text):
         fresh["get_cart"] = await read_tool("get_cart", {})
     elif wants_tracking(text):
         fresh["list_after_sales"] = await read_tool("list_after_sales", {})
@@ -238,6 +251,39 @@ async def handle(job, st, s, selected, read_tool):
         cart_result = await handle_cart(job, st, s, read_tool)
         if cart_result is not None:
             return cart_result
+    if not hint and re.search(r"配一套|组一套|搭一套|配单|整套装备|全套设备|套装方案|设备搭配|rig", text, re.I):
+        m_budget = re.search(r"(\d{3,6})\s*(?:元|块|rmb|以内|左右|预算)?", text, re.I)
+        m_wan = re.search(r"(\d(?:\.\d)?)\s*万", text)
+        if m_wan:
+            budget = int(float(m_wan.group(1)) * 10000)
+        elif m_budget:
+            budget = int(m_budget.group(1))
+        else:
+            budget = 8000
+        result = await read_tool("build_instrument_rig", {"budget_yuan": max(800, min(200000, budget)), "scenario": text[:100]})
+        fresh = {"build_instrument_rig": result}
+        d = result.get("data") or {}
+        if result.get("ok") and d.get("slots"):
+            lines = [f"已按预算 ¥{d['budget_cents'] // 100:,} 为你配好【{d['title']}】（当前合计 ¥{d['total_cents'] / 100:,.2f}）："]
+            for sl in d["slots"]:
+                top = sl["options"][0]
+                lines.append(f"- {sl['role']}：{top['name']}（¥{top['price_cents'] / 100:,.2f}）")
+            lines.append("你可以在下方交互配单卡中自由替换任意单品，或一键整套加入购物袋。")
+            reply = "\n".join(lines)
+        else:
+            reply = "暂时未能生成现货配单方案，请尝试调整预算或直接搜索单品。"
+        with db() as c:
+            emit(c, s, "conversation_mode", {"topic": "shopping"}, job["chat"])
+        return {
+            "item_handled": True,
+            "topic": "shopping",
+            "selection_released": True,
+            "cart_pending": {},
+            "observed": fresh,
+            "evidence": {**st.get("evidence", {}), **fresh},
+            "tools_used": 1,
+            "reply": reply,
+        }
     product_result = await handle_product(job, st, s, read_tool)
     if product_result is not None:
         return product_result
@@ -284,7 +330,10 @@ async def handle(job, st, s, selected, read_tool):
     elif (
         re.search(r"对比|比较|区别|差异", text)
         and (items or ids)
-        and not re.search(r"订单.*(?:对比|比较|区别)", text)
+        and not re.search(
+            r"订单|政策|条款|商家|店铺|运费|配送|顺丰|木架|自提|快递|退货|售后|方式|路线|地铁|驾车",
+            text,
+        )
     ):
         if len(ids) < 2:
             return {
@@ -320,10 +369,10 @@ async def handle(job, st, s, selected, read_tool):
             },
             "shopping",
         )
-    elif "购物车" in text:
+    elif "购物车" in text and not re.search(r"运费|包邮|怎么|为什么|政策|规则|合并|能.*吗", text):
         name, args, topic = "get_cart", {}, "cart"
     elif re.search(r"物流|发货|配送|自提|订单状态|订单.*到哪", text) and not re.search(
-        r"催单|催发货|催配送|投诉|(?:退货|退款|售后|申请).{0,12}(?:期限|时效|时间内|资格|窗口)",
+        r"催单|催发货|催配送|投诉|运费|包邮|怎么发|多久发|几天到|调校|调琴|支持.{0,4}(?:自提|配送)|可以(?:自提|配送)|政策|规则|区别|路线|导航|高德|怎么走|地铁|公交|驾车|开车|步行|门店|地址|在哪|营业时间|距离|天气|湿度|(?:退货|退款|售后|申请).{0,12}(?:期限|时效|时间内|资格|窗口)",
         text,
     ):
         order = re.search(r"订单\s*([A-Za-z0-9-]{5,64})", text)
@@ -337,7 +386,7 @@ async def handle(job, st, s, selected, read_tool):
             with db() as c:
                 emit(c, s, "service_entry", {"kind": "order_status"}, job["chat"])
             return {
-                "reply": "请先点“选择订单”，选中需要查询的商品。我会核对该订单的状态；没有快递接口时不会编造轨迹。",
+                "reply": "请先点「选择订单」，选中需要核对的商品，我来帮你查看最新发货、自提备货或物流状态。",
                 "observed": {"search_orders": result},
                 "evidence": {**st.get("evidence", {}), "search_orders": result},
                 "item_handled": True,

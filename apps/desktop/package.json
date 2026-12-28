@@ -1,0 +1,13 @@
+{
+  "name": "cc-shop-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CC Shop Windows & macOS Desktop App (Tauri 2)",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

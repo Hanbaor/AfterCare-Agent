@@ -83,13 +83,28 @@ export function CartSummary({ data }: { data: Row }) {
 }
 
 export function OrderServiceCard({ data }: { data: Row }) {
+  const events: Row[] = Array.isArray(data.tracking_events) ? data.tracking_events.slice(0, 3) : [];
   return (
     <div className={assistCard}>
       <small>本次订单核对</small>
       <h3 className="mt-1">{data.status}</h3>
       <p className="mt-1 text-ink-muted">订单 {data.order_sn}</p>
       <p className="mt-1 text-ink-muted">{data.fulfillment}</p>
-      <p className="mt-1 text-ink-muted">{data.tracking_note}</p>
+      {data.tracking_no && (
+        <p className="tabular mt-1 text-xs font-medium text-ink">运单号：{data.tracking_no}</p>
+      )}
+      {events.length > 0 ? (
+        <ul className="mt-2 space-y-1.5 border-t border-hairline-soft pt-2 text-xs">
+          {events.map((ev, idx) => (
+            <li key={idx} className={idx === 0 ? "text-ink" : "text-ink-muted"}>
+              <span className="font-medium">{ev.stage_label || ev.stage}</span>
+              {ev.location ? ` · ${ev.location}` : ""}：{ev.description}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-ink-muted">{data.tracking_note}</p>
+      )}
       <a className={textLink + " mt-2"} href={data.url}>
         查看订单详情 →
       </a>

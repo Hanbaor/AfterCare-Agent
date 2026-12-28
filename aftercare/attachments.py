@@ -1,57 +1,20 @@
 """Bounded private images; no public static uploads and no automatic visual judgments."""
 
-import asyncio
 import hashlib
-import io
 import re
-import warnings
 from typing import Annotated
 from urllib.parse import unquote
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from PIL import Image, UnidentifiedImageError
 
 from . import auth, service_cases
 from .contracts import BusinessError
 from .db import db, emit, scope
+from .image_uploads import read_image
 
 router = APIRouter()
 CurrentUser = Annotated[dict, Depends(auth.session)]
-MAX_BYTES = 3 * 1024 * 1024
-MIMES = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
-decoders = asyncio.Semaphore(2)
-
-
-def inspect_image(body, claimed):
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(body)) as picture:
-                if picture.format not in MIMES or MIMES[picture.format] != claimed:
-                    raise ValueError("图片类型与内容不一致")
-                if (
-                    picture.width * picture.height > 16_000_000
-                    or getattr(picture, "n_frames", 1) != 1
-                ):
-                    raise ValueError("请上传不超过 1600 万像素的静态图片")
-                width, height = picture.size
-                picture.verify()
-            with Image.open(io.BytesIO(body)) as picture:
-                picture.load()
-        return width, height
-    except (
-        UnidentifiedImageError,
-        OSError,
-        ValueError,
-        SyntaxError,
-        Image.DecompressionBombWarning,
-        Image.DecompressionBombError,
-    ) as exc:
-        raise HTTPException(
-            415,
-            "图片无法识别、内容不完整或超过尺寸限制，请使用普通 JPG、PNG、WebP 图片",
-        ) from exc
 
 
 def metadata(c, ticket):
@@ -74,19 +37,7 @@ async def upload(ticket: UUID, req: Request, user: CurrentUser):
     # Check ownership before reading potentially expensive payloads.
     with db() as c:
         service_cases.detail(c, ticket, s.owner, s.shop)
-    claimed = req.headers.get("content-type", "").split(";")[0].lower()
-    if claimed not in MIMES.values():
-        raise HTTPException(415, "仅支持 JPG、PNG、WebP 图片")
-    chunks = bytearray()
-    async for chunk in req.stream():
-        if len(chunks) + len(chunk) > MAX_BYTES:
-            raise HTTPException(413, "单张图片不能超过 3 MB")
-        chunks.extend(chunk)
-    if not chunks:
-        raise HTTPException(422, "请选择一张图片")
-    body = bytes(chunks)
-    async with decoders:
-        width, height = await asyncio.to_thread(inspect_image, body, claimed)
+    body, claimed, (width, height) = await read_image(req)
     name = (
         unquote(req.headers.get("x-file-name", "商品问题图片"))
         .replace("\\", "/")

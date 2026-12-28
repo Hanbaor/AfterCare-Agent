@@ -1,0 +1,14 @@
+{
+  "name": "AfterCare marketplace",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {},
+    "ghcr.io/devcontainers/features/node:2": { "version": "22" }
+  },
+  "forwardPorts": [8780],
+  "portsAttributes": {
+    "8780": { "label": "拾物商城", "onAutoForward": "notify", "visibility": "private" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postStartCommand": "bash scripts/start-marketplace.sh"
+}

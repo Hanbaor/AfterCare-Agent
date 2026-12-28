@@ -16,6 +16,7 @@ from starlette.responses import JSONResponse
 
 from . import actions, policy, service_cases, catalog, assistance
 from .auth import verify_token
+from .merchants import require_tool
 from .service_options import options as service_options
 from .commerce import Shop
 from .contracts import BusinessError, Intent, ReasonCode, Result, Search, ToolError
@@ -89,11 +90,15 @@ Ref = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9-]+
 
 def tool(read=True, idempotent=True):
     def register(fn):
-        PARAMETERS[fn.__name__] = set(inspect.signature(fn).parameters)
+        signature = inspect.signature(fn)
+        PARAMETERS[fn.__name__] = set(signature.parameters)
 
         @functools.wraps(fn)
         def wrapped(*args, **kwargs):
             try:
+                principal = current.get(None)
+                if principal and principal.agent:
+                    require_tool(principal, fn.__name__, signature.bind(*args, **kwargs).arguments)
                 data = fn(*args, **kwargs)
                 return Result(ok=True, data=data)
             except BusinessError as exc:
@@ -205,7 +210,7 @@ def prepare_cart_addition(
 def get_order_service_status(
     order_ref: Ref | None = None, order_item_ref: Ref | None = None
 ) -> Result:
-    """查询本人订单状态、履约方式与后续操作。当前不提供快递轨迹，不猜测送达时间。二选一提供订单或明细引用。"""
+    """查询本人订单状态、履约方式、实时快递运单与物流轨迹节点，以及后续操作。不猜测未发生的送达时间。二选一提供订单或明细引用。"""
     return assistance.order_status(current.get(), order_ref, order_item_ref)
 
 
@@ -290,21 +295,33 @@ def search_after_sales_records(
 
 
 @tool()
-def list_after_sales(order_ref: Ref | None = None) -> Result:
-    """兼容近期快照：最多100条商城申请和50条未决行动。全量筛选/分页请使用 search_after_sales_records。"""
+def list_after_sales(order_ref: Ref | None = None, order_item_ref: Ref | None = None) -> Result:
+    """查询本人近期申请和待办。指定商品项时仅返回该商品的记录。全量分页请使用 search_after_sales_records。"""
     s = current.get()
-    if order_ref and s.shop == "mall" and not order_ref.isdecimal():
-        order_ref = Shop(s).order(order_ref)["order_ref"]
+    shop = Shop(s)
+    if order_ref and order_item_ref:
+        raise BusinessError("INVALID_ARGUMENT", "请选择整笔订单或一个商品项")
+    if order_item_ref:
+        order_ref = shop.quote(order_item_ref).order_ref
+    elif order_ref and s.shop == "mall" and not order_ref.isdecimal():
+        order_ref = shop.order(order_ref)["order_ref"]
 
     with db() as c:
         pending = c.execute(
-            "SELECT * FROM action WHERE owner=%s AND shop=%s AND member=%s AND state IN ('WAITING_APPROVAL','APPROVED','SUBMITTING','UNKNOWN','NEEDS_REVIEW') AND (%s::text IS NULL OR proposal->>'order_ref'=%s) ORDER BY created DESC LIMIT 50",
-            (s.owner, s.shop, s.member, order_ref, order_ref),
+            """SELECT id FROM action WHERE owner=%s AND shop=%s AND member=%s
+               AND state IN ('WAITING_APPROVAL','APPROVED','SUBMITTING','UNKNOWN','NEEDS_REVIEW')
+               AND (%s::text IS NULL OR proposal->>'order_ref'=%s)
+               AND (%s::text IS NULL OR item=%s)
+               ORDER BY created DESC LIMIT 50""",
+            (s.owner, s.shop, s.member, order_ref, order_ref, order_item_ref, order_item_ref),
         ).fetchall()
-    return {
-        "applications": Shop(s).applications(order_ref),
-        "pending": [actions.get(s, r["id"]) for r in pending],
-    }
+    applications = shop.applications(order_ref)
+    result = {"applications": applications, "pending": [actions.get(s, r["id"]) for r in pending]}
+    if order_item_ref:
+        result["applications"] = [r for r in applications if r["order_item_ref"] == order_item_ref]
+        result["pending"] = [r for r in result["pending"] if r["state"] != "EXPIRED"]
+        result["partial"] = any(r["order_item_ref"] is None for r in applications)
+    return result
 
 
 @tool(False)
@@ -458,6 +475,62 @@ def get_service_request(ticket_ref: UUID) -> Result:
 
 
 transport = server.streamable_http_app(stateless_http=True, json_response=True)
+
+
+
+
+@tool(read=True)
+def list_pickup_stores(keyword: Annotated[str, Field(max_length=60)] = "") -> Result:
+    """查询 CC Shop 各认证乐器行线下自提门店地址、城市、营业时间与高德导航链接。"""
+    from .amap import all_db_store_locations
+
+    q = keyword.strip()
+    all_stores = all_db_store_locations()
+    stores = [
+        info for info in all_stores
+        if not q or q in info["name"] or q in info["city"] or q in info["address"]
+    ]
+    if not stores:
+        stores = all_stores
+    return {"stores": stores, "count": len(stores), "note": "CC Shop 全部 6 家认证合作乐器行均支持到店试音自提"}
+
+
+@tool(read=True)
+def plan_pickup_route(
+    origin_address: Annotated[str, Field(min_length=2, max_length=120)],
+    store_name: Annotated[str, Field(min_length=1, max_length=80)] = "木鸣吉他与贝斯工坊",
+    mode: Literal["driving", "transit", "walking"] = "transit",
+) -> Result:
+    """调用高德地图规划从买家出发地到指定 CC Shop 乐器行自提门店的驾车/公交地铁/步行路线、距离、预计耗时与高德一键导航链接。"""
+    from .amap import all_db_store_locations, plan_route, store_location_info
+
+    all_s = all_db_store_locations()
+    loc = next((s for s in all_s if store_name in s['name'] or s['name'] in store_name), None) or store_location_info(name=store_name)
+    return plan_route(origin_address, loc, mode=mode)
+
+
+@tool(read=True)
+def check_delivery_eta_and_weather(
+    destination_address: Annotated[str, Field(min_length=2, max_length=160)],
+    store_name: Annotated[str, Field(max_length=80)] = "",
+) -> Result:
+    """调用高德地图测算从发货乐器行到收货地址的运输距离、预计送达天数，并查询目的地实时天气与空气湿度（用于实木乐器防潮养护建议）。"""
+    from .amap import estimate_delivery_eta, store_location_info
+
+    loc = store_location_info(name=store_name) if store_name.strip() else None
+    return estimate_delivery_eta(destination_address, loc)
+
+
+@tool(read=True)
+def build_instrument_rig(
+    budget_yuan: Annotated[int, Field(ge=800, le=200000)] = 8000,
+    scenario: Annotated[str, Field(max_length=120)] = "家庭录音与乐器演奏",
+    style: Annotated[str, Field(max_length=80)] = "",
+) -> Result:
+    """根据买家预算和使用场景（如家庭录音、电吉他练习、编曲合成器、民谣弹唱），从商城实时现货目录组装一套兼容的乐器与音频设备套装（支持自由替换单件与一键加购）。"""
+    from .rig_builder import build_rig
+
+    return build_rig(budget_yuan, scenario, style)
 
 
 async def app(scope, receive, send):
