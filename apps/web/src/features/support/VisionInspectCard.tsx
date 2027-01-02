@@ -118,7 +118,7 @@ export function QuickVisionInspect({ api }: { api: Api }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-ink">拍照 AI 验损预检</h2>
-          <p className="text-xs text-ink-muted">上传乐器磕碰、划痕或包装照片，由 Qwen3-VL 视觉模型对照售后条款给出预审参考。</p>
+          <p className="text-xs text-ink-muted">上传乐器磕碰、划痕或包装照片，由智能图像核验对照售后条款给出预审参考。</p>
         </div>
         <Button size="sm" variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
           {busy ? "正在识图验损…" : "上传照片检测"}

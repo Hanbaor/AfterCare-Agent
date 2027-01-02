@@ -19,7 +19,8 @@ router = APIRouter(tags=["gear-knowledge-graph"])
 
 # 22 Typed Musical Signal-Chain Roles: (role_id, label_zh, keyword_patterns)
 ROLE_TAXONOMY: list[tuple[str, str, tuple[str, ...]]] = [
-    ("acoustic_treatment", "声学防反射与隔离减震", ("防反射", "吸音板", "声学罩", "隔离减震架", "悬浮避震架", "IsoAcoustics", "ISO-155", "Aston Halo", "RF-X", "Kaotica", "Primacoustic")),
+    ("monitor_isolation", "监听音箱隔离减震架", ("隔离减震架", "悬浮避震架", "IsoAcoustics", "ISO-155", "音箱避震")),
+    ("acoustic_treatment", "声学防反射与吸音处理", ("防反射", "吸音板", "声学罩", "防喷防反射", "Aston Halo", "RF-X", "Kaotica", "Primacoustic")),
     ("studio_stand_acc", "录音支架与平衡卡农线", ("话筒支架", "话筒架", "麦架", "210/9", "防喷罩", "Mogami Gold Studio", "Canare", "L-4E6S", "卡农", "XLR", "话筒线")),
     ("wireless_mic", "舞台无线话筒系统", ("无线手持", "无线领夹", "SLXD", "BLX288", "EW-DX", "Wireless PRO", "BETA 58A")),
     ("condenser_mic", "录音棚电容/铝带话筒", ("电容话筒", "电容录音麦", "电容麦", "录音麦", "麦克风", "铝带话筒", "动圈话筒", "话筒", "SM7", "SM58", "U 87", "U 67", "TLM 10", "C414", "NT5", "NT1", "TF51", "C-800G", "4038", "R-121", "AT2020", "AT4040", "LCT 440", "WA-47", "WA-87", "Soyuz 017")),
@@ -67,7 +68,9 @@ COMPATIBILITY_SCHEMA: list[tuple[str, str, str, float, str]] = [
     ("outboard_preamp", "studio_monitor", "PAIRS_WITH", 1.15, "母带级监听实时回放模拟染色"),
     ("studio_monitor", "studio_subwoofer", "UPGRADES_WITH", 1.35, "延伸 24Hz 超低频完整监听频响"),
     ("studio_monitor", "audio_interface", "REQUIRES", 1.3, "平衡线路输出精准驱动监听音箱"),
-    ("studio_monitor", "acoustic_treatment", "PAIRS_WITH", 1.2, "治理房内驻波收紧中低频结像"),
+    ("studio_monitor", "monitor_isolation", "PAIRS_WITH", 1.35, "桌面声学退耦消除共振，收紧中低频结像"),
+    ("studio_monitor", "acoustic_treatment", "COMPLEMENTS", 1.1, "治理房内驻波提升声场清晰度"),
+    ("monitor_isolation", "studio_monitor", "PAIRS_WITH", 1.35, "适配桌面近场监听音箱隔离桌面共振"),
     ("studio_headphones", "audio_interface", "PAIRS_WITH", 1.35, "高推力耳放充分驱动 250Ω 单元"),
     ("studio_headphones", "outboard_preamp", "PAIRS_WITH", 1.15, "母带级参考耳机直听模拟话放细节"),
     ("live_mixer", "pa_speaker", "PAIRS_WITH", 1.45, "构筑完整 Livehouse / 乐队现场主扩"),
@@ -275,7 +278,14 @@ def get_product_kg_recommendations(product_id: int, *, companion_limit: int = 4)
             # Prefer items with realistic budget proportionality to the seed instrument
             p_price = int(r["price_cents"] or 0)
             ratio = p_price / max(10000, src_price)
-            budget_fit = 1.15 if 0.04 <= ratio <= 1.35 else 0.85
+            if 0.12 <= ratio <= 2.6:
+                budget_fit = 1.45
+            elif 0.04 <= ratio <= 4.5:
+                budget_fit = 1.05
+            elif ratio > 8.0 or ratio < 0.015:
+                budget_fit = 0.25
+            else:
+                budget_fit = 0.65
             by_role[p_role].append((sc * budget_fit, pid))
         elif p_role == src_role:
             same_role_candidates.append((sc, pid))

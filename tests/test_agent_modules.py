@@ -198,7 +198,7 @@ def test_wave_q4_price_scale_and_xlr_cable_critic():
 
 
 def test_wave_q6_kg_and_compact_tool():
-    from aftercare import gear_kg, agent_loop, critic
+    from aftercare import agent_loop, critic, gear_kg
 
     # Closed vs open headphones + XLR vs 6.35mm guitar cables
     assert gear_kg.classify_product_role("Canare L-4E6S 四芯屏蔽平衡卡农 XLR 专业话筒线") == "studio_stand_acc"
@@ -252,3 +252,36 @@ def test_wave_q6_kg_and_compact_tool():
     )
     assert "WRONG_CABLE_TYPE_635MM_FOR_CONDENSER" in v.issues
     assert "XLR" in v.final_reply
+
+
+def test_wave_q7_critic_bundle_and_kg_isolation():
+    from aftercare import critic, gear_kg, semantic_cache
+
+    # Monitor isolation stand is separated from vocal reflection shields
+    assert gear_kg.classify_product_role("IsoAcoustics ISO-155 专业监听音箱声学隔离减震架") == "monitor_isolation"
+    assert gear_kg.classify_product_role("sE Electronics RF-X 轻量化多密度专业人声声学防反射罩") == "acoustic_treatment"
+
+    # Critic catches bundle total exceeding budget + strips pre-sale confirm boilerplate + enriches P01-1
+    draft = (
+        "推荐 Audio-Technica AT2020（¥799.00）、Focusrite Vocaster Two（¥2,299.00）"
+        "与 Canare L-4E6S XLR 话筒线（¥168.00），支持 48V 幻象供电和 7天试音退换政策。"
+        "具体退货期限和政策细节请在确认页核对商品、原因与参考金额后，本人确认退货方案。"
+    )
+    verdict = critic.verify_and_reflect(
+        draft,
+        user_query="我想在宿舍录人声，预算3000元以内，推荐一款电容麦和声卡线材，顺便问下几天能退货？",
+        record=False,
+    )
+    assert "PRESALE_CONFIRM_BOILERPLATE_STRIPPED" in verdict.issues
+    assert "请在确认页核对" not in verdict.final_reply
+    assert "P01-1" in verdict.final_reply
+    assert any(i.startswith("BUNDLE_TOTAL_") for i in verdict.issues)
+    assert "预算核对" in verdict.final_reply
+
+    # RIG_CACHE included in semantic_cache stats & invalidation
+    semantic_cache.RIG_CACHE.put("test-rig", {"ok": True}, ttl_seconds=30.0, compute_ms=500.0)
+    assert semantic_cache.RIG_CACHE.get("test-rig") == {"ok": True}
+    stats = semantic_cache.cache_stats()
+    assert "rig" in stats and stats["rig"]["hits"] >= 1
+    cleared = semantic_cache.invalidate_all()
+    assert "rig_cleared" in cleared

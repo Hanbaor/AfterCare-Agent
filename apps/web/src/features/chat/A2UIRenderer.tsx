@@ -201,7 +201,7 @@ export function A2UIRenderer({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
-              A2UI 信号链配单
+              信号链配单建议
             </span>
             <h4 className="mt-1 font-semibold text-ink">{widget.title}</h4>
           </div>
@@ -241,7 +241,7 @@ export function A2UIRenderer({
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-ink">{widget.title}</span>
           <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-ink-muted">
-            HippoRAG 2 · {widget.elapsed_ms}ms
+            智能搭配 · {widget.elapsed_ms}ms
           </span>
         </div>
         <div className="grid gap-1.5 sm:grid-cols-3">

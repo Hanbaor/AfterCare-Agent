@@ -66,12 +66,12 @@ export function GearKGPanel({ productId }: { productId: number }) {
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
-            HippoRAG 2 知识图谱多跳兼容推理 · {data.role_label}
+            专业信号链兼容搭配 · {data.role_label}
           </p>
           <h2 className="mt-0.5 text-lg font-bold text-ink">信号链智能搭配</h2>
         </div>
         <span className="tabular text-xs text-ink-muted">
-          PPR 推理 {data.elapsed_ms} ms
+          兼容匹配 · {data.elapsed_ms} ms
         </span>
       </div>
 

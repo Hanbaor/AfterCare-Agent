@@ -33,8 +33,8 @@ _FALSE_REFUND_SETTLED_RE = re.compile(
 _EXTERNAL_URL_RE = re.compile(r"https?://(?!aftercare\.ccatelier\.top|uri\.amap\.com)[^\s)\"'>]+", re.IGNORECASE)
 _SECRET_LEAK_RE = re.compile(r"(?:pk-|sk-)[a-zA-Z0-9_-]{16,}")
 _PRICE_MENTION_RE = re.compile(r"[¥￥]\s*(\d{1,3}(?:,\d{3})+|\d{3,6})(?:\.\d{1,2})?")
-_XLR_CONDENSER_RE = re.compile(r"(?:U\s*87|TLM\s*10[23]|C414|NT1|AT2020|AT4040|SM7B|大振膜电容|电容录音麦|电容话筒|电容麦|电容麦克风)", re.IGNORECASE)
-_POLICY_ASK_RE = re.compile(r"退货(?:政策|怎么算|规则|几天|条件)|怎么退货|售后政策")
+_XLR_CONDENSER_RE = re.compile(r"(?:U\s*87|TLM\s*10[23]|C414|NT1|AT2020|AT4040|LCT\s*440|SM7B|大振膜电容|电容录音麦|电容话筒|电容麦|电容麦克风)", re.IGNORECASE)
+_POLICY_ASK_RE = re.compile(r"退货(?:政策|怎么算|规则|几天|条件|期限)|几天(?:能|可以|可)退|能退货|怎么退货|售后政策|退换政策|七天无理由")
 _PHANTOM_CTX_RE = re.compile(r"(?:48V|幻象电源|声卡|音频接口|话放|调音台)", re.IGNORECASE)
 
 
@@ -104,11 +104,19 @@ def verify_and_reflect(
         )
         aspects["policy_eligibility"] = {"passed": False, "repaired": True}
         repaired = True
-    if (
-        _POLICY_ASK_RE.search(user_query or "")
-        and not any(k in text for k in ("7 天", "7天", "确认收货", "退货申请", "P01-1", "试音退货"))
+    has_confirm_draft = bool(ev.get("prepare_return_application"))
+    if not has_confirm_draft and "请在确认页核对" in text:
+        text = re.sub(r"\s*具体退货期限和政策细节请在确认页核对[^。\n]*。", "", text)
+        issues.append("PRESALE_CONFIRM_BOILERPLATE_STRIPPED")
+        aspects["policy_eligibility"] = {"passed": False, "repaired": True}
+        repaired = True
+
+    if _POLICY_ASK_RE.search(user_query or "") and (
+        not any(k in text for k in ("7 天", "7天", "确认收货", "退货申请", "P01-1", "试音退货"))
+        or ("P01-1" not in text and "确认收货" not in text)
     ):
-        issues.append("MISSING_RETURN_POLICY_ANSWER")
+        has_7d = any(k in text for k in ("7 天", "7天", "试音退货"))
+        issues.append("POLICY_CLAUSE_ENRICHED" if has_7d else "MISSING_RETURN_POLICY_ANSWER")
         text = (
             text
             + "\n\n**售后与退货政策参考（CC Shop 通用底线条款 P01-1 / P02-1）**："
@@ -122,12 +130,23 @@ def verify_and_reflect(
     budget = extract_budget_ceiling_yuan(user_query)
     if budget is not None:
         mentioned_prices = [int(p.replace(",", "")) for p in _PRICE_MENTION_RE.findall(text)]
+        distinct_prices = [p for p in dict.fromkeys(mentioned_prices) if p != budget and p >= 50]
         if mentioned_prices and all(p > int(budget * 1.15) for p in mentioned_prices):
             issues.append(f"BUDGET_DRIFT_ABOVE_{budget}")
-            if "预算" not in text[-80:]:
+            if "略高于" not in text[-100:]:
                 text = (
                     text
                     + f"\n\n*注：以上部分型号略高于你提到的 ¥{budget:,} 预算，如需严格控制在 ¥{budget:,} 以内，我可以帮你筛选更贴近预算的在售规格。*"
+                )
+                aspects["price_budget_grounding"] = {"passed": False, "repaired": True}
+                repaired = True
+        elif 2 <= len(distinct_prices) <= 4 and sum(distinct_prices) > int(budget * 1.05):
+            bundle_sum = sum(distinct_prices)
+            issues.append(f"BUNDLE_TOTAL_{bundle_sum}_ABOVE_{budget}")
+            if "整套合计" not in text and "略超" not in text[-120:]:
+                text = (
+                    text
+                    + f"\n\n*预算核对：以上推荐组合合计约 ¥{bundle_sum:,}，略超 ¥{budget:,} 预算约 ¥{bundle_sum - budget:,}；如需严格压在 ¥{budget:,} 以内，可替换为更入门档位的声卡或话筒规格。*"
                 )
                 aspects["price_budget_grounding"] = {"passed": False, "repaired": True}
                 repaired = True

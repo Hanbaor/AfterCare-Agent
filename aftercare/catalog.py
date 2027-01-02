@@ -1,6 +1,7 @@
 """Read-only mall catalog connector. No model-authored prices, stock or specifications."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from urllib.parse import urlencode
 import httpx
@@ -126,7 +127,29 @@ def search(s, keyword, max_price_cents=None, limit=4):
     )
     candidates = [p for p in raw["list"] if published(p)]
     seen_ids = {int(p["id"]) for p in candidates}
-    if (keyword or "").strip() in {"线材", "录音线材", "话筒线材"}:
+    kw_clean = (keyword or "").strip()
+    # 声卡 queries must also include 音频接口 / 录音接口 (e.g. Focusrite Scarlett 2i2 ¥1,499, Audient iD14 ¥1,999)
+    if "声卡" in kw_clean:
+        for alias in ("音频接口", "录音接口"):
+            try:
+                alias_raw = fetch(
+                    "/product/search",
+                    brandId=BRAND,
+                    keyword=alias,
+                    pageNum=1,
+                    pageSize=12,
+                    sort=3,
+                )
+                for p in alias_raw["list"]:
+                    if published(p) and int(p["id"]) not in seen_ids:
+                        candidates.append(p)
+                        seen_ids.add(int(p["id"]))
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+                pass
+        # Sort blended audio interfaces by catalog price ascending so affordable interfaces appear first
+        candidates.sort(key=lambda x: float(x.get("price") or 999999))
+    # 线材 queries: boost balanced XLR cables & exclude wireless systems ("无线" falsely matches "%线%")
+    if kw_clean in {"线材", "录音线材", "话筒线材", "音频线", "录音线", "平衡线", "卡农线", "话筒线", "麦克风线", "XLR", "XLR线"}:
         try:
             xlr_raw = fetch(
                 "/product/search",
@@ -136,9 +159,14 @@ def search(s, keyword, max_price_cents=None, limit=4):
                 pageSize=8,
                 sort=3,
             )
-            xlr_hits = [p for p in xlr_raw["list"] if published(p)]
+            xlr_hits = [p for p in xlr_raw["list"] if published(p) and any(k in str(p.get("name") or "") for k in ("线", "XLR", "卡农", "Canare", "Mogami"))]
             xlr_ids = {int(p["id"]) for p in xlr_hits}
-            candidates = xlr_hits + [p for p in candidates if int(p["id"]) not in xlr_ids]
+            rest = [
+                p for p in candidates
+                if int(p["id"]) not in xlr_ids
+                and "无线" not in str(p.get("name") or "")
+            ]
+            candidates = xlr_hits + rest
             seen_ids = {int(p["id"]) for p in candidates}
         except (OSError, ValueError, RuntimeError, KeyError, TypeError):
             pass
@@ -176,10 +204,25 @@ def search(s, keyword, max_price_cents=None, limit=4):
             except (OSError, ValueError, RuntimeError, KeyError, TypeError):
                 pass
         candidates = primary_cands + accessory_cands
+    batch_ids = [int(p["id"]) for p in candidates[: min(len(candidates), max(8, limit * 2))]]
+    details_by_id: dict[int, dict] = {}
+    if len(batch_ids) <= 1:
+        for pid in batch_ids:
+            details_by_id[pid] = detail(s, pid)
+    else:
+        with ThreadPoolExecutor(max_workers=min(6, len(batch_ids))) as pool:
+            futs = {pid: pool.submit(detail, s, pid) for pid in batch_ids}
+            for pid, fut in futs.items():
+                try:
+                    details_by_id[pid] = fut.result()
+                except Exception:
+                    continue
     items = []
-    for p in candidates[:12]:
-        # Search price is only a candidate hint; displayed amount and stock come from SKU detail.
-        item = detail(s, int(p["id"]))
+    for pid in batch_ids:
+        item = details_by_id.get(pid)
+        if not item:
+            continue
+        item = {**item}
         eligible = [
             v
             for v in item["variants"]

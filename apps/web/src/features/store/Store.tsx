@@ -769,7 +769,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
                 aria-label="拍照识琴"
                 onClick={() => setVisualSearchOpen(true)}
                 className="inline-flex h-9 shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-hairline bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink"
-                title="上传乐器照片，Qwen3-VL 自动搜同款"
+                title="上传乐器照片，智能识别同款与搭配"
               >
                 <svg className="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
