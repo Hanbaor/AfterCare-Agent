@@ -305,3 +305,62 @@ def test_wave_q8_presale_strip_and_cable_guard():
     assert "P01-1" in v.final_reply
     # Bundle total 799 + 1499 + 168 = 2466 <= 3000 -> should NOT trigger budget overrun!
     assert not any(i.startswith("BUNDLE_TOTAL_") for i in v.issues)
+
+
+def test_wave_q10_geo_order_pruning_and_sku_parity():
+    from aftercare import agent_loop, merchant_intel, model_context
+
+    fake_schemas = [
+        {"function": {"name": n, "parameters": {}}}
+        for n in (
+            "plan_pickup_route",
+            "list_pickup_stores",
+            "search_orders",
+            "get_order",
+            "search_products",
+            "compare_products",
+            "build_instrument_rig",
+        )
+    ]
+    pruned = model_context.schemas_for_model(
+        fake_schemas,
+        goal="我在上海静安寺附近，想查一下最近的木鸣吉他工坊门店地址和怎么开车去，顺便帮我查下我买过的 Taylor 吉他订单",
+    )
+    names = {s["function"]["name"] for s in pruned}
+    assert {"plan_pickup_route", "list_pickup_stores", "search_orders", "get_order"} <= names
+    assert "search_products" not in names
+    assert "build_instrument_rig" not in names
+
+    compact = agent_loop._compact_tool_for_model(
+        "list_pickup_stores",
+        {
+            "ok": True,
+            "data": {
+                "count": 1,
+                "stores": [
+                    {
+                        "name": "木鸣吉他与贝斯工坊",
+                        "city": "上海市",
+                        "address": "上海市静安区",
+                        "hours": "10:00-21:00",
+                        "amap_nav_url": "https://uri.amap.com/very/long/url",
+                    }
+                ],
+            },
+        },
+    )
+    assert "amap_nav_url" not in compact["data"]["stores"][0]
+    assert compact["data"]["stores"][0]["name"] == "木鸣吉他与贝斯工坊"
+
+    sku_rows = [
+        {"product_id": 100 + i, "name": f"Gear {i}", "sku_code": f"S{i}", "available_stock": 2, "price_cents": 10000}
+        for i in range(5)
+    ]
+    intel = merchant_intel.build_merchant_intelligence(
+        owner="test_merchant",
+        store_id="00000000-0000-0000-0000-000000000000",
+        store_name="Test Shop",
+        catalog_items=[],
+        sku_low_stock=sku_rows,
+    )
+    assert intel["low_stock_count"] == 5

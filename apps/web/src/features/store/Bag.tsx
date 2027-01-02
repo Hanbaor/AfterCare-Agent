@@ -231,6 +231,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
       return;
     }
     let alive = true;
+    const timer = window.setTimeout(() => {
     Promise.all(
       storeIds.slice(0, 4).map(async (sid) => {
         try {
@@ -249,8 +250,10 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
       }
       setPickupRoutes(next);
     });
+    }, 250);
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
   }, [review, fulfillmentMode, shipAddress, addresses.length, selectedStoreIdsKey]);
 

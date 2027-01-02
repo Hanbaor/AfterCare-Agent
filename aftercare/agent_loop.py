@@ -596,6 +596,23 @@ def _compact_tool_for_model(name: str, value: dict) -> dict:
                 "browse_url": data.get("browse_url"),
             },
         }
+    if name == "list_pickup_stores" and isinstance(data.get("stores"), list):
+        return {
+            "ok": True,
+            "data": {
+                "count": data.get("count", len(data["stores"])),
+                "stores": [
+                    {
+                        "name": st.get("name"),
+                        "city": st.get("city"),
+                        "address": st.get("address"),
+                        "hours": st.get("hours"),
+                    }
+                    for st in data["stores"][:8]
+                    if isinstance(st, dict)
+                ],
+            },
+        }
     if name == "get_product":
         compact = _compact_product_for_model(data)
         if data.get("specifications"):

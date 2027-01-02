@@ -135,7 +135,7 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
             <option value="home">键盘、管弦与打击乐</option>
             <option value="digital">音频与效果器</option>
           </select>
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" variant="secondary" className="border-transparent bg-white! text-[#171513]! hover:bg-white/90!" disabled={loading}>
             {loading ? "查询中…" : "查询条款"}
           </Button>
         </form>
@@ -152,8 +152,8 @@ export function PolicyExplorer({ defaultShop = "mall" }: { defaultShop?: string 
               className={cx(
                 "rounded-full border px-3 py-1 text-xs transition-colors",
                 query === preset
-                  ? "border-white bg-white text-ink font-medium"
-                  : "border-white/20 bg-white/5 text-white/80 hover:bg-white/15",
+                  ? "border-white bg-white! text-[#171513]! font-semibold"
+                  : "border-white/25 bg-white/10 text-white! hover:bg-white/20",
               )}
             >
               {preset}

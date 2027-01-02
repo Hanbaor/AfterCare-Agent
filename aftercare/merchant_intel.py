@@ -83,6 +83,7 @@ def build_merchant_intelligence(
     store_id: str,
     store_name: str,
     catalog_items: list[dict[str, Any]],
+    sku_low_stock: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Synthesize live low-stock alerts, buyer price-watch demand signals, review health & AI readiness."""
     # 1. Analyze tenant's own live catalog SKUs for low-stock & zero-stock risks
@@ -112,6 +113,19 @@ def build_merchant_intelligence(
                     "price_cents": int(item.get("price_cents") or 0),
                 }
             )
+    if sku_low_stock is not None:
+        low_stock = [
+            {
+                "product_id": int(s.get("product_id") or 0),
+                "name": str(s.get("name") or ""),
+                "sku_code": str(s.get("sku_code") or ""),
+                "variant": str(s.get("variant") or "标准规格"),
+                "stock": int(s.get("available_stock", s.get("stock", 0)) or 0),
+                "price_cents": int(s.get("price_cents") or 0),
+            }
+            for s in sku_low_stock
+        ]
+        out_of_stock = sum(1 for x in low_stock if x["stock"] <= 0)
     low_stock.sort(key=lambda x: (x["stock"], -x["price_cents"]))
 
     # 2. Query Postgres for tenant-isolated buyer demand signals, reviews, A2A & CoALA SOPs

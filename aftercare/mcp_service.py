@@ -525,7 +525,17 @@ def plan_pickup_route(
     from .amap import all_db_store_locations, plan_route, store_location_info
 
     all_s = all_db_store_locations()
-    loc = next((s for s in all_s if store_name in s['name'] or s['name'] in store_name), None) or store_location_info(name=store_name)
+    loc = next((s for s in all_s if store_name in s["name"] or s["name"] in store_name), None)
+    if not loc and store_name.strip():
+        q_chars = {ch for ch in store_name.strip() if not ch.isspace()}
+        scored = [
+            (len(q_chars & set(s["name"])) / max(1, len(q_chars)), s)
+            for s in all_s
+        ]
+        scored.sort(key=lambda pair: -pair[0])
+        if scored and scored[0][0] >= 0.55:
+            loc = scored[0][1]
+    loc = loc or store_location_info(name=store_name)
     return plan_route(origin_address, loc, mode=mode)
 
 

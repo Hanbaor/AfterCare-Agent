@@ -385,13 +385,13 @@ export function ChatFeed({
             {d.stores.map((st: Row) => {
               const navUrl = typeof st.amap_nav_url === "string" && st.amap_nav_url.startsWith("https://uri.amap.com/") ? st.amap_nav_url : "";
               return (
-                <div key={st.owner || st.name} className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline-soft pt-2 first:border-t-0 first:pt-0">
-                  <div className="min-w-0">
+                <div key={st.owner || st.name} className="flex items-center justify-between gap-3 border-t border-hairline-soft pt-2 first:border-t-0 first:pt-0">
+                  <div className="min-w-0 flex-1">
                     <b className="text-ink">{st.name}</b>
                     <span className="ml-1.5 text-ink-muted">{st.address}（{st.hours}）</span>
                   </div>
                   {navUrl && (
-                    <a href={navUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm", "shrink-0")}>
+                    <a href={navUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm", "shrink-0 whitespace-nowrap")}>
                       高德导航 ↗
                     </a>
                   )}

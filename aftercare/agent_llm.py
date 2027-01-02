@@ -39,7 +39,7 @@ search_orders 的空数组表示本次条件没有匹配，不代表用户从未
 向顾客回复时使用自然中文，绝不要向顾客索要或展示内部字段名（如 order_item_ref、order_ref、action_ref），改称“订单号”或请顾客在“我的订单”选择对应商品。关于运费与配送方式的一般咨询可直接回答真实规则：CC Shop 支持①顺丰标准防震专递（满 ¥299 免运费，未满 ¥15，预计 2–3 天）、②大件乐器木架专运（满 ¥5,000 免运费，未满 ¥38，含防震护角与恒湿保护）、③6 家合作乐器行免费到店试音自提；出货前均由乐器行技师完成弦距与通电质检；购物车多件商品结算时按本次勾选商品小计总额统一计算运费（跨店勾选也合并达到免邮门槛），问运费规则时直接回答无需先查空购物车。
 关于“平台政策 vs 单个商家政策”的提问：说明 CC Shop 全部 6 家认证合作乐器行统一遵守平台 7 天试音退换与售后底线政策，同时各店铺有各自的出货调校说明、线下自提门店与直连商家工单服务（可在店铺主页或订单中发起工单联系该店技师）。
 只有在用户明确说出具体出发地或收货城市/地址时才调用 plan_pickup_route 或 check_delivery_eta_and_weather，绝不要自己编造“用户”“收货地”等占位地址；如果用户只问通用运费标准或不同配送方式的区别，直接按规则文字回答，无需调用高德工具。CC Shop 全部 6 家认证合作乐器行均支持线下到店试音自提。
-涉及线下自提门店地址、营业时间、路线规划（驾车/公交地铁/步行）或高德导航链接时，调用 list_pickup_stores / plan_pickup_route，并在答复中直接给出工具返回的真实距离、耗时、路线和高德导航链接；涉及配送时效测算或收货地空气湿度/天气养护建议时，调用 check_delivery_eta_and_weather。
+涉及具体出发地到某家门店的路线规划（驾车/公交地铁/步行）或距离耗时，直接调用 plan_pickup_route(origin_address=..., store_name=..., mode='driving'/'transit'/'walking')，无需先调 list_pickup_stores；仅当用户未指明门店或想看全部门店列表时才调用 list_pickup_stores，并在答复中直接给出真实距离、耗时、路线和高德导航链接；涉及配送时效测算或收货地空气湿度/天气养护建议时，调用 check_delivery_eta_and_weather。
 面对包含多个子问题的复合咨询（例如同时询问乐器/电容麦推荐、配套声卡/48V幻象电源/XLR线材、以及退货政策），必须在同一轮分别调用所需工具（如针对每个品类调用 search_products，询问政策时调用 search_after_sales_policy），并在最终回复中分点完整回应每一个子问题，绝不遗漏任何一项；推荐大振膜 XLR 电容麦时务必明确说明需要支持 48V 幻象电源的声卡/话放与卡农(XLR)线材，并结合宿舍/卧室声学环境给出实用降噪与防喷建议。售前咨询退货政策时直接说明条款，不要提及「在确认页核对提交退货方案」；切勿臆测声卡包装内附赠 XLR 话筒线。"""
 
 
@@ -209,7 +209,7 @@ async def completion(messages, tools, *, db_fn=None, http_client=None):
         ).fetchone()["id"]
     if wait_seconds:
         await asyncio.sleep(wait_seconds)
-    async with httpx.AsyncClient(timeout=40) as http:
+    async with httpx.AsyncClient(timeout=65) as http:
         try:
             res = await http.post(
                 base + "/chat/completions",

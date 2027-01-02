@@ -56,7 +56,7 @@ type AccountSummary = {
   followed_shops: ShopSummary[];
 };
 
-type AccountTab = "overview" | "favorites" | "reviews" | "addresses" | "memory";
+type AccountTab = "overview" | "favorites" | "trials" | "watches" | "reviews" | "addresses" | "memory";
 
 export function Account({
   api,
@@ -258,6 +258,16 @@ export function Account({
               <span>我的收藏</span>
               {favTotal > 0 && <em className="cc-nav-count">{favTotal}</em>}
             </button>
+            <button type="button" aria-current={tab === "trials" ? "page" : undefined} onClick={() => { setTab("trials"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+              <span>线下试音预约</span>
+              {myTrials.filter((t) => t.status === "CONFIRMED").length > 0 && (
+                <em className="cc-nav-count">{myTrials.filter((t) => t.status === "CONFIRMED").length}</em>
+              )}
+            </button>
+            <button type="button" aria-current={tab === "watches" ? "page" : undefined} onClick={() => { setTab("watches"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+              <span>降价 / 到货提醒</span>
+              {priceWatches.length > 0 && <em className="cc-nav-count">{priceWatches.length}</em>}
+            </button>
             <button type="button" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => { setTab("reviews"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
               <span>我的评价</span>
               {(summary?.reviews_count || 0) > 0 && <em className="cc-nav-count">{summary?.reviews_count}</em>}
@@ -448,9 +458,10 @@ export function Account({
             </>
           )}
 
-          {tab === "favorites" && (
+          {tab === "trials" && (
             <div className="space-y-5">
-              {myTrials.length > 0 && (
+              {myTrials.length > 0 ? (
+
                 <section className={cx(cardClass, "p-5")}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-semibold text-ink">
@@ -489,9 +500,24 @@ export function Account({
                     ))}
                   </ul>
                 </section>
+              
+              ) : (
+                <section className={cx(cardClass, "p-6")}>
+                  <EmptyState
+                    icon="pickup"
+                    title="暂无预约记录"
+                    description="在任意乐器详情页点击「预约到店试音」，即可预约合作琴行线下试奏。"
+                    action={<LinkButton size="sm" href="/categories">挑选试音器材</LinkButton>}
+                  />
+                </section>
               )}
+            </div>
+          )}
 
-              {priceWatches.length > 0 && (
+          {tab === "watches" && (
+            <div className="space-y-5">
+              {priceWatches.length > 0 ? (
+
                 <section className={cx(cardClass, "p-5")}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-semibold text-ink">
@@ -517,7 +543,28 @@ export function Account({
                     ))}
                   </ul>
                 </section>
+              
+              ) : (
+                <section className={cx(cardClass, "p-6")}>
+                  <EmptyState
+                    icon="orders"
+                    title="暂无降价或到货提醒"
+                    description="在商品详情页点击「降价提醒」，价格或现货变动时系统将第一时间通知你。"
+                    action={<LinkButton size="sm" href="/categories">浏览现货目录</LinkButton>}
+                  />
+                </section>
               )}
+            </div>
+          )}
+
+          {tab === "favorites" && (
+            <div className="space-y-5">
+              {!summary ? (
+                <section className={cx(cardClass, "p-8 text-center text-xs text-ink-muted")}>
+                  正在读取收藏与关注…
+                </section>
+              ) : (
+                <>
               <section className={cx(cardClass, "space-y-4 p-5")}>
                 <div className="flex items-center justify-between">
                   <h2 className="text-base font-semibold text-ink">
@@ -590,6 +637,8 @@ export function Account({
                   <p className="text-sm text-ink-muted">暂未关注任何琴行。</p>
                 )}
               </section>
+                </>
+              )}
             </div>
           )}
 

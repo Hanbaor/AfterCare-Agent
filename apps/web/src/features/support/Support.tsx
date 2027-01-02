@@ -293,8 +293,9 @@ export function Support({
   );
   // On small screens an open record replaces the list, so the list needs to get out of the way.
   const hasPane = !!selected || composer;
+  const Wrapper = operator ? "div" : "main";
   return (
-    <div
+    <Wrapper
       className={cx(
         "support-page",
         operator ? "support-operator" : "page-container pt-6 pb-24 md:pt-10 lg:pb-16",
@@ -510,6 +511,6 @@ export function Support({
           )}
         </section>
       </div>
-    </div>
+    </Wrapper>
   );
 }

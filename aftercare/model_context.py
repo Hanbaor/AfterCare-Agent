@@ -184,6 +184,14 @@ def schemas_for_model(schemas, *, goal="", has_selected=False):
             drop |= ticket_tools
         if not wants_order_write:
             drop |= return_write_tools
+        wants_shop = bool(
+            __import__("re").search(
+                r"推荐|选购|买什么|哪种|对比|预算|在售|现货|有货|配什么|搭配|套餐|套装|价格|多少钱|新品|便宜|旗舰",
+                q,
+            )
+        )
+        if (wants_geo or wants_order_write) and not wants_shop:
+            drop |= {"search_products", "compare_products", "browse_shopping_ideas", "build_instrument_rig", "get_product"}
         candidate = [e for e in schemas if e.get("function", {}).get("name") not in drop]
         if len(candidate) >= 4:
             pruned = candidate
