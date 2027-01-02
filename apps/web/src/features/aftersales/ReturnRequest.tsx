@@ -5,6 +5,7 @@ import { Card, SectionHeading } from "../../ui/Card";
 import { cx } from "../../ui/cx";
 import { labelClass, Requirement, selectClass, textareaClass } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
+import { QuickVisionInspect } from "../support/VisionInspectCard";
 import { ErrorState, LoadingState } from "../../ui/States";
 import { Stepper } from "../../ui/Stepper";
 import { ItemSummary, MemberFrame, PolicySources, reasons } from "./shared";
@@ -220,6 +221,11 @@ export function ReturnRequest({
                         <p className="care-field-help mt-1.5 text-xs text-ink-muted">
                           共 {q.quantity} 件，金额由商城按实际支付数据核算，最终处理需等待商家审核。
                         </p>
+                        {(code === "QUALITY" || code === "WRONG_ITEM") && (
+                          <div className="mt-4">
+                            <QuickVisionInspect api={api} />
+                          </div>
+                        )}
                       </div>
                     )}
                     <div>

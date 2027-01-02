@@ -63,14 +63,16 @@ export function MerchantIntelPanel({
 }) {
   const [data, setData] = useState<IntelData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
 
   async function refresh() {
     setLoading(true);
+    setErr("");
     try {
       const res = (await api("merchant/intelligence")) as IntelData;
       setData(res);
-    } catch {
-      // Optional intelligence panel
+    } catch (e) {
+      setErr((e as Error).message || "诊断数据暂时不可用");
     } finally {
       setLoading(false);
     }
@@ -87,7 +89,14 @@ export function MerchantIntelPanel({
       </section>
     );
   }
-  if (!data) return null;
+  if (!data) {
+    return err ? (
+      <section className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-surface p-4 text-xs text-ink-muted">
+        <span>AI 经营诊断与需求雷达暂未就绪：{err}</span>
+        <Button size="sm" variant="secondary" onClick={() => void refresh()}>重试</Button>
+      </section>
+    ) : null;
+  }
 
   return (
     <section className="space-y-4 rounded-xl border border-hairline bg-surface p-5">

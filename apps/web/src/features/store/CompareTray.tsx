@@ -106,7 +106,7 @@ export function CompareTray({ path = "/" }: { path?: string }) {
 
   return (
     <>
-      <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-4 z-40 items-center gap-2 rounded-full border border-[#e6e3dc] bg-white/95 py-1.5 pr-2 pl-3.5 text-xs shadow-lg backdrop-blur md:bottom-5 ${path.startsWith("/products/") ? "md:left-1/2 md:-translate-x-1/2" : "md:left-4"} ${path === "/categories" ? "flex" : "hidden md:flex"}`}>
+      {!open && <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-4 z-40 items-center gap-2 rounded-full border border-[#e6e3dc] bg-white/95 py-1.5 pr-2 pl-3.5 text-xs shadow-lg backdrop-blur md:bottom-5 ${path.startsWith("/products/") ? "md:left-1/2 md:-translate-x-1/2" : "md:left-4"} ${path === "/categories" ? "flex" : "hidden md:flex"}`}>
         <span className="font-medium text-ink">对比清单 ({ids.length}/3)</span>
         <button
           type="button"
@@ -127,7 +127,7 @@ export function CompareTray({ path = "/" }: { path?: string }) {
         >
           ×
         </button>
-      </div>
+      </div>}
 
       {open && (
         <div
@@ -142,7 +142,7 @@ export function CompareTray({ path = "/" }: { path?: string }) {
           <div className="max-h-[88vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[#e6e3dc] bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between gap-3 border-b border-[#f0ede6] pb-3">
               <div>
-                <h2 className="text-base font-semibold text-ink">乐器横向参数对比</h2>
+                <h2 className="text-base font-semibold text-ink">商品横向参数对比</h2>
                 <p className="text-xs text-ink-muted">实时核验在售价、核心参数、乐手口碑与个人偏好匹配</p>
               </div>
               <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ export function CompareTray({ path = "/" }: { path?: string }) {
               <div className="mt-4 space-y-5">
                 <div className="rounded-xl border border-[#e6e3dc] bg-[#faf8f4] p-4 text-xs leading-relaxed text-ink-2">
                   <span className="mr-2 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                    AI 选琴结论
+                    智能选购结论
                   </span>
                   {data.verdict.replace(/\*\*/g, "")}
                 </div>

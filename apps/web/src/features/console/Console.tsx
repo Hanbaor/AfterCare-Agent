@@ -93,6 +93,7 @@ export function Console({ api }: { api: Api }) {
               key={k}
               className={pillItem}
               aria-current={tab === k ? "page" : undefined}
+              aria-pressed={tab === k}
               onClick={() => {
                 if (k !== tab) {
                   generation.current++;

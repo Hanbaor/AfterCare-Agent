@@ -1,3 +1,4 @@
+import { reasons } from "./shared";
 import { useEffect, useRef, useState } from "react";
 import { dateText, money, type Api, type Row } from "../../lib/types";
 import { Button, LinkButton } from "../../ui/Button";
@@ -14,8 +15,8 @@ import { ItemSummary, MemberFrame, phase, PolicySources, StatusBanner } from "./
 function BindingCard({ a, waiting }: { a: Row; waiting: boolean }) {
   const rows: [string, string, string?][] = [
     ["方案版本", "v" + a.version, "tabular font-medium"],
-    ["内容指纹", String(a.hash || "").slice(0, 12), "font-mono text-xs"],
-    ["规则版本", String(a.proposal.rule_version ?? "—")],
+    ["方案核验码", String(a.hash || "").slice(0, 12), "font-mono text-xs"],
+    ["条款版本", String(a.proposal.rule_version ?? "—")],
   ];
   if (waiting) rows.push(["确认有效期", dateText(a.expires) + " 前", "tabular"]);
   return (
@@ -30,7 +31,7 @@ function BindingCard({ a, waiting }: { a: Row; waiting: boolean }) {
       <DetailList className="mt-4 border-t border-hairline-soft pt-3" rows={rows} />
       <ul className="mt-4 space-y-2 border-t border-hairline-soft pt-4 text-xs text-ink-muted">
         {[
-          "智能客服只能生成方案，不能代你批准",
+          "核对无误后由本人点击确认才会正式登记售后申请",
           "提交时商城会重新核对资格、数量和金额",
           "重复点击只会产生一笔申请",
         ].map((text) => (
@@ -190,7 +191,12 @@ export function ReturnConfirmation({
                 className="care-details mt-5 border-t border-hairline-soft pt-4"
                 rows={[
                   ["售后类型", "整项退货申请"],
-                  ["申请原因", a.proposal.reason],
+                  [
+                    "申请原因",
+                    [reasons[a.proposal.reason_code], a.proposal.reason]
+                      .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx)
+                      .join(" · "),
+                  ],
                   ...(done
                     ? []
                     : ([

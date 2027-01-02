@@ -521,7 +521,7 @@ def plan_pickup_route(
     store_name: Annotated[str, Field(min_length=1, max_length=80)] = "木鸣吉他与贝斯工坊",
     mode: Literal["driving", "transit", "walking"] = "transit",
 ) -> Result:
-    """调用高德地图规划从买家出发地到指定 CC Shop 乐器行自提门店的驾车/公交地铁/步行路线、距离、预计耗时与高德一键导航链接。"""
+    """直接查询指定 CC Shop 乐器行自提门店地址、营业时间，并调用高德地图规划从买家出发地到店的驾车/公交地铁/步行路线、距离、预计耗时与高德一键导航链接（用户提供出发地与门店名时优先直接调用）。"""
     from .amap import all_db_store_locations, plan_route, store_location_info
 
     all_s = all_db_store_locations()

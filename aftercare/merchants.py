@@ -566,8 +566,13 @@ def store_intelligence(user: MerchantUser):
 
     cat = merchant_backend(user["owner"], "catalog", {"page": 1, "size": 200})
     items = cat.get("items") or [] if isinstance(cat, dict) else []
-    copilot_ctx = merchant_backend(user["owner"], "copilot_context")
-    sku_low_stock = copilot_ctx.get("low_stock") if isinstance(copilot_ctx, dict) else None
+    sku_low_stock = None
+    try:
+        copilot_ctx = merchant_backend(user["owner"], "copilot_snapshot")
+        if isinstance(copilot_ctx, dict):
+            sku_low_stock = copilot_ctx.get("low_stock")
+    except Exception:
+        sku_low_stock = None
     with db() as c:
         row = c.execute(
             "SELECT id, name FROM merchant_store WHERE owner=%s AND shop='mall'",

@@ -205,6 +205,65 @@ def verify_and_reflect(
         aspects["acoustic_signal_chain"] = {"passed": False, "repaired": True}
         repaired = True
 
+    # Aspect 3B: Multi-Intent Order & AMap Pickup Route Completeness Verifier
+    q_str = user_query or ""
+    order_ev = ev.get("search_orders") if isinstance(ev.get("search_orders"), dict) else None
+    order_rows = order_ev.get("data") if isinstance(order_ev, dict) and isinstance(order_ev.get("data"), list) else []
+    if order_rows and any(k in q_str for k in ("订单", "买过", "已购", "查下", "查一下")):
+        mentioned_any = any(str(r.get("order_sn") or "") in text for r in order_rows if isinstance(r, dict) and r.get("order_sn"))
+        if not mentioned_any:
+            lines_ord = []
+            for r in order_rows[:3]:
+                if isinstance(r, dict) and r.get("order_sn"):
+                    lines_ord.append(
+                        f"- 订单号 **{r['order_sn']}**（状态：{r.get('status') or '已记录'}，可在「我的订单」查看详情或办理售后）"
+                    )
+            if lines_ord:
+                issues.append("MISSING_RETRIEVED_ORDER_SUMMARY")
+                text = text + "\n\n**已为你查到相关历史订单**：\n" + "\n".join(lines_ord)
+                aspects["policy_eligibility"] = {"passed": False, "repaired": True}
+                repaired = True
+
+    wants_route = bool(re.search(r"怎么开车|开车去|驾车|怎么去|怎么走|路线规划|路线", q_str))
+    has_route_ev = bool(ev.get("plan_pickup_route"))
+    if wants_route and not has_route_ev and not re.search(r"\d+(?:\.\d+)?\s*(?:km|公里)", text, re.I):
+        m_origin = re.search(r"(?:我在|从)([^，,。！？\s]{2,18}?)(?:附近|出发|去|到|怎么|开车|坐车)", q_str)
+        if m_origin:
+            origin_txt = m_origin.group(1).strip()
+            try:
+                from .amap import all_db_store_locations, plan_route
+
+                all_s = all_db_store_locations()
+                best_store = None
+                best_score = 0.0
+                for s_loc in all_s:
+                    sname = str(s_loc.get("name") or "")
+                    if not sname:
+                        continue
+                    overlap = sum(1 for ch in set(sname) if ch in q_str and ch not in "与和的门店工坊工作室")
+                    if overlap >= 3 and overlap > best_score:
+                        best_score = overlap
+                        best_store = s_loc
+                if best_store:
+                    mode = "driving" if any(k in q_str for k in ("开车", "驾车", "自驾")) else ("walking" if "步行" in q_str else "transit")
+                    route_res = plan_route(origin_txt, best_store, mode=mode)
+                    if isinstance(route_res, dict) and route_res.get("ok"):
+                        dist = route_res.get("distance_km")
+                        dur = route_res.get("duration_min")
+                        nav_url = route_res.get("amap_nav_url") or ""
+                        mode_zh = {"driving": "驾车", "walking": "步行", "transit": "公共交通"}.get(mode, "驾车")
+                        nav_md = f"，[打开高德一键导航 ↗]({nav_url})" if nav_url else ""
+                        issues.append("AMAP_ROUTE_AUTO_GROUNDED")
+                        text = (
+                            text
+                            + f"\n\n**高德实时{mode_zh}路线（{origin_txt} → {best_store['name']}）**："
+                            + f"全程约 **{dist} km**，预计耗时 **{dur} 分钟**{nav_md}。"
+                        )
+                        aspects["acoustic_signal_chain"] = {"passed": False, "repaired": True}
+                        repaired = True
+            except Exception as exc:
+                logger.debug("critic amap route auto-ground skipped: %s", exc)
+
     # Aspect 4: CaMeL Security Isolation & Secret/URL Leak Verifier
     ev_blob = str(ev)
     external_urls = _EXTERNAL_URL_RE.findall(text)

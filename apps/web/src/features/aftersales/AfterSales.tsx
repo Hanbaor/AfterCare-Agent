@@ -2,7 +2,6 @@ import type { Api, Contact, Me } from "../../lib/types";
 import { ReturnDetail } from "./ReturnDetail";
 import { ReturnRequest } from "./ReturnRequest";
 import { SalesList } from "./SalesList";
-import { QuickVisionInspect } from "../support/VisionInspectCard";
 
 export function AfterSales({
   api,
@@ -22,14 +21,5 @@ export function AfterSales({
     );
   if (claim)
     return <ReturnDetail key={claim} api={api} claim={claim} contact={contact} mall={me.shop === "mall"} />;
-  return (
-    <>
-      <SalesList api={api} />
-      {me.shop === "mall" && (
-        <section className="page-container pb-24">
-          <QuickVisionInspect api={api} />
-        </section>
-      )}
-    </>
-  );
+  return <SalesList api={api} showVision={me.shop === "mall"} />;
 }

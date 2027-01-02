@@ -364,3 +364,22 @@ def test_wave_q10_geo_order_pruning_and_sku_parity():
         sku_low_stock=sku_rows,
     )
     assert intel["low_stock_count"] == 5
+
+
+def test_wave_q11_critic_order_completeness():
+    from aftercare import critic
+
+    ev = {
+        "search_orders": {
+            "ok": True,
+            "data": [{"order_sn": "SW202612130013", "status": "已发货", "order_ref": "950013"}],
+        }
+    }
+    v = critic.verify_and_reflect(
+        "木鸣吉他与贝斯工坊位于上海市静安区愚园路，营业时间 10:00–21:00。",
+        user_query="顺便帮我查下我买过的 Taylor 吉他订单",
+        evidence=ev,
+        record=False,
+    )
+    assert "MISSING_RETRIEVED_ORDER_SUMMARY" in v.issues
+    assert "SW202612130013" in v.final_reply

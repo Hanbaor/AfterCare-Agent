@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 import psycopg
@@ -69,17 +70,26 @@ def compare_products(product_ids: list[int], *, owner: str = "") -> dict[str, An
         row = emb_map.get(pid)
         if not row:
             continue
+        raw_doc = str(row.get("text_doc") or "").strip()
+        # Strip leading title/brand/category echo from text_doc so 核心结构与配置 shows a clean complete highlight
+        clean_sub = raw_doc
+        for prefix in (row["title"], row["brand"], row["category"]):
+            if prefix and clean_sub.startswith(str(prefix)):
+                clean_sub = clean_sub[len(str(prefix)):].lstrip(" ·-—|，,：:")
+        clean_sub = re.split(r"[。\n]", clean_sub)[0].strip()
         specs = derived_specs(
             {
                 "name": row["title"],
                 "brand_name": row["brand"],
                 "product_category_name": row["category"],
-                "sub_title": (row.get("text_doc") or "")[:140],
+                "sub_title": clean_sub[:96],
             },
             [],
         )
-        spec_dict = {s["name"]: s["value"] for s in specs}
-        for s in specs:
+        # Exclude 品牌 & 乐器品类 because the Compare table already displays a dedicated 品牌 / 类目 row
+        filtered_specs = [s for s in specs if s["name"] not in ("品牌", "乐器品类")]
+        spec_dict = {s["name"]: s["value"] for s in filtered_specs}
+        for s in filtered_specs:
             if s["name"] not in all_spec_keys:
                 all_spec_keys.append(s["name"])
         rev = rev_map.get(pid, {"count": 0, "avg": 0.0})
@@ -120,24 +130,30 @@ def compare_products(product_ids: list[int], *, owner: str = "") -> dict[str, An
     flagship = max(items, key=lambda x: x["price_cents"])
     best_rated = max(items, key=lambda x: (x["review_avg"], x["review_count"]))
 
-    verdict_parts = [
-        f"性价比优选：**{cheapest['name']}**（¥{cheapest['price_cents'] // 100:,}，差价最高节省 ¥{(flagship['price_cents'] - cheapest['price_cents']) // 100:,}）；",
-        f"旗舰配置：**{flagship['name']}**（¥{flagship['price_cents'] // 100:,}，适合进阶独奏与录音棚长期服役）；",
+    is_audio_gear = any(
+        k in f"{flagship['name']} {flagship['category']}"
+        for k in ("话筒", "麦克风", "声卡", "音频接口", "耳机", "监听", "音箱", "话放", "压缩", "调音台", "效果器", "合成器", "音频")
+    )
+    flagship_use = "适合进阶录音棚与专业制作长期服役" if is_audio_gear else "适合进阶演奏与舞台录音长期服役"
+    verdict_clauses = [
+        f"性价比优选：**{cheapest['name']}**（¥{cheapest['price_cents'] // 100:,}，差价最高节省 ¥{(flagship['price_cents'] - cheapest['price_cents']) // 100:,}）",
+        f"旗舰配置：**{flagship['name']}**（¥{flagship['price_cents'] // 100:,}，{flagship_use}）",
     ]
     if best_rated["review_count"] > 0:
-        verdict_parts.append(
-            f"口碑领先：**{best_rated['name']}**（{best_rated['review_avg']}★ / {best_rated['review_count']} 条已购实评）。"
+        verdict_clauses.append(
+            f"口碑领先：**{best_rated['name']}**（{best_rated['review_avg']}★ / {best_rated['review_count']} 条已购实评）"
         )
+    verdict_text = "；".join(verdict_clauses) + "。"
     if preferred_brands:
         matched = [i for i in items if any(i["brand"].lower() in pb for pb in preferred_brands)]
         if matched:
-            verdict_parts.append(f"结合你的历史品牌偏好，更贴合你的选择是 **{matched[0]['name']}**。")
+            verdict_text += f"结合你的历史品牌偏好，更贴合你的选择是 **{matched[0]['name']}**。"
 
     return {
         "items": items,
         "spec_keys": all_spec_keys[:8],
         "memory_applied": memory_notes,
-        "verdict": "".join(verdict_parts),
+        "verdict": verdict_text,
         "highlights": {
             "best_value_id": cheapest["id"],
             "flagship_id": flagship["id"],

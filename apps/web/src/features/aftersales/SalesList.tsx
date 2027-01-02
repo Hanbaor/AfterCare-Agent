@@ -1,3 +1,4 @@
+import { QuickVisionInspect } from "../support/VisionInspectCard";
 import { useEffect, useRef, useState } from "react";
 import { dateText, type Api, type Row } from "../../lib/types";
 import { Button, LinkButton } from "../../ui/Button";
@@ -33,7 +34,7 @@ function RecordProgress({ status }: { status: string }) {
   );
 }
 
-export function SalesList({ api }: { api: Api }) {
+export function SalesList({ api, showVision = false }: { api: Api; showVision?: boolean }) {
   const params = new URLSearchParams(location.search);
   const [kind, setKind] = useState(
     params.get("kind") === "tasks" || params.get("status") === "todo"
@@ -311,6 +312,11 @@ export function SalesList({ api }: { api: Api }) {
           </Button>
         )}
       </div>
+      {showVision && (
+        <div className="pt-2 pb-4">
+          <QuickVisionInspect api={api} />
+        </div>
+      )}
       <p className="care-footnote text-xs text-ink-muted">
         申请登记、商家审核和退款到账是不同阶段，请以对应的处理结果为准。
       </p>
