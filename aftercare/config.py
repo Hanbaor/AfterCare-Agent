@@ -15,6 +15,7 @@ ROLE_KEYS = {
         "MODEL_ATTEMPTS",
         "MODEL_TOKENS",
         "MODEL_MIN_INTERVAL",
+        "AMAP_API_KEY",
     },
     "mcp_service": {
         "PGPASSWORD",

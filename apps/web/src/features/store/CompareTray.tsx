@@ -106,7 +106,7 @@ export function CompareTray({ path = "/" }: { path?: string }) {
 
   return (
     <>
-      {!open && <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-4 z-40 items-center gap-2 rounded-full border border-[#e6e3dc] bg-white/95 py-1.5 pr-2 pl-3.5 text-xs shadow-lg backdrop-blur md:bottom-5 ${path.startsWith("/products/") ? "md:left-1/2 md:-translate-x-1/2" : "md:left-4"} ${path === "/categories" ? "flex" : "hidden md:flex"}`}>
+      {!open && <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-4 z-40 items-center gap-2 rounded-full border border-[#e6e3dc] bg-white/95 py-1.5 pr-2 pl-3.5 text-xs shadow-lg backdrop-blur md:bottom-5 ${path.startsWith("/products/") || path.startsWith("/shops/") || path.startsWith("/categories") ? "md:left-1/2 md:-translate-x-1/2" : "md:left-4"} ${path === "/categories" ? "flex" : "hidden md:flex"}`}>
         <span className="font-medium text-ink">对比清单 ({ids.length}/3)</span>
         <button
           type="button"

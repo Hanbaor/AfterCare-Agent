@@ -383,3 +383,20 @@ def test_wave_q11_critic_order_completeness():
     )
     assert "MISSING_RETRIEVED_ORDER_SUMMARY" in v.issues
     assert "SW202612130013" in v.final_reply
+
+
+def test_wave_q12_merchant_sku_price_fallback():
+    from aftercare import merchant_intel
+
+    sku_rows = [
+        {"product_id": 84820, "name": "AT2020", "sku": "SKU-AT2020", "available_stock": 2, "price_yuan": 799.0}
+    ]
+    intel = merchant_intel.build_merchant_intelligence(
+        owner="test_merchant",
+        store_id="00000000-0000-0000-0000-000000000000",
+        store_name="Test Shop",
+        catalog_items=[],
+        sku_low_stock=sku_rows,
+    )
+    assert intel["low_stock_items"][0]["price_cents"] == 79900
+    assert intel["low_stock_items"][0]["sku_code"] == "SKU-AT2020"

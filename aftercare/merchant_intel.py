@@ -118,10 +118,10 @@ def build_merchant_intelligence(
             {
                 "product_id": int(s.get("product_id") or 0),
                 "name": str(s.get("name") or ""),
-                "sku_code": str(s.get("sku_code") or ""),
+                "sku_code": str(s.get("sku_code") or s.get("sku") or ""),
                 "variant": str(s.get("variant") or "标准规格"),
                 "stock": int(s.get("available_stock", s.get("stock", 0)) or 0),
-                "price_cents": int(s.get("price_cents") or 0),
+                "price_cents": int(s.get("price_cents") or round(float(s.get("price_yuan") or 0) * 100)),
             }
             for s in sku_low_stock
         ]

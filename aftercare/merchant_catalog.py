@@ -586,8 +586,10 @@ def copilot_snapshot(ownership):
                 "name": r["name"],
                 "category": r["category"],
                 "sku": r["sku_code"],
+                "sku_code": r["sku_code"],
                 "variant": variant_label(r["sp_data"], r["sku_code"]),
                 "available_stock": int(r["available_stock"]),
+                "price_cents": int(r["price_cents"]),
                 "price_yuan": round(int(r["price_cents"]) / 100, 2),
             }
             for r in cursor.fetchall()
