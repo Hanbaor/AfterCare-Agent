@@ -364,6 +364,15 @@ async def browse(
     max_price: int | None = Query(default=None, ge=0, le=100000000),
     in_stock: bool = False,
 ):
+    import time as _time
+    from .semantic_cache import BROWSE_CACHE
+
+    cache_key = f"{store or ''}|{keyword.strip().lower()}|{category}|{sort}|{page}|{brand.strip().lower()}|{min_price}|{max_price}|{int(in_stock)}"
+    cached_browse = BROWSE_CACHE.get(cache_key)
+    if cached_browse is not None:
+        return cached_browse
+    _t0 = _time.perf_counter()
+
     seller_info = None
     legacy = False
     if store:
@@ -435,6 +444,7 @@ async def browse(
     }
     if seller_info:
         payload["seller"] = seller_info
+    BROWSE_CACHE.put(cache_key, payload, ttl_seconds=45.0, compute_ms=(_time.perf_counter() - _t0) * 1000.0)
     return payload
 
 

@@ -77,7 +77,7 @@ export function useCompareIds() {
   return ids;
 }
 
-export function CompareTray() {
+export function CompareTray({ path = "/" }: { path?: string }) {
   const ids = useCompareIds();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -106,7 +106,7 @@ export function CompareTray() {
 
   return (
     <>
-      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-4 z-40 flex items-center gap-2 rounded-full border border-[#e6e3dc] bg-white/95 py-1.5 pr-2 pl-3.5 text-xs shadow-lg backdrop-blur md:bottom-5">
+      <div className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-4 z-40 items-center gap-2 rounded-full border border-[#e6e3dc] bg-white/95 py-1.5 pr-2 pl-3.5 text-xs shadow-lg backdrop-blur md:bottom-5 ${path.startsWith("/products/") ? "md:left-1/2 md:-translate-x-1/2" : "md:left-4"} ${path === "/categories" ? "flex" : "hidden md:flex"}`}>
         <span className="font-medium text-ink">对比清单 ({ids.length}/3)</span>
         <button
           type="button"
@@ -143,7 +143,7 @@ export function CompareTray() {
             <div className="flex items-center justify-between gap-3 border-b border-[#f0ede6] pb-3">
               <div>
                 <h2 className="text-base font-semibold text-ink">乐器横向参数对比</h2>
-                <p className="text-xs text-ink-muted">实时核验在售价、核心参数、乐手口碑与 CoALA 偏好匹配</p>
+                <p className="text-xs text-ink-muted">实时核验在售价、核心参数、乐手口碑与个人偏好匹配</p>
               </div>
               <div className="flex items-center gap-2">
                 <Button

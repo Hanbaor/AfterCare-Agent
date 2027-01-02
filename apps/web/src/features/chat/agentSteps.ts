@@ -64,7 +64,7 @@ const TOOLS: Record<string, { label: string; stage?: StageKey; icon: string }> =
     get_service_request: { label: "读取服务单", icon: "message" },
     list_service_requests: { label: "查询服务记录", icon: "list" },
     search_service_requests: { label: "查询服务记录", icon: "list" },
-    search_products: { label: "pgvector 语义与库存检索", icon: "search" },
+    search_products: { label: "实时商品与库存检索", icon: "search" },
     build_instrument_rig: { label: "AI 交互乐器配单", icon: "search" },
     browse_shopping_ideas: { label: "浏览商品推荐", icon: "search" },
     get_product: { label: "读取商品详情", icon: "search" },

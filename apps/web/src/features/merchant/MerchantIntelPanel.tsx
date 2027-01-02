@@ -144,9 +144,9 @@ export function MerchantIntelPanel({
           </p>
         </div>
         <div className="rounded-lg border border-hairline-soft bg-canvas p-3">
-          <p className="text-[11px] text-ink-muted">乐手实评口碑 / CoALA SOP</p>
+          <p className="text-[11px] text-ink-muted">乐手实评口碑 / 门店规范</p>
           <p className="tabular mt-1 text-lg font-semibold text-ink">
-            {data.review_count > 0 ? `${data.review_avg} ★` : "—"} · {data.coala_sop_count} 条 SOP
+            {data.review_count > 0 ? `${data.review_avg} ★` : "—"} · {data.coala_sop_count} 条规范
           </p>
         </div>
       </div>

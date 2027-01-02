@@ -1889,3 +1889,27 @@ body {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Wave Q3 mobile pill touch target & merchant active state reinforcement */
+@media (max-width: 767px) {
+  .cc-card-pill-btn {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+}
+.merchant-sidebar nav button[aria-current="page"] {
+  background: var(--cc-ink) !important;
+  color: #fff !important;
+  font-weight: 600;
+}
+
+/* Wave Q4 mobile search flex */
+@media (max-width: 767px) {
+  .cc-compact-input {
+    width: auto;
+    min-width: 88px;
+    flex: 1 1 96px;
+    padding-inline: 10px;
+  }
+}

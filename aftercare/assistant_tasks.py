@@ -86,6 +86,7 @@ def reply_for(name, result):
         labels = {
             "OPEN": "等待受理",
             "IN_PROGRESS": "客服处理中",
+            "IN_REVIEW": "退货核查中",
             "RESOLVED": "处理已结束",
         }
         latest = d.get("latest_operator_message")

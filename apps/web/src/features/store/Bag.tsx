@@ -542,7 +542,7 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                     </label>
                   )}
                   <a href={"/products/" + l.product_id} className="shrink-0">
-                    <Art name={l.name} src={l.image_url} className="size-20 md:size-24" />
+                    <Art name={l.name} src={l.image_url} eager className="size-20 md:size-24" />
                   </a>
                   <div className="basket-description min-w-0 flex-1">
                     <h3 className="truncate text-sm font-medium md:text-base">

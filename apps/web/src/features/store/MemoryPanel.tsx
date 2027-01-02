@@ -165,20 +165,20 @@ export function MemoryPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className={compact ? "text-sm font-semibold text-ink" : "text-base font-semibold text-ink"}>
-            {isMerchant ? "门店 SOP 与长期记忆" : "AI 乐手画像与长期记忆"}
+            {isMerchant ? "门店规则与偏好档案" : "乐手画像与偏好档案"}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <span className="rounded bg-[#f4f1eb] px-2 py-0.5 text-[10px] font-medium text-ink">
-              防记忆投毒准入护栏已开启
+              安全写入校验已开启
             </span>
             <span className="rounded bg-canvas px-2 py-0.5 text-[10px] text-ink-muted">
-              A-MEM 卡片盒联想图谱（{data?.stats.zettelkasten_links ?? 0} 条关联）· 支持自然语言遗忘
+              关联记忆图谱（{data?.stats.zettelkasten_links ?? 0} 条关联）· 支持自然语言遗忘
             </span>
           </div>
           <p className="mt-0.5 text-xs text-ink-muted">
             {isMerchant
-              ? "CoALA 三层记忆 · 经营助手将自动遵循门店程序化 SOP 与历史运营偏好。"
-              : "CoALA 三层双时态记忆 · 乐器客服跨会话记住你的偏好与规则，你可随时查看或一键遗忘。"}
+              ? "经营助手会自动遵循门店规则与历史运营偏好。"
+              : "乐器导购会跨会话记住你的预算、音色与履约偏好，随时可查看或一键遗忘。"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -213,7 +213,7 @@ export function MemoryPanel({
             <strong className="tabular text-lg font-bold text-ink">{data.stats.semantic_count}</strong>
           </div>
           <div className="rounded-xl border border-[#ece9e2] bg-[#faf9f6] px-3.5 py-2.5">
-            <span className="block text-[11px] text-ink-muted">专属规则 (SOP)</span>
+            <span className="block text-[11px] text-ink-muted">专属规则</span>
             <strong className="tabular text-lg font-bold text-ink">{data.stats.procedural_count}</strong>
           </div>
           <div className="rounded-xl border border-[#ece9e2] bg-[#faf9f6] px-3.5 py-2.5">
@@ -231,7 +231,7 @@ export function MemoryPanel({
           onChange={(e) => setTier(e.target.value as "semantic" | "procedural")}
         >
           <option value="semantic">{isMerchant ? "门店特性" : "乐手偏好"}</option>
-          <option value="procedural">{isMerchant ? "门店 SOP" : "专属规则"}</option>
+          <option value="procedural">{isMerchant ? "门店规则" : "专属规则"}</option>
         </select>
         <input
           className={cx(inputClass, "flex-1")}
@@ -270,7 +270,7 @@ export function MemoryPanel({
             className={cx(inputClass, "h-9! flex-1 bg-surface")}
             value={recallQuery}
             onChange={(e) => setRecallQuery(e.target.value)}
-            placeholder="测试 pgvector 语义记忆召回：输入任意提问（如「深夜练琴推荐」）…"
+            placeholder="测试记忆匹配：输入任意提问（如「深夜练琴推荐」）…"
           />
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" type="submit">
@@ -288,7 +288,7 @@ export function MemoryPanel({
       {recalled && (
         <div className="space-y-2 rounded-xl border border-ink/20 bg-[#faf9f6] p-3.5">
           <div className="text-xs font-semibold text-ink">
-            召回结果（Top {recalled.length} · 向量相似度 + 时间衰减 + 置信度综合排序）
+            匹配结果（Top {recalled.length} · 相关性与近期偏好综合排序）
           </div>
           {recalled.map((m) => (
             <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 text-xs">

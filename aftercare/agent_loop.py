@@ -72,7 +72,7 @@ async def decide(ctx, st):
         )
     if ctx.selected:
         system += "\n本会话固定在顾客选中的商品。直接使用本轮 check_return_eligibility 的名称、规格、数量、资格及金额回答，并结合检索条款。顾客可以直接描述问题，不用重复订单号。不要在回复中展示内部 ID。"
-    model_schemas = model_context.schemas_for_model(ctx.schemas)
+    model_schemas = model_context.schemas_for_model(ctx.schemas, goal=st.get('goal', ''), has_selected=bool(ctx.selected))
     request_messages = [{"role": "system", "content": system}, *model_messages]
     if st.get("needs_grounding"):
         request_messages[0]["content"] += (
@@ -451,7 +451,7 @@ async def execute(ctx, st):
         else:
             if ctx.variant == "full" and name == "create_handoff":
                 args["case_ref"] = str(ctx.chat)
-            value = await ctx.read_tool(name, args)
+            value = await ctx.read_tool(name, args, camel_checked=True)
             count += 1
         if (
             ctx.variant == "full"
@@ -529,7 +529,9 @@ async def execute(ctx, st):
             {
                 "role": "tool",
                 "tool_call_id": call["id"],
-                "content": json.dumps(value, ensure_ascii=False),
+                "content": json.dumps(
+                    _compact_tool_for_model(name, value), ensure_ascii=False
+                ),
             }
         )
     return {
@@ -547,6 +549,59 @@ async def execute(ctx, st):
         "evidence": facts,
         "observed": observed,
     }
+
+
+def _compact_product_for_model(p: dict) -> dict:
+    if not isinstance(p, dict):
+        return p
+    variants = p.get("matching_variants") or p.get("variants") or []
+    compact_vars = [
+        {
+            "sku": v.get("sku"),
+            "label": v.get("label"),
+            "price_yuan": v.get("price_yuan")
+            or (f"¥{v['price_cents'] / 100:,.2f}" if isinstance(v.get("price_cents"), int) else None),
+            "stock": v.get("stock"),
+        }
+        for v in variants[:4]
+        if isinstance(v, dict)
+    ]
+    out = {
+        "id": p.get("id"),
+        "name": p.get("name"),
+        "brand": p.get("brand"),
+        "price_yuan": p.get("price_yuan")
+        or (f"¥{p['price_cents'] / 100:,.2f}" if isinstance(p.get("price_cents"), int) else None),
+        "available": p.get("available"),
+        "url": p.get("url"),
+        "variants": compact_vars,
+    }
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def _compact_tool_for_model(name: str, value: dict) -> dict:
+    """Trim repetitive catalog boilerplate from LLM tool messages while keeping full facts for UI/grounding."""
+    if not isinstance(value, dict) or not value.get("ok"):
+        return value
+    data = value.get("data")
+    if not isinstance(data, dict):
+        return value
+    if name in ("search_products", "browse_shopping_ideas", "compare_products"):
+        items = [_compact_product_for_model(it) for it in (data.get("items") or [])[:6]]
+        return {
+            "ok": True,
+            "data": {
+                "query": data.get("query"),
+                "items": items,
+                "browse_url": data.get("browse_url"),
+            },
+        }
+    if name == "get_product":
+        compact = _compact_product_for_model(data)
+        if data.get("specifications"):
+            compact["specifications"] = data["specifications"][:6]
+        return {"ok": True, "data": compact}
+    return value
 
 
 def route(ctx, st):

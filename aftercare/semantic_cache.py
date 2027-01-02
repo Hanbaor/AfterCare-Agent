@@ -70,25 +70,29 @@ class _BoundedTTLCache:
 
 SEARCH_CACHE = _BoundedTTLCache(max_entries=256)
 KG_CACHE = _BoundedTTLCache(max_entries=256)
+BROWSE_CACHE = _BoundedTTLCache(max_entries=160)
 
 
 def invalidate_all() -> dict[str, int]:
-    """Invalidate semantic search & HippoRAG 2 caches immediately after catalog/KG mutations."""
+    """Invalidate semantic search, browse & HippoRAG 2 caches immediately after catalog/KG mutations."""
     return {
         "search_cleared": SEARCH_CACHE.clear(),
         "kg_cleared": KG_CACHE.clear(),
+        "browse_cleared": BROWSE_CACHE.clear(),
     }
 
 
 def cache_stats() -> dict[str, Any]:
     s = SEARCH_CACHE.stats()
     k = KG_CACHE.stats()
-    total_hits = s["hits"] + k["hits"]
-    total_reqs = total_hits + s["misses"] + k["misses"]
+    b = BROWSE_CACHE.stats()
+    total_hits = s["hits"] + k["hits"] + b["hits"]
+    total_reqs = total_hits + s["misses"] + k["misses"] + b["misses"]
     return {
         "search": s,
         "kg": k,
+        "browse": b,
         "overall_hit_rate_pct": round(100.0 * total_hits / total_reqs, 1) if total_reqs > 0 else 0.0,
-        "total_saved_ms": s["saved_ms"] + k["saved_ms"],
-        "total_entries": s["entries"] + k["entries"],
+        "total_saved_ms": s["saved_ms"] + k["saved_ms"] + b["saved_ms"],
+        "total_entries": s["entries"] + k["entries"] + b["entries"],
     }

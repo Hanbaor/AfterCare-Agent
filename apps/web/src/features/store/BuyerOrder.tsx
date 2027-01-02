@@ -99,7 +99,7 @@ export function BuyerOrder({ api, contact, refId }: { api: Api; contact: Contact
         </p>}
         <ul className="order-detail-items">
           {section.items.map((line) => <li key={line.order_item_ref}>
-            <Art name={line.title} src={line.image_url} className="size-14" />
+            <Art name={line.title} src={line.image_url} eager className="size-14" />
             <div className="min-w-0">
               {line.product_id
                 ? <a className={textLink} href={"/products/" + line.product_id}>{line.title}</a>

@@ -137,7 +137,7 @@ export function AgentPanel({ progress, memoryCount = 0 }: { progress: Progress; 
           href="/account"
           className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-[#e6e3dc] bg-surface px-3 py-2 text-xs text-ink transition-colors hover:border-ink"
         >
-          <span className="font-medium">CoALA 长期记忆已加载</span>
+          <span className="font-medium">已加载你的乐手偏好</span>
           <span className="tabular rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-white">
             {memoryCount} 条 ›
           </span>
@@ -145,8 +145,8 @@ export function AgentPanel({ progress, memoryCount = 0 }: { progress: Progress; 
       )}
       {isShoppingMode ? (
         <ol className="mt-4 space-y-2.5 text-xs text-ink-2">
-          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">1</span>加载乐手 CoALA 偏好与规则</li>
-          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">2</span>pgvector 512d 语义与实时库存检索</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">1</span>加载你的乐手偏好与购琴记录</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">2</span>实时商品目录与库存检索</li>
           <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">3</span>核验多规格价格与门店自提能力</li>
           <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">4</span>生成交互推荐 / 配单并沉淀新记忆</li>
         </ol>

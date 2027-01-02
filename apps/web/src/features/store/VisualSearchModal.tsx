@@ -140,7 +140,7 @@ export function VisualSearchModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-              Qwen3-VL × pgvector · Multimodal RAG
+              以图识琴 · 同款与搭配推荐
             </p>
             <h2 className="mt-0.5 text-lg font-semibold text-ink">拍照识琴 · 以图搜同款</h2>
           </div>
@@ -171,7 +171,7 @@ export function VisualSearchModal({
               />
               <div className="flex-1 space-y-1.5">
                 <p className="text-xs font-medium text-ink">
-                  {busy ? "Qwen3-VL 正在解析琴体外观与型号特征…" : "已完成多模态图像解析"}
+                  {busy ? "正在识别琴体外观与型号特征…" : "已完成乐器外观识别"}
                 </p>
                 {result && (
                   <div className="flex flex-wrap gap-1.5">
@@ -216,7 +216,7 @@ export function VisualSearchModal({
             <div className="py-4 space-y-2.5">
               <p className="text-sm font-medium text-ink">上传任意乐器或音频设备照片（JPG / PNG / WebP）</p>
               <p className="text-xs text-ink-muted">
-                AI 视觉模型自动识别品类、工艺特征，并从 608 款现货与 HippoRAG 2 图谱中匹配同款与搭配。
+                上传实物或演出照片，自动识别乐器品类与外观特征，从全站现货中匹配同款与专业搭配。
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button size="sm" onClick={() => inputRef.current?.click()}>
@@ -274,7 +274,7 @@ export function VisualSearchModal({
 
         {result && result.companions.length > 0 && (
           <div className="space-y-2 border-t border-hairline-soft pt-3">
-            <p className="text-xs font-semibold text-ink">HippoRAG 2 图谱推荐搭配</p>
+            <p className="text-xs font-semibold text-ink">推荐组合搭配</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {result.companions.map((c) => (
                 <a

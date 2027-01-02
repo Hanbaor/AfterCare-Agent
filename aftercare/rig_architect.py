@@ -130,10 +130,19 @@ def build_grounded_rig(
         try:
             recalled = memory.recall_memories(owner, f"{bp['title']} {custom_note}", limit=4)
             for m in recalled:
-                txt = str(m.get("content") or "")
-                if txt:
-                    memory_hints.append(txt)
-                if m.get("slot_key") == "brand_affinity":
+                kind = str(m.get("kind") or "")
+                slot_key = str(m.get("slot_key") or "")
+                txt = str(m.get("content") or "").strip()
+                if not txt:
+                    continue
+                # Never expose raw procedural system prompts / agent instructions to storefront buyers
+                if kind == "procedural" or any(k in txt for k in ("推荐乐器时请", "语言简明专业", "系统提示", "优先调用")):
+                    continue
+                if slot_key in ("budget_range", "brand_affinity", "scene_preference", "instrument_interest"):
+                    clean_label = txt[:36] + ("…" if len(txt) > 36 else "")
+                    if clean_label not in memory_hints:
+                        memory_hints.append(clean_label)
+                if slot_key == "brand_affinity":
                     brand_boost_terms.append(txt)
         except (OSError, RuntimeError, ValueError, KeyError, psycopg.Error) as exc:
             logger.debug("rig memory recall skipped: %s", exc)
@@ -211,7 +220,7 @@ def build_grounded_rig(
         "memory_applied": memory_hints,
         "items": chosen_slots,
         "signal_chain_note": (
-            f"已基于 CC Shop 600+ 现货向量库完成 {len(chosen_slots)} 环节信号链配单，"
+            f"已基于 CC Shop 现货目录完成 {len(chosen_slots)} 环节信号链配单，"
             + (
                 f"整套合计 ¥{total_cents // 100:,}，低于预算 ¥{(budget_cents - total_cents) // 100:,}。"
                 if within_budget

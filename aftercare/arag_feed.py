@@ -146,7 +146,7 @@ def score_and_rank_arag_candidates(
         name = str(c.get("name") or "")
         brand = str(c.get("brand") or "")
         base = float(c.get("base_score") or 0.5)
-        reason = str(c.get("reason") or "契合你的 CoALA 乐手画像")
+        reason = str(c.get("reason") or "契合你的乐手偏好")
 
         score = base
         if c.get("source") == "hipporag2_kg":
@@ -225,7 +225,7 @@ def build_arag_feed(owner: str, *, limit: int = 8) -> dict[str, Any]:
                         "image_url": it.get("image_url") or "",
                         "source": "coala_semantic",
                         "base_score": float(it.get("semantic_score") or 0.55),
-                        "reason": "CoALA 画像语义精选",
+                        "reason": "为你精选",
                     }
                 )
                 sem_count += 1
@@ -236,7 +236,9 @@ def build_arag_feed(owner: str, *, limit: int = 8) -> dict[str, Any]:
     for anchor_pid in profile["anchor_ids"][:2]:
         try:
             kg = gear_kg.get_product_kg_recommendations(anchor_pid, companion_limit=3)
-            anchor_label = (profile["anchor_names"].get(anchor_pid) or kg.get("role_label") or "已关注乐器")[:14]
+            raw_anchor = str(profile["anchor_names"].get(anchor_pid) or kg.get("role_label") or "已关注乐器").strip()
+            anchor_tokens = raw_anchor.split()
+            anchor_label = " ".join(anchor_tokens[:2]) if len(anchor_tokens) >= 2 and len(" ".join(anchor_tokens[:2])) <= 14 else raw_anchor[:10].rstrip()
             for comp in kg.get("companions") or []:
                 candidates.append(
                     {
@@ -248,7 +250,7 @@ def build_arag_feed(owner: str, *, limit: int = 8) -> dict[str, Any]:
                         "image_url": comp.get("image_url") or "",
                         "source": "hipporag2_kg",
                         "base_score": 0.68,
-                        "reason": f"图谱{comp.get('relation_badge') or '搭配'} · 适配 {anchor_label}",
+                        "reason": f"黄金搭档 · 适配 {anchor_label}",
                     }
                 )
                 kg_count += 1

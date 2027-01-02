@@ -131,7 +131,7 @@ def compare_products(product_ids: list[int], *, owner: str = "") -> dict[str, An
     if preferred_brands:
         matched = [i for i in items if any(i["brand"].lower() in pb for pb in preferred_brands)]
         if matched:
-            verdict_parts.append(f"结合你的 CoALA 品牌偏好记忆，更贴合你的选择是 **{matched[0]['name']}**。")
+            verdict_parts.append(f"结合你的历史品牌偏好，更贴合你的选择是 **{matched[0]['name']}**。")
 
     return {
         "items": items,

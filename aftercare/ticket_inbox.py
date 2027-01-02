@@ -80,7 +80,9 @@ def page(
     base = " AND ".join(conditions)
     selected = base
     selected_params = list(params)
-    if status != "ALL":
+    if status == "IN_PROGRESS":
+        selected += " AND t.status IN ('IN_PROGRESS','IN_REVIEW')"
+    elif status != "ALL":
         selected += " AND t.status=%s"
         selected_params.append(status)
     if before:
@@ -130,7 +132,7 @@ def page(
     return {
         "items": visible,
         "counts": counts,
-        "total": counts[status],
+        "total": (counts.get("IN_PROGRESS", 0) + counts.get("IN_REVIEW", 0)) if status == "IN_PROGRESS" else counts[status],
         "next_cursor": next_cursor,
         "page_size": limit,
         "order": "created_desc",

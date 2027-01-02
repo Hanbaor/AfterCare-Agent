@@ -69,7 +69,7 @@ export function Overview({ api }: { api: Api }) {
         value={counts?.OPEN}
         sub={
           counts
-            ? `处理中 ${counts.IN_PROGRESS ?? 0} · 已结束 ${counts.RESOLVED ?? 0}`
+            ? `处理中 ${(counts.IN_PROGRESS ?? 0) + (counts.IN_REVIEW ?? 0)} · 已结束 ${counts.RESOLVED ?? 0}`
             : undefined
         }
         accent

@@ -106,7 +106,7 @@ def _build_summary(owner: str):
         )
         ticket_open = int(
             conn.execute(
-                "SELECT COUNT(*) AS cnt FROM ticket WHERE owner=%s AND shop='mall' AND status IN ('OPEN','IN_PROGRESS')",
+                "SELECT COUNT(*) AS cnt FROM ticket WHERE owner=%s AND shop='mall' AND status IN ('OPEN','IN_PROGRESS','IN_REVIEW')",
                 (owner,),
             ).fetchone()["cnt"]
         )

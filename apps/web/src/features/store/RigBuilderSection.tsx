@@ -153,7 +153,7 @@ export function RigBuilderSection({
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#f0ede6] pb-4">
             <div>
               <p className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
-                AI 信号链配单引擎 · pgvector + CoALA
+                智能整套配单
               </p>
               <h2 className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-xl">
                 按预算一键搭整套设备
@@ -229,7 +229,7 @@ export function RigBuilderSection({
               {result.memory_applied.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#faf8f4] px-3 py-2 text-xs text-ink-2">
                   <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                    CoALA 记忆已融合
+                    已结合你的乐手偏好
                   </span>
                   <span className="truncate">{result.memory_applied.slice(0, 2).join(" · ")}</span>
                 </div>

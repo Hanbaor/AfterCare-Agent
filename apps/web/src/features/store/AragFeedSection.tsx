@@ -49,7 +49,7 @@ export function AragFeedSection() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-              ARAG × CoALA · 个性化甄选
+              个性化甄选
             </p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
               为你匹配

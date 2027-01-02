@@ -1,6 +1,7 @@
 """Merchant onboarding and live, store-specific Agent authorization."""
 
 import json
+import re
 import os
 import subprocess
 import sys
@@ -743,8 +744,14 @@ def merchant_copilot_chat(data: CopilotChatRequest, user: MerchantUser):
         if t["status"] != "RESOLVED"
     ][:8]
     last_q = data.messages[-1].content
-    pol = policy.search_explained("mall", last_q, category="all", limit=4)
-    policies = [{"clause": p["clause"], "title": p["title"], "body": p["body"]} for p in pol.get("items", [])]
+    wants_policy = bool(
+        re.search(r"退货|退款|售后|政策|条款|规则|质保|保修|运费|损坏|划痕|验收|纠纷|维权|换货|七天|7天", last_q)
+    )
+    if wants_policy:
+        pol = policy.search_explained("mall", last_q, category="all", limit=4)
+        policies = [{"clause": p["clause"], "title": p["title"], "body": p["body"]} for p in pol.get("items", [])]
+    else:
+        policies = []
     context = {
         "owner": user["owner"],
         "store_name": store["name"],

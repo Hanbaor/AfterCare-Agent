@@ -111,6 +111,7 @@ class State(TypedDict, total=False):
     grounding_repairs: int
     needs_grounding: bool
     product_question: dict
+    owner: str
 
 
 async def completion(messages, tools):
@@ -142,7 +143,16 @@ class RunContext:
     async def completion(self, messages, tools):
         return await self.completion_fn(messages, tools)
 
-    async def read_tool(self, name, args):
+    async def read_tool(self, name, args, *, camel_checked=False):
+        if not camel_checked:
+            from . import camel_security
+
+            camel_security.check_tool_capability(
+                name,
+                args if isinstance(args, dict) else {},
+                owner=str(getattr(self.scope, "owner", "") or ""),
+                record=True,
+            )
         started = time.monotonic()
         r = await self.sdk.call_tool(name, args)
         result = r.structured_content or {"ok": False}
@@ -249,29 +259,43 @@ def build_graph(ctx: RunContext) -> StateGraph:
     return graph
 
 
-def published(state, selected=None):
+def published(state, selected=None, owner=""):
     """Project final graph state to an authoritative customer-facing reply with Critic verification."""
     from .critic import verify_and_reflect
 
+    observed = state.get("observed", {})
+    model_reply = str(state.get("reply") or "").strip()
     if state.get("item_handled"):
-        raw = state["reply"]
+        raw = model_reply
     else:
-        catalog_result = state.get("observed", {}).get("search_products")
-        if catalog_result:
+        catalog_result = observed.get("search_products")
+        is_rich_consult = bool(
+            model_reply
+            and len(model_reply) >= 45
+            and (
+                len(observed) > 1
+                or any(
+                    k in str(state.get("goal") or "")
+                    for k in ("配什么", "搭配", "线材", "48V", "幻象电源", "退货", "政策", "宿舍", "录人声", "对比", "怎么选")
+                )
+            )
+        )
+        if catalog_result and not is_rich_consult:
             raw = product_reply(catalog_result, state.get("shopping", {}))
         else:
             raw = grounded_reply(
-                state.get("reply", ""),
-                state.get("observed", {}),
+                model_reply,
+                observed,
                 state.get("goal", "") if selected else "",
             )
+    eff_owner = str(state.get("owner") or owner or "")
     verdict = verify_and_reflect(
         raw,
         user_query=state.get("goal", ""),
-        evidence=state.get("observed", {}),
+        evidence=observed,
         surface="buyer_chat",
-        owner=str(state.get("owner") or ""),
-        record=bool(state.get("owner")),
+        owner=eff_owner,
+        record=bool(eff_owner),
     )
     return verdict.final_reply
 
@@ -338,7 +362,7 @@ async def run(job, variant="full"):
 
     verdict = check_and_record(job.get("input") or "", surface="buyer_chat", owner=s.owner)
     if verdict.blocked:
-        return published({"reply": verdict.reply, "status": "DONE"}, job.get("order_item_ref"))
+        return published({"reply": verdict.reply, "status": "DONE", "owner": s.owner, "goal": job.get("input") or ""}, job.get("order_item_ref"), owner=s.owner)
     job, product_hint = _extract_product_hint(job, variant)
     async with (
         client(s.owner, s.shop, agent=True) as sdk,
@@ -381,8 +405,8 @@ async def run(job, variant="full"):
                 out = await asyncio.wait_for(
                     compiled.ainvoke(None, config), timeout=180
                 )
-                return published(out, ctx.selected)
-            return published(snap.values, ctx.selected)
+                return published(out, ctx.selected, owner=s.owner)
+            return published(snap.values, ctx.selected, owner=s.owner)
         last_proposal = (
             snap.values.get("evidence", {})
             .get("prepare_return_application", {})
@@ -392,6 +416,7 @@ async def run(job, variant="full"):
         pending_ref = last_proposal.get("action_ref")
         initial = {
             "job_id": str(job["id"]),
+            "owner": s.owner,
             "topic": snap.values.get("topic", "after_sales"),
             "service_choices": snap.values.get("service_choices", []),
             "service_selected": snap.values.get("service_selected"),
@@ -421,7 +446,7 @@ async def run(job, variant="full"):
             "evidence": snap.values.get("evidence", {}),
         }
         out = await asyncio.wait_for(compiled.ainvoke(initial, config), timeout=180)
-        result = published(out, ctx.selected)
+        result = published(out, ctx.selected, owner=s.owner)
         try:
             from .memory import ingest_conversation_turn
 

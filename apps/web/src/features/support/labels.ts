@@ -13,11 +13,13 @@ export const serviceLabels: Record<string, string> = {
 export const ticketStates: Record<string, string> = {
   OPEN: "等待受理",
   IN_PROGRESS: "客服处理中",
+  IN_REVIEW: "退货核查中",
   RESOLVED: "处理已结束",
 };
 export const ticketTones: Record<string, Tone> = {
   OPEN: "warning",
   IN_PROGRESS: "warning",
+  IN_REVIEW: "warning",
   RESOLVED: "success",
 };
 export const serviceIcons: Record<string, string> = {

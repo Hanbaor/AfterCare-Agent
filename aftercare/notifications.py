@@ -74,8 +74,8 @@ def _sync_live_proactive_alerts(owner: str) -> None:
                 push_notification(
                     owner,
                     category="a2a_update",
-                    title=f"A2A 售后协商有新进展 · {title_txt[:24]}",
-                    body="商家侧 Agent 已给出可执行方案，可在售后协商面板核验 AP2 凭证并确认。",
+                    title=f"售后协商有新进展 · {title_txt[:24]}",
+                    body="商家已给出可执行售后方案，可在售后协商面板核对并确认。",
                     link_url="/returns",
                     dedupe_key=f"a2a:{row['id']}:{row['status']}",
                 )
@@ -91,7 +91,7 @@ def _sync_live_proactive_alerts(owner: str) -> None:
                 push_notification(
                     owner,
                     category="memory_insight",
-                    title=f"CoALA 长期记忆已记住你的 {mem_cnt} 项乐手偏好",
+                    title=f"乐手偏好档案已记住你的 {mem_cnt} 项偏好",
                     body="选琴与配单时 AI 导购将自动匹配你的预算、风格与履约偏好，随时可在个人中心查看或遗忘。",
                     link_url="/account",
                     dedupe_key=f"mem_welcome:{owner}",

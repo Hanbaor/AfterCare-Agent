@@ -354,11 +354,11 @@ export function App() {
     <MerchantCenter me={me} api={api} login={openLogin} logout={logout} />
   ) : !me && protectedPage ? (
     <main className="login page-container flex flex-col items-center justify-center py-12 pb-24">
-      <div className={cx(cardClass, "w-full max-w-md")}>
+      <div className={cx(cardClass, "w-full max-w-md p-6")}>
         <div className="mb-5 border-b border-hairline-soft pb-4">
           <p className="text-xs text-ink-muted">CC Shop 账号登录</p>
           <h1 className="mt-1 text-xl font-bold text-ink">{gateTitle}</h1>
-          <p className="mt-1 text-sm text-ink-muted">请使用购买时的账号登录以继续操作。</p>
+          <p className="mt-1 text-sm text-ink-muted">{path === "/console" ? "请使用平台运营账号登录控制台。" : path === "/merchant" ? "请使用认证商家账号登录商家中心。" : "请使用购买时的账号登录以继续操作。"}</p>
         </div>
         {loginForm}
       </div>
@@ -505,7 +505,7 @@ export function App() {
         !support &&
         path !== "/merchant" && me?.role !== "merchant" && me?.role !== "operator" && <BottomNav path={path} count={bagCount} onContact={() => contact()} />}
       {!loading && !legacy && !confirmId && path !== "/merchant" && me?.role !== "merchant" && path !== "/console" && me?.role !== "operator" && <SiteFooter />}
-      {!loading && me?.role !== "merchant" && me?.role !== "operator" && (path === "/" || path === "/categories" || path.startsWith("/products/") || path.startsWith("/shops/")) && <CompareTray />}
+      {!loading && me?.role !== "merchant" && me?.role !== "operator" && (path === "/" || path === "/categories" || path.startsWith("/products/") || path.startsWith("/shops/")) && <CompareTray path={path} />}
       <Toaster />
     </>
   );

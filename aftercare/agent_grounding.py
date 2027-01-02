@@ -101,6 +101,8 @@ def grounded_reply(text, evidence, item_question=""):
         return "CC Shop 合作乐器行线下自提门店：\n" + "\n".join(lines)
 
     if data("search_products"):
+        if text and len(text.strip()) >= 45 and not re.search(r"https?://(?!aftercare\.ccatelier\.top|uri\.amap\.com)", text):
+            return text
         return product_reply(evidence["search_products"], {})
     if data("browse_shopping_ideas"):
         return product_reply(evidence["browse_shopping_ideas"], {})

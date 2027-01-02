@@ -146,7 +146,7 @@ export function TicketList({
             onClick={() => onFilter(v)}
           >
             {label}
-            {counts[v] !== undefined && <Count>{counts[v]}</Count>}
+            {counts[v] !== undefined && <Count>{v === "IN_PROGRESS" ? (counts.IN_PROGRESS ?? 0) + (counts.IN_REVIEW ?? 0) : counts[v]}</Count>}
           </button>
         ))}
       </div>

@@ -74,6 +74,10 @@ import bassoonMapleConcert from "../media/instruments/bassoon_maple_concert.webp
 import tubaConcertBrass from "../media/instruments/tuba_concert_brass.webp";
 import guqinTraditionalLacquer from "../media/instruments/guqin_traditional_lacquer.webp";
 import studioDeskWorkstation from "../media/instruments/studio_desk_workstation.webp";
+import micStandBoom from "../media/instruments/mic_stand_boom.webp";
+import monitorIsolationStand from "../media/instruments/monitor_isolation_stand.webp";
+import vocalEyeballFilter from "../media/instruments/vocal_eyeball_filter.webp";
+import xlrMicCable from "../media/instruments/xlr_mic_cable.webp";
 import { cx } from "./cx";
 
 export {
@@ -162,6 +166,10 @@ export const captions = [
 ];
 
 const FALLBACK_RULES: [RegExp, string][] = [
+  [/IsoAcoustics|ISO-155|隔离减震架|悬浮避震架/i, monitorIsolationStand],
+  [/话筒支架|话筒架|麦架|210\/9/i, micStandBoom],
+  [/Kaotica|Eyeball/i, vocalEyeballFilter],
+  [/\bXLR\b|卡农|话筒线|Canare L-4E6S|Mogami Gold Studio/i, xlrMicCable],
   [/双簧管|Oboe|Lorée|Marigaux|YOB-/i, oboeGrenadillaWood],
   [/大管|巴松|Bassoon|Renard|Schreiber S16/i, bassoonMapleConcert],
   [/大号|上低音号|Tuba|Miraphone|YBB-|EBB534|YEP-/i, tubaConcertBrass],
@@ -193,7 +201,7 @@ const FALLBACK_RULES: [RegExp, string][] = [
   [/曼陀林|Mandolin|MD515|MD305|F-5G|PM-180/i, mandolinSunburst],
   [/班卓|Banjo|Deering|Gold Tone/i, banjo5string],
   [/竖琴|Harp|Salvi|Lyon & Healy|Ravenna/i, harpConcertLever],
-  [/PA|主扩|K12\.2|DXR12|EON712|ZLX-12/i, paActiveSpeaker],
+  [/\bPA\b|主扩|有源舞台|K12\.2|DXR12|EON712|ZLX-12/, paActiveSpeaker],
   [/无线.*话筒|无线领夹|SLXD|EW-DX|BLX288|Wireless PRO/i, wirelessMicSystem],
   [/12弦|F-512|562ce|D-12E/i, acoustic12string],
   [/小号|Trumpet|YTR-|180S37|号嘴/i, trumpetBrassGold],

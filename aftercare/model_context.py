@@ -142,7 +142,51 @@ def clean_schema(node):
     return result
 
 
-def schemas_for_model(schemas):
+def schemas_for_model(schemas, *, goal="", has_selected=False):
+    q = (goal or "").strip()
+    pruned = schemas
+    if q:
+        wants_geo = bool(
+            __import__("re").search(
+                r"自提|门店|路线|导航|高德|地址|多远|距离|天气|湿度|时效|几天到|快递|顺丰|发货", q
+            )
+        )
+        wants_cart = bool(__import__("re").search(r"购物车|加购|加入购物|买几件|数量", q))
+        wants_ticket = bool(
+            __import__("re").search(
+                r"工单|转人工|人工客服|投诉|发票|维修|换货|补充说明|服务记录", q
+            )
+        )
+        wants_order_write = has_selected or bool(
+            __import__("re").search(
+                r"订单|退货|退款|售后|申请|撤回|取消|查一下我买|物流|已购|买过", q
+            )
+        )
+        geo_tools = {"list_pickup_stores", "plan_pickup_route", "check_delivery_eta_and_weather"}
+        cart_tools = {"get_cart", "prepare_cart_addition", "apply_cart_command"}
+        ticket_tools = {"create_service_request", "search_service_requests", "get_service_request", "append_service_message"}
+        return_write_tools = {
+            "prepare_return_application",
+            "commit_return_application",
+            "cancel_return_draft",
+            "get_action",
+            "list_after_sales",
+            "search_after_sales_records",
+            "get_after_sales_application",
+            "check_return_eligibility",
+        }
+        drop = set()
+        if not wants_geo:
+            drop |= geo_tools
+        if not wants_cart:
+            drop |= cart_tools
+        if not wants_ticket:
+            drop |= ticket_tools
+        if not wants_order_write:
+            drop |= return_write_tools
+        candidate = [e for e in schemas if e.get("function", {}).get("name") not in drop]
+        if len(candidate) >= 4:
+            pruned = candidate
     return [
         {
             **entry,
@@ -151,5 +195,5 @@ def schemas_for_model(schemas):
                 "parameters": clean_schema(entry["function"]["parameters"]),
             },
         }
-        for entry in schemas
+        for entry in pruned
     ]

@@ -127,10 +127,22 @@ def shopping_request(text, previous=None):
             "declined": True,
         }
 
+    # Never hijack multi-intent (shopping + policy/shipping/orders/trials), multi-gear pairing,
+    # or consultative acoustic/signal-chain questions with the single-keyword deterministic shortcut.
     if re.search(
-        r"退货|退款|换货|维修|工单|售后|政策|条款|规则|质保|保修|客服|商家|店铺|入驻|授权|权限|运费|包邮|发货|配送|自提|导航|路线|高德|地址|门店|营业时间|距离|天气|湿度|发票|投诉|转人工|订单|物流|购物车|购买记录|购买历史|已购|买过",
+        r"退货|退款|换货|维修|工单|售后|政策|条款|规则|质保|保修|运费|包邮|发货|配送|自提|导航|路线|高德|地址|门店|营业时间|距离|天气|湿度|发票|投诉|转人工|订单|物流|购物车|购买记录|购买历史|已购|买过|试音|预约",
         text,
-    ) and not re.search(r"想买|推荐|选购", text):
+    ):
+        return None
+    if re.search(r"客服|商家|店铺|入驻|授权|权限", text) and not re.search(r"想买|推荐|选购", text):
+        return None
+    if len(set(positive)) >= 2:
+        return None
+    if re.search(
+        r"配什么|还需要配|搭配|兼容|信号链|线材|48V|幻象电源|宿舍|卧室|录音棚|录人声|静音|对比|怎么选|区别|优缺点|舞台演出|乐队演出",
+        text,
+        re.IGNORECASE,
+    ):
         return None
     broad = bool(
         re.search(

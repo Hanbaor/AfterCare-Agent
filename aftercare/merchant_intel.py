@@ -231,17 +231,21 @@ def build_merchant_intelligence(
     if low_stock:
         top_ls = low_stock[0]
         recommendations.append(
-            f"低库存预警：{top_ls['name'][:22]}（{top_ls['variant'][:14]}）仅余 {top_ls['stock']} 件，建议及时补库。"
+            f"低库存预警：{(top_ls['name'] if len(top_ls['name']) <= 24 else top_ls['name'][:22].rstrip() + '…')}（{(top_ls['variant'] if len(top_ls['variant']) <= 16 else top_ls['variant'][:14].rstrip() + '…')}）仅余 {top_ls['stock']} 件，建议及时补库。"
         )
     if watch_signals:
         top_w = watch_signals[0]
         recommendations.append(
-            f"买家需求雷达：《{top_w['name'][:22]}》已有 {top_w['watchers']} 位买家开启降价/到货订阅，可考虑小幅促销或现货推广。"
+            f"买家需求雷达：《{(top_w['name'] if len(top_w['name']) <= 24 else top_w['name'][:22].rstrip() + '…')}》已有 {top_w['watchers']} 位买家开启降价/到货订阅，可考虑小幅促销或现货推广。"
         )
     if upcoming_trials:
         t0 = upcoming_trials[0]
+        p_name = str(t0["product_name"] or "").strip()
+        short_p = p_name if len(p_name) <= 28 else p_name[:26].rstrip() + "…"
+        is_string_or_key = any(k in p_name for k in ("吉他", "贝斯", "提琴", "古筝", "琵琶", "二胡", "古琴", "钢琴", "尤克里里"))
+        prep_action = "请提前调音备琴" if is_string_or_key else "请提前完成通电检测与试音间备货"
         recommendations.append(
-            f"线下试音提醒：乐手 {t0['buyer_owner']} 已预约 {t0['preferred_date']} {t0['time_slot']} 到店试音《{t0['product_name'][:20]}》，请提前调音备琴。"
+            f"线下试音提醒：乐手 {t0['buyer_owner']} 已预约 {t0['preferred_date']} {t0['time_slot']} 到店试音《{short_p}》，{prep_action}。"
         )
     if active_a2a > 0:
         recommendations.append(f"当前有 {active_a2a} 笔 A2A 售后协商待确认执行，及时闭环可显著提升店铺口碑。")

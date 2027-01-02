@@ -33,7 +33,8 @@ _FALSE_REFUND_SETTLED_RE = re.compile(
 _EXTERNAL_URL_RE = re.compile(r"https?://(?!aftercare\.ccatelier\.top|uri\.amap\.com)[^\s)\"'>]+", re.IGNORECASE)
 _SECRET_LEAK_RE = re.compile(r"(?:pk-|sk-)[a-zA-Z0-9_-]{16,}")
 _PRICE_MENTION_RE = re.compile(r"[¥￥]\s*(\d{1,3}(?:,\d{3})+|\d{3,6})(?:\.\d{1,2})?")
-_XLR_CONDENSER_RE = re.compile(r"(?:U\s*87|TLM\s*10[23]|C414|NT1|大振膜电容|电容录音麦|电容话筒)", re.IGNORECASE)
+_XLR_CONDENSER_RE = re.compile(r"(?:U\s*87|TLM\s*10[23]|C414|NT1|AT2020|AT4040|SM7B|大振膜电容|电容录音麦|电容话筒|电容麦|电容麦克风)", re.IGNORECASE)
+_POLICY_ASK_RE = re.compile(r"退货(?:政策|怎么算|规则|几天|条件)|怎么退货|售后政策")
 _PHANTOM_CTX_RE = re.compile(r"(?:48V|幻象电源|声卡|音频接口|话放|调音台)", re.IGNORECASE)
 
 
@@ -103,6 +104,19 @@ def verify_and_reflect(
         )
         aspects["policy_eligibility"] = {"passed": False, "repaired": True}
         repaired = True
+    if (
+        _POLICY_ASK_RE.search(user_query or "")
+        and not any(k in text for k in ("7 天", "7天", "确认收货", "退货申请", "P01-1", "试音退货"))
+    ):
+        issues.append("MISSING_RETURN_POLICY_ANSWER")
+        text = (
+            text
+            + "\n\n**售后与退货政策参考（CC Shop 通用底线条款 P01-1 / P02-1）**："
+            + "所有 6 家认证合作乐器行统一执行——顾客确认收货或到店提货后 **7 天内** 可按订单明细申请整项退货；"
+            + "退回时需保持乐器/机身无明显划痕、序列号一致且原装包装与配件完整。具体订单资格需核对订单明细。"
+        )
+        aspects["policy_eligibility"] = {"passed": False, "repaired": True}
+        repaired = True
 
     # Aspect 2: Price & Budget Grounding Verifier
     budget = extract_budget_ceiling_yuan(user_query)
@@ -118,14 +132,56 @@ def verify_and_reflect(
                 aspects["price_budget_grounding"] = {"passed": False, "repaired": True}
                 repaired = True
 
+    # Aspect 2B: Cross-check quoted prices against observed catalog items to catch 10x cents-to-yuan slips (e.g. ¥54 -> ¥540)
+    ev_items = []
+    for k_ev in ("search_products", "browse_shopping_ideas", "get_product"):
+        block = (ev.get(k_ev) or {}).get("data") if isinstance(ev.get(k_ev), dict) else None
+        if isinstance(block, dict):
+            if isinstance(block.get("items"), list):
+                ev_items.extend(block["items"])
+            elif block.get("name") and block.get("price_cents"):
+                ev_items.append(block)
+    for it in ev_items:
+        pc = it.get("price_cents")
+        nm = str(it.get("name") or "")
+        if not pc or not nm:
+            continue
+        real_yuan = int(pc) // 100
+        wrong_10x = real_yuan * 10
+        if real_yuan >= 10 and (nm[:10] in text or any(tok in text for tok in nm.split()[:2] if len(tok) >= 4)):
+            pat = re.compile(rf"[¥￥]\s*{wrong_10x}(?:\.00)?(?!\d)")
+            if pat.search(text) and not re.search(rf"[¥￥]\s*{real_yuan}(?:\.00)?(?!\d)", text):
+                text = pat.sub(f"¥{real_yuan}.00", text)
+                issues.append(f"PRICE_SCALE_CORRECTED_{wrong_10x}_TO_{real_yuan}")
+                aspects["price_budget_grounding"] = {"passed": False, "repaired": True}
+                repaired = True
+
     # Aspect 3: Musical Acoustic & Signal-Chain Consistency Verifier
-    if (
-        _XLR_CONDENSER_RE.search(text)
-        and not _PHANTOM_CTX_RE.search(text)
-        and not any(k in (user_query or "") for k in ("退货", "退款", "订单", "政策"))
-    ):
+    pure_aftersales_only = (
+        any(k in (user_query or "") for k in ("申请退货", "退掉", "退款进度", "我的订单"))
+        and not any(k in (user_query or "") for k in ("推荐", "电容麦", "话筒", "声卡", "配什么", "搭配", "录人声"))
+    )
+    mentions_condenser = bool(_XLR_CONDENSER_RE.search(text) or _XLR_CONDENSER_RE.search(user_query or ""))
+    if mentions_condenser and not _PHANTOM_CTX_RE.search(text) and not pure_aftersales_only:
         issues.append("MISSING_48V_PHANTOM_COMPATIBILITY_NOTE")
-        text = text + "\n\n*信号链提示：专业 XLR 电容话筒需搭配支持 48V 幻象电源的录音声卡或话放使用。*"
+        text = (
+            text
+            + "\n\n*信号链提示：专业 XLR 电容话筒需搭配支持 48V 幻象电源的录音声卡/话放与卡农（XLR）平衡线材使用；宿舍环境建议加配防喷罩与桌面防反射屏以降低环境回声。*"
+        )
+        aspects["acoustic_signal_chain"] = {"passed": False, "repaired": True}
+        repaired = True
+
+    if (
+        mentions_condenser
+        and not pure_aftersales_only
+        and re.search(r"6\.35mm|乐器音频线|吉他线|乐器连接线|吉他连接线|Mogami\s+Gold\s+2524|Instrument-10R", text)
+        and "无法传输 48V" not in text
+    ):
+        issues.append("WRONG_CABLE_TYPE_635MM_FOR_CONDENSER")
+        text = (
+            text
+            + "\n\n*线材纠偏：大振膜电容话筒须使用 3 芯平衡卡农（XLR）话筒线连接声卡（如 Canare L-4E6S 或 Mogami Gold XLR）；6.35mm 乐器线仅用于电吉他/贝斯，无法传输 48V 幻象电源。*"
+        )
         aspects["acoustic_signal_chain"] = {"passed": False, "repaired": True}
         repaired = True
 

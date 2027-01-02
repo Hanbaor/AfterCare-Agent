@@ -28,6 +28,7 @@ export function Observability({ api }: { api: Api }) {
   const [ucpInfo, setUcpInfo] = useState<Row | null>(null);
   const [kgStats, setKgStats] = useState<Row | null>(null);
   const [cacheStats, setCacheStats] = useState<Row | null>(null);
+  const [camelStats, setCamelStats] = useState<Row | null>(null);
   const [evalRes, setEvalRes] = useState<Row | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
 
@@ -78,6 +79,7 @@ export function Observability({ api }: { api: Api }) {
       fetch("/.well-known/ucp").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setUcpInfo(d); }).catch(() => {});
       fetch("/api/kg/stats").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setKgStats(d); }).catch(() => {});
       api("ops/cache-stats").then((d) => { if (d) setCacheStats(d); }).catch(() => {});
+      api("ops/camel-audit").then((d) => { if (d) setCamelStats(d); }).catch(() => {});
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -334,9 +336,9 @@ export function Observability({ api }: { api: Api }) {
       <section className={cx(cardClass, "p-5")}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-ink">2026 Agent 能力六维自测基准</h2>
+            <h2 className="text-base font-semibold text-ink">2026 Agent 能力十二维自测基准</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
-              零外部模型成本实时核验：pgvector 语义检索 Precision@3、CoALA 记忆引擎、0ms 安全护栏、AP2 密码学防篡改、数据完备度与 Plan-Verify-Reflect Critic。
+              零外部模型成本十二维核验：pgvector 检索、A-MEM 卡片盒联想图谱、CaMeL 信息流能力门禁、MAV 四维并行校验、HippoRAG 2、PASTE + Tier-0、ACE 自进化、语义缓存与 2026 开放协议栈。
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -465,7 +467,7 @@ export function Observability({ api }: { api: Api }) {
           </div>
           {kgStats && (
             <span className="tabular rounded-full border border-hairline bg-canvas px-3 py-1 text-xs font-medium text-ink">
-              KG {String(kgStats.edges || 0)} 边 · UCP {String(ucpInfo?.merchant?.active_catalog_count || 0)} 商品{cacheStats ? ` · 语义缓存命中率 ${String(cacheStats.overall_hit_rate_pct ?? 0)}%（省 ${String(cacheStats.total_saved_ms ?? 0)}ms）` : ""}
+              KG {String(kgStats.edges || 0)} 边 · UCP {String(ucpInfo?.merchant?.active_catalog_count || 0)} 商品{camelStats ? ` · CaMeL 门禁 ${String(camelStats.total ?? 0)} 次（拦截 ${String(camelStats.blocked ?? 0)}）` : ""}{cacheStats ? ` · 缓存命中 ${String(cacheStats.overall_hit_rate_pct ?? 0)}%（总省 ${String(cacheStats.total_saved_ms ?? 0)}ms｜目录省 ${String(cacheStats.browse?.saved_ms ?? 0)}ms）` : ""}
             </span>
           )}
         </div>

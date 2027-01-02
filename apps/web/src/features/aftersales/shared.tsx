@@ -96,7 +96,7 @@ export function MemberFrame({
 export function ItemSummary({ p }: { p: Row }) {
   return (
     <div className="care-product flex items-start gap-4">
-      <Art name={p.title || p.name || "商品"} className="size-16 md:size-20" />
+      <Art name={p.title || p.name || "商品"} src={p.image_url} eager className="size-16 md:size-20" />
       <div className="min-w-0 flex-1">
         <strong className="block font-medium">{p.title || p.name || "订单商品"}</strong>
         {p.sku && (

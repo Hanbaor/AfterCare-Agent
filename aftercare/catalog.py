@@ -35,8 +35,17 @@ def fetch(path, **params):
         ) from exc
 
 
+from .semantic_cache import _BoundedTTLCache
+
+_DETAIL_CACHE = _BoundedTTLCache(max_entries=256)
+
+
 def detail(s, product_id):
     supported(s)
+    cache_key = f"{s.shop}:{product_id}"
+    cached = _DETAIL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
     data = fetch(f"/product/detail/{product_id}")
     product = data.get("product") or {}
     if not published(product):
@@ -54,6 +63,7 @@ def detail(s, product_id):
                 "sku": row["skuCode"],
                 "label": variant_label(row.get("spData"), row["skuCode"]),
                 "price_cents": int(Decimal(row["price"]) * 100),
+                "price_yuan": f"¥{int(Decimal(row['price']) * 100) / 100:,.2f}",
                 "stock": max(0, (row.get("stock") or 0) - (row.get("lockStock") or 0)),
                 "attributes": [
                     a
@@ -68,7 +78,8 @@ def detail(s, product_id):
         )
     available = [v for v in variants if v["stock"] > 0]
     reference = PRODUCTS.get(product_id)
-    return {
+    min_c = min((v["price_cents"] for v in available), default=None)
+    result = {
         **card(product),
         "brand": product.get("brandName") or None,
         "specifications": reference["specifications"] if reference else product_specs(data),
@@ -76,23 +87,61 @@ def detail(s, product_id):
         "url": f"/products/{product_id}",
         "variants": variants,
         "available": bool(available),
-        "price_cents": min((v["price_cents"] for v in available), default=None),
+        "price_cents": min_c,
+        "price_yuan": (f"¥{min_c / 100:,.2f}" if min_c is not None else None),
         "specification_note": "仅列出商城已维护的规格；未提供的品牌、性能及适用场景不可推断。",
     }
+    _DETAIL_CACHE.put(cache_key, result, ttl_seconds=30.0, compute_ms=95.0)
+    return result
+
+
+_SEARCH_SYNONYMS = {
+    "电容麦": "电容",
+    "电容麦克风": "电容",
+    "人声电容麦": "电容",
+    "录音话筒": "电容",
+    "录人声": "电容",
+    "麦架": "话筒支架",
+    "卡农": "XLR",
+    "卡农线": "XLR",
+    "话筒线": "XLR",
+    "麦克风线": "XLR",
+    "音频线": "XLR",
+    "录音线": "XLR",
+    "平衡线": "XLR",
+    "XLR线": "XLR",
+}
 
 
 def search(s, keyword, max_price_cents=None, limit=4):
     supported(s)
+    eff_kw = _SEARCH_SYNONYMS.get((keyword or "").strip(), (keyword or "").strip())
     raw = fetch(
         "/product/search",
         brandId=BRAND,
-        keyword=keyword,
+        keyword=eff_kw,
         pageNum=1,
         pageSize=24,
         sort=3,
     )
     candidates = [p for p in raw["list"] if published(p)]
     seen_ids = {int(p["id"]) for p in candidates}
+    if (keyword or "").strip() in {"线材", "录音线材", "话筒线材"}:
+        try:
+            xlr_raw = fetch(
+                "/product/search",
+                brandId=BRAND,
+                keyword="XLR",
+                pageNum=1,
+                pageSize=8,
+                sort=3,
+            )
+            xlr_hits = [p for p in xlr_raw["list"] if published(p)]
+            xlr_ids = {int(p["id"]) for p in xlr_hits}
+            candidates = xlr_hits + [p for p in candidates if int(p["id"]) not in xlr_ids]
+            seen_ids = {int(p["id"]) for p in candidates}
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+            pass
     if len(candidates) < limit:
         try:
             from .semantic_catalog import hybrid_product_search
@@ -105,6 +154,28 @@ def search(s, keyword, max_price_cents=None, limit=4):
                     seen_ids.add(pid)
         except (OSError, ValueError, RuntimeError, KeyError, TypeError):
             pass
+    primary_inst_re = __import__("re").compile(
+        r"电吉他|民谣吉他|古典吉他|吉他|电贝斯|贝斯|钢琴|电钢琴|数码钢琴|舞台电钢|合成器|小提琴|大提琴|古筝|电子鼓|爵士鼓|萨克斯|电容麦|动圈麦|话筒|麦克风|声卡|音频接口"
+    )
+    accessory_kw_re = __import__("re").compile(
+        r"琴弦|变调夹|背带|拨片|琴包|琴箱|调音器|节拍器|松香|鼓棒|支架|防喷|防反射|线材|连接线|护理|防尘罩|踏板"
+    )
+    if primary_inst_re.search(keyword) and not accessory_kw_re.search(keyword):
+        primary_cands = [p for p in candidates if not accessory_kw_re.search(str(p.get("name") or ""))]
+        accessory_cands = [p for p in candidates if accessory_kw_re.search(str(p.get("name") or ""))]
+        if len(primary_cands) < limit:
+            try:
+                from .semantic_catalog import hybrid_product_search
+
+                sem = hybrid_product_search(keyword, limit=8, max_price_cents=max_price_cents)
+                for hit in sem.get("items") or []:
+                    pid = int(hit["id"])
+                    if pid not in seen_ids and not accessory_kw_re.search(str(hit.get("name") or "")):
+                        primary_cands.append({"id": pid, "name": hit.get("name", "")})
+                        seen_ids.add(pid)
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+                pass
+        candidates = primary_cands + accessory_cands
     items = []
     for p in candidates[:12]:
         # Search price is only a candidate hint; displayed amount and stock come from SKU detail.
@@ -119,6 +190,7 @@ def search(s, keyword, max_price_cents=None, limit=4):
             continue
         item["matching_variants"] = eligible
         item["price_cents"] = min(v["price_cents"] for v in eligible)
+        item["price_yuan"] = f"¥{item['price_cents'] / 100:,.2f}"
         items.append(item)
         if len(items) >= limit:
             break

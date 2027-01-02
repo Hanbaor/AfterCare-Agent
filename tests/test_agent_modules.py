@@ -99,3 +99,156 @@ def test_route_handles_grounding_tools_end_and_budget():
             ctx,
             {"needs_grounding": False, "calls": [{"id": "1"}], "decisions": 8},
         )
+
+
+
+def test_wave_q1_multi_intent_ai_fixes():
+    from aftercare import conversation, critic, model_context, speculative_router
+
+    # 1. Combined gear + signal-chain + policy query must NOT be hijacked by single-keyword shopping shortcut
+    q_complex = "预算 5000 左右，想在宿舍录人声，推荐一款电容麦并告诉我还需要配什么声卡或线材，另外这家退货政策怎么算？"
+    assert conversation.shopping_request(q_complex) is None
+    assert conversation.shopping_request("我想买一把电吉他，预算 3000-8000，主要用于舞台乐队演出") is None
+    # Simple single-item shopping queries still work cleanly
+    assert conversation.shopping_request("推荐雷蛇鼠标")["keyword"] == "雷蛇鼠标"
+    assert conversation.shopping_request("推荐50元以内的鼠标")["max_price_cents"] == 5000
+
+    # 2. MAV Critic repairs both missing 48V phantom guidance AND missing return policy on combined queries
+    v = critic.verify_and_reflect(
+        "推荐 Audio-Technica AT4040 电容麦，人声解析细腻。",
+        user_query=q_complex,
+        evidence={},
+        record=False,
+    )
+    assert v.verdict == "REPAIRED"
+    assert "MISSING_48V_PHANTOM_COMPATIBILITY_NOTE" in v.issues
+    assert "MISSING_RETURN_POLICY_ANSWER" in v.issues
+    assert "48V" in v.final_reply and "7 天内" in v.final_reply
+
+    # 3. Merchant Tier-0 composes BOTH trials AND low-stock SKUs in one multi-intent reply
+    hit = speculative_router.route_merchant_tier0(
+        "查看最近的预约试琴和缺货商品",
+        store_name="声景 Pro Audio 录音棚设备馆",
+        ops_live_block="【近期已确认线下到店试音预约】\n- 2026-12-30 14:00 · 乐手 demo1 预约试音《Neve 1073SPX》",
+        store_ctx={
+            "overview": {"pending_orders": 4, "pending_returns": 2, "low_stock_skus": 2},
+            "low_stock": [
+                {"name": "Neumann U 87 Ai", "variant": "镍色", "sku": "SKU-U87", "available_stock": 0, "price_yuan": 24999.0},
+                {"name": "SSL 2+ MkII", "variant": "标准版", "sku": "SKU-SSL2", "available_stock": 3, "price_yuan": 2399.0},
+            ],
+        },
+    )
+    assert hit is not None
+    assert "Neve 1073SPX" in hit["reply"]
+    assert "Neumann U 87 Ai" in hit["reply"]
+    assert "已售罄" in hit["reply"]
+    assert "仅剩 3 件" in hit["reply"]
+
+    # 4. Intent-aware schema pruning shrinks tool payload cleanly
+    dummy_schemas = [
+        {"type": "function", "function": {"name": n, "parameters": {"type": "object", "properties": {}}}}
+        for n in [
+            "search_products",
+            "get_product",
+            "search_after_sales_policy",
+            "build_instrument_rig",
+            "plan_pickup_route",
+            "check_delivery_eta_and_weather",
+            "get_cart",
+            "apply_cart_command",
+            "create_service_request",
+            "prepare_return_application",
+        ]
+    ]
+    pruned = model_context.schemas_for_model(dummy_schemas, goal="推荐一款电容麦和声卡")
+    pruned_names = {e["function"]["name"] for e in pruned}
+    assert {"search_products", "get_product", "search_after_sales_policy", "build_instrument_rig"} <= pruned_names
+    assert "plan_pickup_route" not in pruned_names
+    assert "apply_cart_command" not in pruned_names
+
+
+
+def test_wave_q4_price_scale_and_xlr_cable_critic():
+    from aftercare import catalog, critic
+
+    assert catalog._SEARCH_SYNONYMS["电容麦"] == "电容"
+    assert catalog._SEARCH_SYNONYMS["卡农线"] == "XLR"
+
+    # 10x price-scale hallucination auto-repair (¥540 -> ¥54.00) + 6.35mm guitar cable on condenser mic repair
+    v = critic.verify_and_reflect(
+        "推荐 Audio-Technica AT2020 电容麦，线材可选 CC Shop 6.35mm 编织乐器音频线，售价 ¥540，搭配 48V 声卡使用。",
+        user_query="推荐一款电容麦和线材",
+        evidence={
+            "search_products": {
+                "ok": True,
+                "data": {
+                    "items": [
+                        {"id": 84001, "name": "CC Shop 6.35mm 编织乐器音频线", "price_cents": 5400}
+                    ]
+                },
+            }
+        },
+        record=False,
+    )
+    assert v.verdict == "REPAIRED"
+    assert "¥54.00" in v.final_reply and "¥540" not in v.final_reply
+    assert any(x.startswith("PRICE_SCALE_CORRECTED") for x in v.issues)
+    assert "WRONG_CABLE_TYPE_635MM_FOR_CONDENSER" in v.issues
+    assert "无法传输 48V" in v.final_reply
+
+
+def test_wave_q6_kg_and_compact_tool():
+    from aftercare import gear_kg, agent_loop, critic
+
+    # Closed vs open headphones + XLR vs 6.35mm guitar cables
+    assert gear_kg.classify_product_role("Canare L-4E6S 四芯屏蔽平衡卡农 XLR 专业话筒线") == "studio_stand_acc"
+    assert gear_kg.classify_product_role("Mogami Gold Studio-10 录音棚级平衡卡农 XLR 话筒音频线") == "studio_stand_acc"
+    assert gear_kg.classify_product_role("Mogami Gold 2524 3米无氧铜镀金吉他连接线") == "case_stand_care"
+    assert gear_kg.classify_product_role("Beyerdynamic DT 770 Pro 封闭式录音监听耳机") == "closed_studio_headphones"
+    assert gear_kg.classify_product_role("Sony MDR-MV1 开放式空间音频参考监听耳机") == "studio_headphones"
+    assert gear_kg.classify_product_role("监听耳机丝绒替换耳罩") == "case_stand_care"
+    assert gear_kg.classify_product_role("Walrus Audio ACS1 MKII 立体声多箱模双通道直录与耳机练琴单块") == "guitar_fx"
+
+    # Compact tool JSON strips verbose boilerplate while retaining essential price/variant fields
+    raw_tool = {
+        "ok": True,
+        "data": {
+            "query": "电容麦",
+            "coverage": "very long boilerplate",
+            "ranking": "ranking text",
+            "browse_url": "/?q=test",
+            "items": [
+                {
+                    "id": 84820,
+                    "name": "Audio-Technica AT2020",
+                    "brand": "Audio-Technica",
+                    "price_cents": 79900,
+                    "price_yuan": "¥799.00",
+                    "available": True,
+                    "url": "/products/84820",
+                    "summary": "long summary",
+                    "specifications": [{"key": "a", "value": "b"}] * 10,
+                    "specification_note": "note",
+                    "variants": [
+                        {"sku": "SKU1", "label": "标准版", "price_cents": 79900, "price_yuan": "¥799.00", "stock": 10, "attributes": [{"key": "k", "value": "v"}]}
+                    ],
+                }
+            ],
+        },
+    }
+    compact = agent_loop._compact_tool_for_model("search_products", raw_tool)
+    assert compact["ok"] is True
+    assert "coverage" not in compact["data"]
+    it = compact["data"]["items"][0]
+    assert it["price_yuan"] == "¥799.00"
+    assert "specifications" not in it
+    assert "attributes" not in it["variants"][0]
+
+    # Critic catches Mogami Gold 2524 guitar cable recommended for condenser mic
+    v = critic.verify_and_reflect(
+        "推荐 Audio-Technica AT2020（¥799.00）配合 48V 声卡，线材可选 Mogami Gold 2524。",
+        user_query="推荐一款电容麦和线材",
+        record=False,
+    )
+    assert "WRONG_CABLE_TYPE_635MM_FOR_CONDENSER" in v.issues
+    assert "XLR" in v.final_reply

@@ -161,7 +161,7 @@ function OrderList({ api, contact, shop }: OrdersProps) {
                 className="purchase-line flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-hairline-soft p-4 md:px-5"
                 key={line.order_item_ref}
               >
-                <Art name={line.title} className="size-16 md:size-20" />
+                <Art name={line.title} src={line.image_url} eager className="size-16 md:size-20" />
                 <div className="purchase-description min-w-0 flex-1">
                   <b className="block font-medium">{line.title}</b>
                   <small className="mt-0.5 block text-sm text-ink-muted">

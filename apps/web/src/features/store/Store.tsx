@@ -760,7 +760,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
                 type="search"
                 aria-label="在结果中搜索"
                 className="cc-compact-input"
-                placeholder="筛选型号关键词…"
+                placeholder="搜型号"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />

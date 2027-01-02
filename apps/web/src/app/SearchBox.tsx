@@ -115,7 +115,7 @@ export function SearchBox() {
     <form
       ref={box}
       className="global-search relative min-w-0 flex-1 md:w-64 md:flex-none"
-      action="/"
+      action="/categories"
       onSubmit={(event) => {
         if (cursor >= 0 && hits[cursor]) {
           event.preventDefault();
@@ -133,7 +133,7 @@ export function SearchBox() {
         type="search"
         name="q"
         autoComplete="off"
-        placeholder="搜型号或场景（如：深夜静音练琴、Gibson）…"
+        placeholder="搜乐器、型号或场景…"
         value={text}
         onFocus={() => setOpen(true)}
         onChange={(event) => {
