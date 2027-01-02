@@ -647,7 +647,7 @@ export function ProductPage({
             <span>{p.category}</span>
             {p.seller && (
               <>
-                <span>·</span>
+                <span className="hidden sm:inline">·</span>
                 <a className={textLink} href={"/shops/" + p.seller.id}>
                   {p.seller.name} ›
                 </a>

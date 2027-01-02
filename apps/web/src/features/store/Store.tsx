@@ -13,7 +13,9 @@ import {
   condenserMicStudio,
   guitarHardcaseStand,
   hollowbodyJazzGuitar,
+  lesPaulGoldtop,
   moogMonosynth,
+  sslAudioInterface,
   stagePianoRed,
   studioMonitorsPair,
 } from "../../ui/Art";
@@ -189,14 +191,14 @@ function MallHome({ contact }: { contact: Contact }) {
               </div>
             </div>
             <div className="cc-hero-stage" aria-hidden="true">
-              <a href="/products/84302" className="cc-hero-tile cc-hero-tile-main" tabIndex={-1}>
-                <img src={hollowbodyJazzGuitar} alt="CC Shop 精选乐器" loading="eager" decoding="async" />
+              <a href="/products/84300" className="cc-hero-tile cc-hero-tile-main" tabIndex={-1}>
+                <img src={lesPaulGoldtop} alt="CC Shop 旗舰电吉他" loading="eager" decoding="async" />
               </a>
-              <a href="/products/84305" className="cc-hero-tile" tabIndex={-1}>
-                <img src={moogMonosynth} alt="CC Shop 精选乐器" loading="eager" decoding="async" />
+              <a href="/products/84206" className="cc-hero-tile" tabIndex={-1}>
+                <img src={stagePianoRed} alt="CC Shop 舞台电钢" loading="eager" decoding="async" />
               </a>
-              <a href="/products/84303" className="cc-hero-tile" tabIndex={-1}>
-                <img src={condenserMicStudio} alt="CC Shop 精选乐器" loading="eager" decoding="async" />
+              <a href="/products/84359" className="cc-hero-tile" tabIndex={-1}>
+                <img src={sslAudioInterface} alt="CC Shop 专业录音接口" loading="eager" decoding="async" />
               </a>
             </div>
           </div>

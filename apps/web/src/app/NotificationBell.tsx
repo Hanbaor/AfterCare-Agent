@@ -13,7 +13,7 @@ interface NotifItem {
 }
 
 const CATEGORY_LABEL: Record<string, string> = {
-  a2a_update: "A2A 协商",
+  a2a_update: "售后协商",
   price_alert: "价格/库存",
   order_care: "履约关怀",
   return_update: "售后进展",

@@ -51,7 +51,17 @@ export function useCatalog<T>(path: string) {
     setData(undefined);
     authFetch("/api/catalog" + path, { signal: abort.signal })
       .then(async (r) => {
-        if (!r.ok) throw Error((await r.json()).detail);
+        if (!r.ok) {
+          const body = await r.json().catch(() => ({}));
+          const detail = body?.detail;
+          const msg =
+            typeof detail === "string"
+              ? detail
+              : Array.isArray(detail)
+                ? "请求参数格式有误或目标不存在"
+                : "暂时无法读取目录数据";
+          throw Error(msg);
+        }
         return r.json();
       })
       .then((x) => {

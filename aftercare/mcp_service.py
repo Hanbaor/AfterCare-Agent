@@ -276,7 +276,27 @@ def search_after_sales_policy(
 @tool()
 def check_return_eligibility(order_item_ref: Ref) -> Result:
     """从商店检查整项退货资格和参考金额。"""
-    return Shop(current.get()).quote(order_item_ref).model_dump(mode="json")
+    shop = Shop(current.get())
+    try:
+        return shop.quote(order_item_ref).model_dump(mode="json")
+    except BusinessError as exc:
+        if exc.code != "NOT_FOUND":
+            raise
+        # Graceful recovery when LLM passes an order_sn or order_ref instead of order_item_ref
+        try:
+            order = shop.order(order_item_ref)
+        except BusinessError:
+            raise exc
+        items = order.get("items") or []
+        if len(items) == 1 and items[0].get("order_item_ref"):
+            return shop.quote(str(items[0]["order_item_ref"])).model_dump(mode="json")
+        if len(items) > 1:
+            refs = ", ".join(f"{it.get('title', '')}({it.get('order_item_ref')})" for it in items[:5])
+            raise BusinessError(
+                "ITEM_REF_REQUIRED",
+                f"该订单包含多件商品，请改传具体商品明细编号（order_item_ref）：{refs}",
+            ) from exc
+        raise exc
 
 
 @tool()

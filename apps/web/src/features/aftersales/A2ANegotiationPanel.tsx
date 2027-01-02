@@ -195,7 +195,7 @@ export function BuyerOrderA2A({ api, orderRef }: { api: Api; orderRef: string })
     try {
       const done = await api(`a2a/negotiations/${neg.id}/accept`, {});
       setNeg(done);
-      toast("已接受 A2A 方案并生成履约工单");
+      toast("已接受协商方案并生成履约工单");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -207,12 +207,12 @@ export function BuyerOrderA2A({ api, orderRef }: { api: Api; orderRef: string })
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-ink">AI 跨店协商（A2A / AP2）</h2>
+          <h2 className="text-base font-semibold text-ink">跨店售后协商</h2>
           <p className="text-xs text-ink-muted">不想整单退货？由买家 Agent 携带 AP2 签名授权与琴行商家 Agent 自动协商调校、配件补发或折让方案。</p>
         </div>
         {!neg && (
           <Button size="sm" variant="secondary" onClick={() => setOpen((v) => !v)}>
-            {open ? "收起" : "发起 A2A 协商"}
+            {open ? "收起" : "发起协商"}
           </Button>
         )}
       </div>

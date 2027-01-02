@@ -148,8 +148,12 @@ def search(s, keyword, max_price_cents=None, limit=4):
                 pass
         # Sort blended audio interfaces by catalog price ascending so affordable interfaces appear first
         candidates.sort(key=lambda x: float(x.get("price") or 999999))
-    # 线材 queries: boost balanced XLR cables & exclude wireless systems ("无线" falsely matches "%线%")
-    if kw_clean in {"线材", "录音线材", "话筒线材", "音频线", "录音线", "平衡线", "卡农线", "话筒线", "麦克风线", "XLR", "XLR线"}:
+    # 线材 queries: boost balanced XLR cables & exclude wireless systems ("无线" falsely matches "%线%") and mics
+    is_cable_query = (
+        any(k in kw_clean for k in ("线材", "音频线", "录音线", "平衡线", "卡农", "话筒线", "麦克风线", "XLR"))
+        and "无线" not in kw_clean
+    )
+    if is_cable_query:
         try:
             xlr_raw = fetch(
                 "/product/search",
@@ -159,12 +163,18 @@ def search(s, keyword, max_price_cents=None, limit=4):
                 pageSize=8,
                 sort=3,
             )
-            xlr_hits = [p for p in xlr_raw["list"] if published(p) and any(k in str(p.get("name") or "") for k in ("线", "XLR", "卡农", "Canare", "Mogami"))]
+            xlr_hits = [
+                p for p in xlr_raw["list"]
+                if published(p)
+                and any(k in str(p.get("name") or "") for k in ("线", "XLR", "卡农", "Canare", "Mogami"))
+                and "无线" not in str(p.get("name") or "")
+            ]
             xlr_ids = {int(p["id"]) for p in xlr_hits}
             rest = [
                 p for p in candidates
                 if int(p["id"]) not in xlr_ids
                 and "无线" not in str(p.get("name") or "")
+                and any(k in str(p.get("name") or "") for k in ("线", "XLR", "卡农", "Canare", "Mogami"))
             ]
             candidates = xlr_hits + rest
             seen_ids = {int(p["id"]) for p in candidates}
@@ -177,6 +187,9 @@ def search(s, keyword, max_price_cents=None, limit=4):
             sem = hybrid_product_search(keyword, limit=8, max_price_cents=max_price_cents)
             for hit in sem.get("items") or []:
                 pid = int(hit["id"])
+                hit_name = str(hit.get("name") or "")
+                if is_cable_query and ("无线" in hit_name or not any(k in hit_name for k in ("线", "XLR", "卡农", "Canare", "Mogami"))):
+                    continue
                 if pid not in seen_ids:
                     candidates.append({"id": pid})
                     seen_ids.add(pid)

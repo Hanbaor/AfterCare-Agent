@@ -285,3 +285,23 @@ def test_wave_q7_critic_bundle_and_kg_isolation():
     assert "rig" in stats and stats["rig"]["hits"] >= 1
     cleared = semantic_cache.invalidate_all()
     assert "rig_cleared" in cleared
+
+
+def test_wave_q8_presale_strip_and_cable_guard():
+    from aftercare import critic
+
+    draft = (
+        "推荐 Audio-Technica AT2020（¥799.00）、Focusrite Scarlett 2i2 Gen 4（¥1,499.00）"
+        "与 Canare L-4E6S XLR（¥168.00），支持 48V 幻象供电，7天试音退换。"
+        "您可以在确认页核对商品、退货原因与参考金额后，本人确认退货申请。"
+    )
+    v = critic.verify_and_reflect(
+        draft,
+        user_query="预算3000元以内，推荐电容麦和声卡线材，顺便问下如果不满意几天能退货？",
+        record=False,
+    )
+    assert "PRESALE_CONFIRM_BOILERPLATE_STRIPPED" in v.issues
+    assert "确认页核对" not in v.final_reply
+    assert "P01-1" in v.final_reply
+    # Bundle total 799 + 1499 + 168 = 2466 <= 3000 -> should NOT trigger budget overrun!
+    assert not any(i.startswith("BUNDLE_TOTAL_") for i in v.issues)

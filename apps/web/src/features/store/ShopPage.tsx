@@ -446,12 +446,12 @@ export function ShopPage({
                       href={"/products/" + rev.product_id}
                       className="flex shrink-0 items-center gap-3 sm:w-56"
                     >
-                      <Art name={rev.product_name} src={rev.product_image} className="size-14 shrink-0 rounded-md" />
+                      <Art name={rev.product_name} src={rev.product_image} eager className="size-14 shrink-0 rounded-md" />
                       <div className="min-w-0">
                         <b className="line-clamp-2 text-xs font-medium text-ink hover:underline">
                           {rev.product_name}
                         </b>
-                        {rev.variant_label && (
+                        {rev.variant_label && !rev.product_name.includes(rev.variant_label) && (
                           <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
                             {rev.variant_label}
                           </span>

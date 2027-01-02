@@ -161,7 +161,7 @@ export function App() {
       void syncSession.current(true);
     }
     if (!r.ok)
-      throw Object.assign(new Error(String(d.detail ?? "请求失败")), {
+      throw Object.assign(new Error(typeof d.detail === "string" ? d.detail : Array.isArray(d.detail) ? "请核对提交的参数或路径格式" : "请求失败"), {
         status: r.status,
       });
     return d;

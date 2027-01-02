@@ -208,8 +208,8 @@ def shop_profile(store_id: UUID, viewer: str | None = None):
                       COALESCE(s.pickup_phone,'') AS pickup_phone
                FROM merchant_store s
                JOIN account a ON a.name=s.owner
-               WHERE s.id=%s AND s.shop='mall' AND s.status='APPROVED' AND a.active""",
-            (store_id,),
+               WHERE (s.id::text=%s OR s.owner=%s) AND s.shop='mall' AND s.status='APPROVED' AND a.active""",
+            (str(store_id), str(store_id)),
         ).fetchone()
         if not row:
             raise HTTPException(404, "店铺不存在")
@@ -341,7 +341,7 @@ async def shops():
 
 
 @router.get("/shops/{store_id}")
-async def shop_detail(store_id: UUID, request: Request):
+async def shop_detail(store_id: str, request: Request):
     from . import auth
 
     viewer = None
@@ -358,7 +358,7 @@ async def browse(
     category: CategoryFilter = "全部",
     sort: Literal["featured", "newest", "low", "high"] = "featured",
     page: int = Query(default=1, ge=1, le=1000),
-    store: UUID | None = None,
+    store: str | None = None,
     brand: str = Query(default="", max_length=64),
     min_price: int | None = Query(default=None, ge=0, le=100000000),
     max_price: int | None = Query(default=None, ge=0, le=100000000),
@@ -376,6 +376,17 @@ async def browse(
     seller_info = None
     legacy = False
     if store:
+        try:
+            store = UUID(str(store))
+        except ValueError:
+            with db() as _c:
+                _srow = _c.execute(
+                    "SELECT id FROM merchant_store WHERE owner=%s AND shop='mall' AND status='APPROVED'",
+                    (str(store),),
+                ).fetchone()
+            if not _srow:
+                raise HTTPException(404, "店铺不存在或尚未上线")
+            store = _srow["id"]
         with db() as connection:
             row = connection.execute(
                 """SELECT id,name,note,manages_legacy_catalog,agent_enabled

@@ -14,7 +14,7 @@ export function ProductLine({ title, meta }: { title: string; meta: string }) {
       <Icon name="pickup" className="text-ink-muted" />
       <div className="min-w-0">
         <b className="block truncate text-sm font-medium">{title}</b>
-        <p className="tabular truncate text-xs text-ink-muted">{meta}</p>
+        {meta && <p className="tabular truncate text-xs text-ink-muted">{meta}</p>}
       </div>
     </div>
   );
@@ -101,10 +101,13 @@ export function TicketDetail({
           </span>
         ))}
       </div>
-      {detail.product && (
+      {detail.product?.title && (
         <ProductLine
           title={detail.product.title}
-          meta={(detail.product.variant_label || detail.product.sku) + " · " + detail.product.quantity + " 件"}
+          meta={[
+            detail.product.variant_label || detail.product.sku,
+            detail.product.quantity != null ? `${detail.product.quantity} 件` : "",
+          ].filter(Boolean).join(" · ")}
         />
       )}
       {detail.category === "RETURN_REVIEW" && (

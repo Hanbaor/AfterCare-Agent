@@ -4,6 +4,7 @@ import acousticGuitar from "../media/instruments/acoustic_guitar.webp";
 import altoSaxophoneBrass from "../media/instruments/alto_saxophone_brass.webp";
 import analogSynth from "../media/instruments/analog_synth.webp";
 import audioInterface from "../media/instruments/audio_interface.webp";
+import sslAudioInterface from "../media/instruments/ssl_audio_interface.webp";
 import celloOutfit from "../media/instruments/cello_outfit.webp";
 import classicalGuitar from "../media/instruments/classical_guitar.webp";
 import condenserMicStudio from "../media/instruments/condenser_mic_studio.webp";
@@ -81,6 +82,7 @@ import xlrMicCable from "../media/instruments/xlr_mic_cable.webp";
 import { cx } from "./cx";
 
 export {
+  sslAudioInterface,
   acousticDrumKit,
   acousticGuitar,
   altoSaxophoneBrass,
@@ -235,6 +237,7 @@ const FALLBACK_RULES: [RegExp, string][] = [
   [/话筒|麦克风|Neumann|U 87|SM7|C414|Shure SM|电容/i, condenserMicStudio],
   [/入耳|耳返|SE846|IE 400|IEM/i, wirelessIemMonitors],
   [/耳机|耳罩|HD 600|HD 660|DT 1990|Sennheiser|Beyerdynamic|ATH-/i, studioHeadphones],
+  [/SSL\s*2|Audient|Zen Quadro|RME|Babyface|UltraLite|Lyra 2/i, sslAudioInterface],
   [/声卡|音频接口|Scarlett|Focusrite|Apollo|Universal Audio|RME|SSL/i, audioInterface],
   [/效果器|混响|延迟|过载|BigSky|Strymon|Boss|Cioks|单块|调音表/i, guitarPedal],
   [/大提琴|Cello|VC200|VC405|SVC-/i, celloOutfit],

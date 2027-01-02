@@ -87,7 +87,7 @@ export function Console({ api }: { api: Api }) {
           <small className="text-sm font-medium text-ink-muted">操作员工作区</small>
           <h1 className="mt-1 text-headline md:text-title">运行与人工工单</h1>
         </div>
-        <nav className={cx(pillGroup, "flex-wrap")} aria-label="控制台分区">
+        <nav className={cx(pillGroup, "flex-wrap rounded-2xl! md:rounded-full!")} aria-label="控制台分区">
           {Object.entries(TABS).map(([k, v]) => (
             <button
               key={k}

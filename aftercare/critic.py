@@ -105,8 +105,8 @@ def verify_and_reflect(
         aspects["policy_eligibility"] = {"passed": False, "repaired": True}
         repaired = True
     has_confirm_draft = bool(ev.get("prepare_return_application"))
-    if not has_confirm_draft and "请在确认页核对" in text:
-        text = re.sub(r"\s*具体退货期限和政策细节请在确认页核对[^。\n]*。", "", text)
+    if not has_confirm_draft and "确认页核对" in text:
+        text = re.sub(r"\s*(?:具体退货期限和政策细节|您可(?:以)?|可|请)?在确认页核对[^。\n]*[。.]?", "", text)
         issues.append("PRESALE_CONFIRM_BOILERPLATE_STRIPPED")
         aspects["policy_eligibility"] = {"passed": False, "repaired": True}
         repaired = True
