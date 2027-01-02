@@ -1605,9 +1605,12 @@ html, body {
   background: #f3f4f6;
 }
 .cc-shop-btn-followed {
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  color: #fff !important;
+}
+.cc-shop-btn-followed:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
 }
 .cc-shop-btn-ghost {
   background: transparent;

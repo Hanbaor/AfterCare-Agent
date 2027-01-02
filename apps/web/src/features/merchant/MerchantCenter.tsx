@@ -212,7 +212,7 @@ function Workspace({ api }: { api: Api }) {
               售后审核{overview && overview.pending_returns > 0 ? ` (${overview.pending_returns})` : ""}
             </button>
           </>}
-          {canOperateMall && <button type="button" aria-current={tab === "a2a" ? "page" : undefined} onClick={() => setTab("a2a")}>A2A 协商</button>}
+          {canOperateMall && <button type="button" aria-current={tab === "a2a" ? "page" : undefined} onClick={() => setTab("a2a")}>售后协商</button>}
           {canOperateMall && <button type="button" aria-current={tab === "tickets" ? "page" : undefined} onClick={() => setTab("tickets")}>买家工单</button>}
           <button type="button" aria-current={tab === "agent" ? "page" : undefined} onClick={() => setTab("agent")}>买家 Agent 授权</button>
           <button type="button" aria-current={tab === "actions" ? "page" : undefined} onClick={() => setTab("actions")}>授权与操作记录</button>
@@ -269,7 +269,7 @@ function Workspace({ api }: { api: Api }) {
                 <button type="button" className="cc-kpi-card" onClick={() => setTab("inventory")} data-alert={overview.low_stock_skus > 0}>
                   <span>低库存预警 SKU</span>
                   <strong className="tabular">{overview.low_stock_skus}</strong>
-                  <small>库存 ≤ 3 件 →</small>
+                  <small>库存 ≤ 5 件 →</small>
                 </button>
               </div>
             )}

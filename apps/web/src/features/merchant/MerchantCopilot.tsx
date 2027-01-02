@@ -183,7 +183,7 @@ export function MerchantCopilot({
         </Button>
       </form>
       <details className="rounded-xl border border-hairline-soft bg-canvas/50 p-3">
-        <summary className="cursor-pointer text-xs font-medium text-ink">门店长期 SOP 记忆（点击展开管理）</summary>
+        <summary className="cursor-pointer text-xs font-medium text-ink">门店经营规则与偏好（点击展开管理）</summary>
         <div className="mt-3"><MemoryPanel api={api} scope="merchant" compact /></div>
       </details>
     </section>

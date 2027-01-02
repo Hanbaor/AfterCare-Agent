@@ -155,7 +155,7 @@ export function MerchantIntelPanel({
         <div className="rounded-lg border border-hairline-soft bg-canvas p-3.5 text-xs space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-ink">
-              AI 导购曝光份额（Agentic Share-of-Search）
+              AI 导购曝光份额
             </span>
             <span className="tabular font-semibold text-ink">
               {data.agentic_share_of_search.share_pct}% · 占 {data.agentic_share_of_search.total_hits}/{data.agentic_share_of_search.total_slots} 推荐位（覆盖 {data.agentic_share_of_search.intents_won}/{data.agentic_share_of_search.intents_total} 类意图）

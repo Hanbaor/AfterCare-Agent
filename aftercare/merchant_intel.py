@@ -248,7 +248,7 @@ def build_merchant_intelligence(
             f"线下试音提醒：乐手 {t0['buyer_owner']} 已预约 {t0['preferred_date']} {t0['time_slot']} 到店试音《{short_p}》，{prep_action}。"
         )
     if active_a2a > 0:
-        recommendations.append(f"当前有 {active_a2a} 笔 A2A 售后协商待确认执行，及时闭环可显著提升店铺口碑。")
+        recommendations.append(f"当前有 {active_a2a} 笔 跨店售后协商待确认执行，及时闭环可显著提升店铺口碑。")
     if not recommendations:
         recommendations.append("当前店铺库存健康、乐手评价稳定，可通过 Copilot 规划新品组合套装。")
 

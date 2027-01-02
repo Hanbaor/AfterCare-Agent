@@ -150,7 +150,7 @@ export function Support({
       const next = await api(detailPath(id));
       if (sequence === generation.current) {
         setDetail(next);
-        setStatus(next.status === "OPEN" ? "IN_PROGRESS" : next.status);
+        setStatus(next.status === "OPEN" || next.status === "IN_REVIEW" ? "IN_PROGRESS" : next.status);
         setReview(next.review_decision || "PENDING");
         setNote(next.note || "");
         setError("");

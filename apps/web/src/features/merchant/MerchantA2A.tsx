@@ -30,7 +30,7 @@ export function MerchantA2A({ api }: { api: Api }) {
       await api(`merchant/a2a/negotiations/${id}/confirm`, {
         note: "门店已复核 AP2 签名授权并安排技师/售后执行。",
       });
-      toast("已确认执行该 A2A 协商方案");
+      toast("已确认执行该售后协商方案");
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -42,7 +42,7 @@ export function MerchantA2A({ api }: { api: Api }) {
   return (
     <section className="merchant-panel space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1>A2A 跨店协商</h1>
+        <h1>跨店售后协商</h1>
         <Button size="sm" variant="secondary" onClick={() => void load()}>
           刷新
         </Button>
@@ -50,7 +50,7 @@ export function MerchantA2A({ api }: { api: Api }) {
       {error ? (
         <ErrorState message={error} retry={() => void load()} />
       ) : !items ? (
-        <LoadingState>正在读取 A2A 协商记录…</LoadingState>
+        <LoadingState>正在读取跨店售后协商记录…</LoadingState>
       ) : !items.length ? (
         <p className="text-sm text-ink-muted">暂无买家 Agent 发起的跨店协商记录。</p>
       ) : (

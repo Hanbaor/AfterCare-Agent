@@ -433,7 +433,7 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
     facets?: {
       categories: string[];
       category_counts?: Record<string, number>;
-      brands?: { name: string; count: number }[];
+      brands?: (string | { name: string; count?: number })[];
     };
   }>(`/browse?${queryParams.toString()}`);
 
@@ -653,20 +653,24 @@ function FacetedCatalog({ contact }: { contact: Contact }) {
               <div className="cc-filter-group">
                 <h3>品牌</h3>
                 <div className="cc-brand-chips">
-                  {(showAllBrands ? availableBrands : availableBrands.slice(0, 12)).map((b) => (
-                    <button
-                      key={b.name}
-                      type="button"
-                      className="cc-chip-btn"
-                      aria-pressed={brand === b.name}
-                      onClick={() => {
-                        setBrand(brand === b.name ? "" : b.name);
-                        setPage(1);
-                      }}
-                    >
-                      {b.name}
-                    </button>
-                  ))}
+                  {(showAllBrands ? availableBrands : availableBrands.slice(0, 12)).map((rawBrand) => {
+                    const bName = typeof rawBrand === "string" ? rawBrand : rawBrand.name;
+                    if (!bName) return null;
+                    return (
+                      <button
+                        key={bName}
+                        type="button"
+                        className="cc-chip-btn"
+                        aria-pressed={brand === bName}
+                        onClick={() => {
+                          setBrand(brand === bName ? "" : bName);
+                          setPage(1);
+                        }}
+                      >
+                        {bName}
+                      </button>
+                    );
+                  })}
                 </div>
                 {availableBrands.length > 12 && (
                   <button

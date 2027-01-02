@@ -151,7 +151,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   type RouteInfo = { ok: boolean; mode?: string; distance_km?: number; duration_min?: number; summary?: string; amap_nav_url?: string };
   const [storeLocs, setStoreLocs] = useState<StoreLoc[]>([]);
   const [etaInfo, setEtaInfo] = useState<EtaInfo | null>(null);
-  const [pickupRoute, setPickupRoute] = useState<RouteInfo | null>(null);
+  type PickupRoute = RouteInfo;
+  const [pickupRoutes, setPickupRoutes] = useState<Record<string, PickupRoute>>({});
   const initialized = useRef(false),
     slot = "pickup-checkout:" + owner;
   const [pending, setPending] = useState<Intent | null>(() => {
@@ -205,7 +206,9 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
   const primaryStoreId = selectedLines.find((l) => l.seller?.id)?.seller?.id || "";
 
   useEffect(() => {
-    if (!review || fulfillmentMode !== "shipping" || shipAddress.trim().length < 4) {
+    const trimmed = shipAddress.trim();
+    const hasRegion = /[省市区县]/.test(trimmed);
+    if (!review || fulfillmentMode !== "shipping" || trimmed.length < 6 || !hasRegion) {
       setEtaInfo(null);
       return;
     }
@@ -216,15 +219,40 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
     return () => window.clearTimeout(timer);
   }, [review, fulfillmentMode, shipAddress, primaryStoreId]);
 
+  const selectedStoreIdsKey = Array.from(
+    new Set(selectedLines.map((l) => l.seller?.id).filter((x): x is string => Boolean(x))),
+  ).join(",");
+
   useEffect(() => {
     const originAddr = shipAddress.trim() || addresses[0]?.full_address || "";
-    if (!review || fulfillmentMode !== "pickup" || originAddr.length < 4) {
-      setPickupRoute(null);
+    const storeIds = selectedStoreIdsKey ? selectedStoreIdsKey.split(",") : [];
+    if (!review || fulfillmentMode !== "pickup" || originAddr.length < 4 || !storeIds.length) {
+      setPickupRoutes({});
       return;
     }
-    const qs = new URLSearchParams({ origin: originAddr, mode: "driving", ...(primaryStoreId ? { store_id: primaryStoreId } : {}) });
-    api("shipping/amap/route?" + qs).then(setPickupRoute).catch(() => setPickupRoute(null));
-  }, [review, fulfillmentMode, shipAddress, addresses.length, primaryStoreId]);
+    let alive = true;
+    Promise.all(
+      storeIds.slice(0, 4).map(async (sid) => {
+        try {
+          const qs = new URLSearchParams({ origin: originAddr, mode: "driving", store_id: sid });
+          const res = await api("shipping/amap/route?" + qs);
+          return [sid, res] as const;
+        } catch {
+          return [sid, null] as const;
+        }
+      }),
+    ).then((pairs) => {
+      if (!alive) return;
+      const next: Record<string, PickupRoute> = {};
+      for (const [sid, res] of pairs) {
+        if (res?.ok) next[sid] = res;
+      }
+      setPickupRoutes(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [review, fulfillmentMode, shipAddress, addresses.length, selectedStoreIdsKey]);
 
   const activeShipOption = shipOptions.find((o) => o.id === shippingMethod);
   const freightCents = activeShipOption
@@ -738,15 +766,15 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
                           <b className="block text-sm font-semibold text-ink">{st.name}</b>
                           <p className="text-ink-2">{st.address}</p>
                           <p className="text-ink-muted">营业时间：{st.hours}{st.phone ? ` · ${st.phone}` : ""}</p>
-                          {pickupRoute?.ok && st.store_id === list[0].store_id && (
+                          {pickupRoutes[st.store_id]?.ok && (
                             <p className="text-ink">
-                              距常用地址驾车约 {pickupRoute.distance_km} km（预计 {pickupRoute.duration_min} 分钟）
+                              距常用地址驾车约 {pickupRoutes[st.store_id].distance_km} km（预计 {pickupRoutes[st.store_id].duration_min} 分钟）
                             </p>
                           )}
                         </div>
-                        {((pickupRoute?.ok && st.store_id === list[0].store_id && pickupRoute.amap_nav_url) || st.amap_nav_url) && (
+                        {(pickupRoutes[st.store_id]?.amap_nav_url || st.amap_nav_url) && (
                           <a
-                            href={(pickupRoute?.ok && st.store_id === list[0].store_id && pickupRoute.amap_nav_url) || st.amap_nav_url}
+                            href={pickupRoutes[st.store_id]?.amap_nav_url || st.amap_nav_url}
                             target="_blank"
                             rel="noreferrer"
                             className={buttonClass("secondary", "sm", "shrink-0")}
@@ -768,8 +796,8 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
         </div>
         <aside
           className={cx(
-            "bag-summary z-20 space-y-3 border-hairline-soft bg-surface p-4",
-            "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-16 max-lg:border-t md:max-lg:bottom-0",
+            "bag-summary z-20 space-y-2 border-hairline-soft bg-surface px-4 py-2.5 lg:space-y-3",
+            "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-16 max-lg:border-t max-lg:shadow-[0_-6px_20px_rgba(0,0,0,0.06)] md:max-lg:bottom-0",
             "lg:sticky lg:top-24 lg:rounded-lg lg:border lg:p-5",
           )}
         >
@@ -795,20 +823,20 @@ export function Bag({ api, owner }: { api: Api; owner: string }) {
           </div>
 
           {reviewing ? (
-            <div className="space-y-2">
-              <Button className="w-full" disabled={busy || quoteConflict?.checking || ((!bag || !count) && !pending)} onClick={submit}>
+            <div className="flex flex-row-reverse gap-2 lg:flex-col lg:space-y-2 lg:gap-0">
+              <Button className="flex-1 lg:w-full" disabled={busy || quoteConflict?.checking || ((!bag || !count) && !pending)} onClick={submit}>
                 {busy ? "正在核对…" : pending ? "核对上次提交结果" : "确认模拟下单"}
               </Button>
               {!pending &&
                 (direct ? (
                   <a
-                    className={buttonClass("ghost", "md", "basket-back w-full")}
+                    className={buttonClass("ghost", "md", "basket-back shrink-0 lg:w-full")}
                     href={bag?.lines[0] ? "/products/" + bag.lines[0].product_id : "/"}
                   >
                     返回商品
                   </a>
                 ) : (
-                  <Button variant="ghost" className="plain w-full" onClick={() => setReview(false)}>
+                  <Button variant="ghost" className="plain shrink-0 lg:w-full" onClick={() => setReview(false)}>
                     返回购物车
                   </Button>
                 ))}

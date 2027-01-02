@@ -161,7 +161,7 @@ def route_merchant_tier0(
         )
 
     reply = (
-        f"### {store_name} · 实时门店运营直查（Tier-0 零延迟）\n\n"
+        f"### {store_name} · 实时门店运营直查\n\n"
         + "\n\n".join(sections)
         + ("\n\n**执行建议**：\n" + "\n".join(footer_tips) if footer_tips else "")
     )

@@ -407,7 +407,7 @@ def store_overview_stats(ownership):
         cursor.execute(
             """SELECT COUNT(DISTINCT p.id) AS product_count,
                       COUNT(DISTINCT CASE WHEN p.publish_status=1 THEN p.id END) AS published_count,
-                      COUNT(DISTINCT CASE WHEN (s.stock - COALESCE(s.lock_stock,0)) <= 3 THEN s.id END) AS low_stock_skus
+                      COUNT(DISTINCT CASE WHEN (s.stock - COALESCE(s.lock_stock,0)) <= 5 THEN s.id END) AS low_stock_skus
                FROM pms_product p
                JOIN pms_sku_stock s ON s.product_id=p.id
                LEFT JOIN ai_merchant_product mp ON mp.product_id=p.id
@@ -577,7 +577,7 @@ def copilot_snapshot(ownership):
                WHERE p.brand_id=%s AND p.delete_status=0
                  AND (mp.store_id=%s OR (%s AND mp.store_id IS NULL))
                  AND GREATEST(0, s.stock - COALESCE(s.lock_stock, 0)) <= 5
-               ORDER BY available_stock ASC, p.id DESC LIMIT 12""",
+               ORDER BY available_stock ASC, p.id DESC LIMIT 50""",
             (brand_id, store_id, legacy),
         )
         low_stock = [

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { authFetch } from "../../lib/nativeAuth";
 import type { Me } from "../../lib/types";
@@ -43,6 +43,22 @@ export function TrialBookingModal({
     preferred_date: string;
     time_slot: string;
   } | null>(null);
+
+  const [storeLoc, setStoreLoc] = useState<{ address?: string; city?: string; hours?: string; phone?: string } | null>(null);
+
+  useEffect(() => {
+    if (!open || !storeId) return;
+    let alive = true;
+    authFetch(`/api/catalog/shops/${encodeURIComponent(storeId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d?.pickup) setStoreLoc(d.pickup);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open, storeId]);
 
   if (!open) return null;
 
@@ -149,6 +165,18 @@ export function TrialBookingModal({
           </div>
         ) : (
           <form onSubmit={(e) => void submit(e)} className="mt-4 space-y-3.5 text-xs">
+            {storeLoc?.address && (
+              <div className="rounded-xl border border-[#ece9e2] bg-[#faf8f4] px-3.5 py-2.5 text-xs text-ink-2 space-y-0.5">
+                <p className="font-medium text-ink">
+                  试音门店：{storeLoc.city ? `${storeLoc.city} · ` : ""}{storeLoc.address}
+                </p>
+                {(storeLoc.hours || storeLoc.phone) && (
+                  <p className="text-ink-muted">
+                    {[storeLoc.hours ? `营业时间 ${storeLoc.hours}` : "", storeLoc.phone].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </div>
+            )}
             <div>
               <label className="mb-1 block font-medium text-ink">预约日期</label>
               <input
